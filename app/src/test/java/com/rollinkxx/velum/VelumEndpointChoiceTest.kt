@@ -120,4 +120,25 @@ class VelumEndpointChoiceTest {
         assertEquals(ipv6, d.effectiveHost)
         assertTrue(d.changed)
     }
+
+    @Test
+    fun endpointFor_ipv4() {
+        assertEquals("162.159.192.1:500", VelumEndpointChoice.endpointFor(ipA, 500))
+    }
+
+    @Test
+    fun endpointFor_ipv6_dibungkusKurungSiku() {
+        assertEquals("[2606:4700:100::1]:500", VelumEndpointChoice.endpointFor("2606:4700:100::1", 500))
+    }
+
+    @Test
+    fun endpointFor_domain() {
+        assertEquals("engage.cloudflareclient.com:1701", VelumEndpointChoice.endpointFor(regHost, 1701))
+    }
+
+    @Test
+    fun endpointFor_tidakSah_null() {
+        assertNull(VelumEndpointChoice.endpointFor("", 500))
+        assertNull(VelumEndpointChoice.endpointFor("bukan host", 500))
+    }
 }

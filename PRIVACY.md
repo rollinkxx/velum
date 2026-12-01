@@ -54,6 +54,11 @@ perangkat, dan alamat IP pengguna. Baris `Endpoint` memuat alamat IP PoP anycast
 Cloudflare (dipakai bersama banyak pelanggan), ditambah keadaan internal teknis
 (boolean/angka/durasi). Detailnya dijaga oleh `VelumDiagnosticsTest`.
 
+Blok `Peristiwa terakhir` berasal dari ring **in-memory** di `VelumLog`: hilang
+saat proses berakhir, tidak ditulis ke disk, dan tidak dikirim otomatis. Pada
+build rilis/preview ring hanya menerima level `w`/`e`; level `d`/`i` yang boleh
+memuat alamat endpoint tetap mati.
+
 ## Log
 
 Pada build rilis/preview, log level sensitif (`d`/`i`) no-op total lewat gerbang

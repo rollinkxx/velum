@@ -111,9 +111,11 @@ object VelumConnectionContract {
 
     private fun cleanupIfStillOwned(context: Context, valid: Boolean, cancelled: () -> Boolean) {
         if (valid) return
-        // Cancellation bisa berarti intent baru sudah mengambil alih. Beri pemilik baru
-        // kesempatan menyelesaikan transisinya, lalu teardown hanya bila operasi lama masih
-        // melihat dirinya tidak dibatalkan. Caller intent baru bertanggung jawab atas state.
-        if (!cancelled()) runCatching { VelumTunnel.down(context) }
+        // Operasi basi hanya boleh mematikan tunnel bila niat terbaru OFF. Bila niat
+        // terbaru adalah sambung, teardown akan mematikan tunnel yang sedang dibangun
+        // pemilik baru. Operasi yang tidak basi tetap membersihkan kegagalannya sendiri.
+        if (VelumIntentPolicy.shouldDownAfterFailedConnect(cancelled(), VelumTunnel.desiredUp)) {
+            runCatching { VelumTunnel.down(context) }
+        }
     }
 }

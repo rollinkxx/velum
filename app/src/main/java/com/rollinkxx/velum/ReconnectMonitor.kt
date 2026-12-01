@@ -250,7 +250,13 @@ object ReconnectMonitor {
                     return
                 }
                 if (!VelumConnectionContract.connect(app, prefs) { VelumTunnel.intentStale(gen) }) {
-                    runCatching { VelumTunnel.down(app) }
+                    if (VelumIntentPolicy.shouldDownAfterFailedConnect(
+                            VelumTunnel.intentStale(gen),
+                            VelumTunnel.desiredUp
+                        )
+                    ) {
+                        runCatching { VelumTunnel.down(app) }
+                    }
                     VelumLog.w(TAG, "sambung ulang latar gagal: handshake tidak terbukti")
                     return
                 }
@@ -266,7 +272,7 @@ object ReconnectMonitor {
     }
 
     private fun bounceWithBackoff(app: Context, prefs: Prefs, gen: Int) {
-        runCatching { VelumTunnel.down(app) }
+        if (!VelumTunnel.intentStale(gen)) runCatching { VelumTunnel.down(app) }
         for (delay in BACKOFF_MS) {
             try {
                 TimeUnit.MILLISECONDS.sleep(delay)
@@ -294,7 +300,13 @@ object ReconnectMonitor {
                     VelumLog.i(TAG, "pantulan tunnel berhasil")
                     return
                 }
-                runCatching { VelumTunnel.down(app) }
+                if (VelumIntentPolicy.shouldDownAfterFailedConnect(
+                        VelumTunnel.intentStale(gen),
+                        VelumTunnel.desiredUp
+                    )
+                ) {
+                    runCatching { VelumTunnel.down(app) }
+                }
             } catch (e: Exception) {
                 VelumLog.w(TAG, "pantulan tunnel gagal, coba lagi", e)
             }

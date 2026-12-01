@@ -72,9 +72,14 @@ class VelumTileService : TileService() {
                     // lagi, dan tunnel yang baru dimatikan membangkitkan dirinya sendiri
                     // pada peristiwa jaringan berikutnya.
                     if (wasUp) {
-                        VelumTunnel.cancelIntent(prefs)
+                        val cancel = VelumTunnel.cancelIntent(prefs)
                         ReconnectMonitor.stop(app)
-                        VelumTunnel.down(app)
+                        if (!VelumTunnel.intentStale(cancel.gen)) {
+                            if (VelumIntentPolicy.shouldReportCancelFailure(cancel.persisted)) {
+                                VelumLog.w(TAG, "niat putus ubin tidak dapat disimpan")
+                            }
+                            VelumTunnel.down(app)
+                        }
                     } else {
                         val gen = VelumTunnel.bumpIntent()
                         // Proba endpoint bisa makan ~6 detik: niat pengguna bisa berubah di

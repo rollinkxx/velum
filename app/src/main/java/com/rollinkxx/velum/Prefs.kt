@@ -106,7 +106,13 @@ class Prefs(context: Context) {
      * nilai yang dipilih langsung oleh pengguna.
      */
     val effectiveEndpoint: String?
-        get() = manualEndpoint ?: pendingEndpoint ?: workingEndpoint ?: speedEndpoint ?: endpoint
+        get() = VelumProbePolicy.effectiveEndpoint(
+            manual = manualEndpoint,
+            pending = pendingEndpoint,
+            working = workingEndpoint,
+            speed = speedEndpoint,
+            registration = endpoint
+        )
 
     /** Paket aplikasi yang dikecualikan dari tunnel (split tunneling). */
     var excludedApps: Set<String>

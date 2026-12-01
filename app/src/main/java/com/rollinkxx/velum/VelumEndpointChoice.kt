@@ -56,11 +56,7 @@ object VelumEndpointChoice {
     ): Decision {
         val next = ranked.firstOrNull { it != currentHost }
             ?: return Decision(host = null, speedEndpoint = null, effectiveHost = currentHost, changed = false)
-        val speed = if (VelumFormat.isIpLiteral(next)) {
-            val isV6 = next.contains(":") && next.count { it == ':' } > 1
-            val safeNext = if (isV6 && !next.startsWith("[")) "[$next]" else next
-            "$safeNext:$wgPort"
-        } else null
+        val speed = if (VelumFormat.isIpLiteral(next)) endpointFor(next, wgPort) else null
         // workingEndpoint dianggap sudah dikosongkan, jadi urutan jatuhnya adalah
         // speedEndpoint lalu endpoint registrasi — sama dengan Prefs.effectiveEndpoint.
         val effective = speed?.let(VelumFormat::hostPart) ?: registrationHost
@@ -70,5 +66,12 @@ object VelumEndpointChoice {
             effectiveHost = effective,
             changed = effective != null && effective != currentHost
         )
+    }
+
+    /** Bentuk `host:port` yang sah, dengan kurung siku untuk IPv6; null bila tidak sah. */
+    fun endpointFor(host: String, port: Int): String? {
+        if (host.isBlank()) return null
+        val safe = if (VelumFormat.isIpv6(host)) "[$host]" else host
+        return VelumFormat.normalizeEndpoint("$safe:$port", null)
     }
 }

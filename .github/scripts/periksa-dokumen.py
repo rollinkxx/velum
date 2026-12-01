@@ -9,7 +9,7 @@ yang bisa dimekaniskan dipindah ke sini.
 
 Empat pemeriksaan, masing-masing lahir dari kesalahan nyata:
 
-1. Angka versi di `docs/` harus sama dengan `versionName` di `app/build.gradle.kts`.
+1. Angka versi di `docs/` harus sama dengan `versionName` di `version.properties`.
    (TODO 95: contoh keluaran diagnostik menulis "Velum 0.5.0" padahal versionName 0.1.0.)
 2. Tidak ada karakter dari aksara yang tidak dipakai repo ini (CJK, Kana, Hangul,
    Cyrillic, Yunani, Ibrani, Arab, Thai, Devanagari).
@@ -77,15 +77,21 @@ def baca(jalur: str) -> str:
 
 def periksa_versi_dokumen() -> int:
     """1. Angka `Velum X.Y.Z` di docs/ harus sama dengan versionName build."""
-    if not os.path.exists("app/build.gradle.kts"):
-        print("  lewati: app/build.gradle.kts tidak ada")
+    versi = None
+    sumber_versi = None
+    if os.path.exists("version.properties"):
+        cocok = re.search(r"^versionName=(.+)$", baca("version.properties"), re.MULTILINE)
+        if cocok:
+            versi = cocok.group(1).strip()
+            sumber_versi = "version.properties"
+    if versi is None and os.path.exists("app/build.gradle.kts"):
+        cocok = re.search(r'versionName\s*=\s*"([^"]+)"', baca("app/build.gradle.kts"))
+        if cocok:
+            versi = cocok.group(1)
+            sumber_versi = "app/build.gradle.kts"
+    if versi is None:
+        print("  lewati: versionName tidak ditemukan di version.properties/build.gradle.kts")
         return 0
-    sumber = baca("app/build.gradle.kts")
-    cocok = re.search(r'versionName\s*=\s*"([^"]+)"', sumber)
-    if not cocok:
-        print("  lewati: versionName tidak ditemukan di app/build.gradle.kts")
-        return 0
-    versi = cocok.group(1)
     pola = re.compile(r"Velum\s+(\d+\.\d+(?:\.\d+)?)")
     salah = 0
     for jalur in sorted(glob.glob("docs/**/*.md", recursive=True)):
@@ -99,10 +105,10 @@ def periksa_versi_dokumen() -> int:
                         jalur,
                         nomor,
                         f"versi '{temu.group(1)}' != versionName '{versi}' di "
-                        f"app/build.gradle.kts (perbaiki dokumennya, atau bump versi "
+                        f"{sumber_versi} (perbaiki dokumennya, atau bump versi "
                         f"atas permintaan maintainer — §4)",
                     )
-    print(f"  versi dokumen: versionName={versi}, pelanggaran={salah}")
+    print(f"  versi dokumen: versionName={versi} ({sumber_versi}), pelanggaran={salah}")
     return salah
 
 

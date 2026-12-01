@@ -1,6 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
 }
+
+val versionFile = rootProject.file("version.properties")
+require(versionFile.isFile) { "version.properties tidak ditemukan di root repo" }
+val versionProps = Properties().apply { versionFile.inputStream().use { load(it) } }
+val appVersionCode = versionProps.getProperty("versionCode")?.toIntOrNull()
+    ?: error("version.properties: versionCode tidak valid")
+val appVersionName = versionProps.getProperty("versionName")?.takeIf { it.isNotBlank() }
+    ?: error("version.properties: versionName kosong")
 
 android {
     namespace = "com.rollinkxx.velum"
@@ -16,8 +26,9 @@ android {
         // Penolakan layanan latar depan yang mungkin muncul diklasifikasi sebagai
         // VelumError.Kind.SERVICE_BLOCKED dengan pesan pemulihan yang jelas.
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -108,6 +119,18 @@ android {
     packaging {
         resources.excludes += setOf("META-INF/*.version", "kotlin/**", "DebugProbesKt.bin")
     }
+
+    testOptions {
+        managedDevices {
+            localDevices {
+                create("atd31") {
+                    device = "Pixel 2"
+                    apiLevel = 31
+                    systemImageSource = "aosp-atd"
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -129,4 +152,11 @@ dependencies {
     // Pengujian unit murni JVM: logika VelumFormat & keputusan uji (tidak ikut ke APK).
     testImplementation(libs.junit)
     testImplementation(libs.json)
+
+    // Pengujian instrumentasi: lifecycle, receiver, tile (tidak ikut ke APK).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
 }

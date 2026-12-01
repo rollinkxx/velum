@@ -50,7 +50,18 @@ object VelumUpstream {
     /** Endpoint cadangan bila registrasi tidak mengembalikan endpoint. */
     const val DEFAULT_ENDPOINT = "engage.cloudflareclient.com:2408"
 
-    /** Kandidat anycast WARP yang dikenal (IPv4), dipakai `EndpointProbe`. */
+    /**
+     * Port WireGuard resmi: default 2408, fallback 500/1701/4500.
+     * Sumber: Cloudflare One Client with firewall (WARP ingress IP).
+     */
+    const val WG_PORT = 2408
+    val WG_FALLBACK_PORTS: List<Int> = listOf(500, 1701, 4500)
+
+    /**
+     * Kandidat anycast WARP yang dikenal, dipakai `EndpointProbe`.
+     * IPv6 mengikuti ingress resmi `2606:4700:100::/48`; kandidat komunitas
+     * `2606:4700:d0::a29f:c007` dipertahankan sebagai cadangan.
+     */
     val CANDIDATES: List<String> = listOf(
         "162.159.192.1",
         "162.159.193.1",
@@ -58,7 +69,11 @@ object VelumUpstream {
         "188.114.96.1",
         "188.114.97.1",
         "188.114.98.1",
-        "188.114.99.1"
+        "188.114.99.1",
+        "2606:4700:100::1",
+        "2606:4700:100::2",
+        "2606:4700:100::3",
+        "2606:4700:d0::a29f:c007"
     )
 
     /**

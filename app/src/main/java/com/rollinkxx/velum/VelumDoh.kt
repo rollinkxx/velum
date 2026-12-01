@@ -19,10 +19,15 @@ object VelumDoh {
     const val MAX_STORED = 12
 
     /**
-     * Alamat IPv4 unik dari bagian `Answer` (hanya rekaman A / `type=1`), urut mengikuti
+     * Alamat IP unik (A `type=1` dan AAAA `type=28`) dari bagian `Answer`, urut mengikuti
      * respons, dibatasi [MAX_STORED]. Masukan cacat menghasilkan daftar kosong.
      */
-    fun parseARecords(json: String): List<String> {
+    fun parseAddresses(json: String): List<String> = parseTypes(json, setOf(1, 28))
+
+    /** Kompatibilitas: hanya rekaman A (IPv4). */
+    fun parseARecords(json: String): List<String> = parseTypes(json, setOf(1))
+
+    private fun parseTypes(json: String, types: Set<Int>): List<String> {
         val root = try {
             JSONObject(json)
         } catch (e: Exception) {
@@ -32,9 +37,9 @@ object VelumDoh {
         val out = LinkedHashSet<String>()
         for (i in 0 until answers.length()) {
             val a = answers.optJSONObject(i) ?: continue
-            if (a.optInt("type") != 1) continue
+            if (a.optInt("type") !in types) continue
             val data = a.optString("data", "").trim()
-            if (VelumFormat.isIpv4(data)) out.add(data)
+            if (VelumFormat.isIpv4(data) || VelumFormat.isIpv6(data)) out.add(data)
         }
         return out.take(MAX_STORED)
     }

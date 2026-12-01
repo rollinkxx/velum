@@ -14,7 +14,7 @@ import java.io.IOException
  */
 object VelumRegistration {
 
-    private const val WG_PORT = 2408
+    private const val WG_PORT = VelumUpstream.WG_PORT
 
     /** Hasil registrasi yang sudah divalidasi. */
     data class Result(

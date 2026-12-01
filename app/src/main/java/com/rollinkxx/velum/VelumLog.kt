@@ -1,6 +1,10 @@
 package com.rollinkxx.velum
 
 import android.util.Log
+import java.text.SimpleDateFormat
+import java.util.ArrayDeque
+import java.util.Date
+import java.util.Locale
 
 /**
  * Pembungkus tipis `android.util.Log` dengan dua tujuan nyata:
@@ -43,6 +47,55 @@ object VelumLog {
     internal var sink: (level: Int, tag: String, message: String, tr: Throwable?) -> Unit =
         { level, tag, message, tr -> platformLog(level, tag, message, tr) }
 
+    private val ringLock = Any()
+    private var ring: ArrayDeque<String>? = null
+    private var ringCapacity = 0
+
+    /**
+     * Mengaktifkan ring peristiwa in-memory. Dipanggil sekali saat proses mulai
+     * (lihat [VelumTunnel]); tanpa ini tidak ada alokasi dan tidak ada perubahan
+     * perilaku pada unit test lama.
+     */
+    fun installRing(capacity: Int = 200) {
+        require(capacity > 0) { "kapasitas ring harus > 0" }
+        synchronized(ringLock) {
+            ring = ArrayDeque(capacity)
+            ringCapacity = capacity
+        }
+    }
+
+    /** Peristiwa terakhir, terlama → terbaru; maksimal [limit] baris. */
+    fun recent(limit: Int = 20): List<String> {
+        if (limit <= 0) return emptyList()
+        return synchronized(ringLock) {
+            val r = ring ?: return@synchronized emptyList()
+            val from = (r.size - limit).coerceAtLeast(0)
+            r.drop(from)
+        }
+    }
+
+    private fun record(level: Int, tag: String, message: String, tr: Throwable?) {
+        val line = buildString {
+            append(SimpleDateFormat("HH:mm:ss", Locale.US).format(Date()))
+            append(' ')
+            append(
+                when (level) {
+                    LEVEL_D -> "D"
+                    LEVEL_I -> "I"
+                    LEVEL_W -> "W"
+                    else -> "E"
+                }
+            )
+            append(' ').append(tag).append(": ").append(message)
+            if (tr != null) append(" (").append(tr.javaClass.simpleName).append(')')
+        }
+        synchronized(ringLock) {
+            val r = ring ?: return
+            if (r.size >= ringCapacity) r.removeFirst()
+            r.addLast(line)
+        }
+    }
+
     private fun platformLog(level: Int, tag: String, message: String, tr: Throwable?) {
         when (level) {
             LEVEL_D -> if (tr == null) Log.d(tag, message) else Log.d(tag, message, tr)
@@ -54,21 +107,29 @@ object VelumLog {
 
     /** Debug — detail diagnostik (boleh memuat endpoint/IP); mati di build non-debug. */
     fun d(tag: String, message: String, tr: Throwable? = null) {
-        if (verboseEnabled) sink(LEVEL_D, tag, message, tr)
+        if (verboseEnabled) {
+            record(LEVEL_D, tag, message, tr)
+            sink(LEVEL_D, tag, message, tr)
+        }
     }
 
     /** Info — peristiwa umum aplikasi; mati di build non-debug. */
     fun i(tag: String, message: String, tr: Throwable? = null) {
-        if (verboseEnabled) sink(LEVEL_I, tag, message, tr)
+        if (verboseEnabled) {
+            record(LEVEL_I, tag, message, tr)
+            sink(LEVEL_I, tag, message, tr)
+        }
     }
 
     /** Peringatan — kegagalan nyata tanpa data sensitif; menyala di semua build. */
     fun w(tag: String, message: String, tr: Throwable? = null) {
+        record(LEVEL_W, tag, message, tr)
         sink(LEVEL_W, tag, message, tr)
     }
 
     /** Galat — kegagalan serius tanpa data sensitif; menyala di semua build. */
     fun e(tag: String, message: String, tr: Throwable? = null) {
+        record(LEVEL_E, tag, message, tr)
         sink(LEVEL_E, tag, message, tr)
     }
 }
