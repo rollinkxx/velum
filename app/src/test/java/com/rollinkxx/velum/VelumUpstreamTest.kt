@@ -67,4 +67,15 @@ class VelumUpstreamTest {
             assertFalse("$host tidak boleh berport", host.endsWith(":2408"))
         }
     }
+
+    @Test
+    fun kandidatIpv6_mengikutiIngressResmi() {
+        assertTrue(VelumUpstream.CANDIDATES.any { it.startsWith("2606:4700:100:") })
+    }
+
+    @Test
+    fun portFallback_resmiCloudflare() {
+        assertEquals(listOf(500, 1701, 4500), VelumUpstream.WG_FALLBACK_PORTS)
+        assertEquals(2408, VelumUpstream.WG_PORT)
+    }
 }

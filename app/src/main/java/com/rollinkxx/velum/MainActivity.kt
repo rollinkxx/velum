@@ -307,7 +307,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             ).show()
             return
         }
+        val oldManual = prefs.manualEndpoint
         prefs.manualEndpoint = value
+        val nextWorking = VelumProbePolicy.workingEndpointAfterManualChange(
+            oldManual = oldManual,
+            workingEndpoint = prefs.workingEndpoint
+        )
+        if (prefs.workingEndpoint != nextWorking) prefs.workingEndpoint = nextWorking
         refreshStaticInfo()
         if (controller.state == Tunnel.State.UP) {
             Toast.makeText(this, R.string.endpoint_saved_restarting, Toast.LENGTH_SHORT).show()
@@ -367,6 +373,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 processAgeSec = (SystemClock.elapsedRealtime() -
                     android.os.Process.getStartElapsedRealtime()) / 1000,
                 boot = VelumDiagnostics.decodeBoot(Prefs.of(this).bootRecord),
+                recentEvents = VelumLog.recent(20),
                 nowEpochMs = System.currentTimeMillis()
             )
             val clipboard = getSystemService(android.content.ClipboardManager::class.java)

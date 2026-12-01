@@ -66,6 +66,21 @@ class VelumDiagnosticsTest {
     }
 
     @Test
+    fun peristiwaTerakhir_dirender() {
+        val teks = VelumDiagnostics.render(
+            contoh.copy(
+                recentEvents = listOf(
+                    "12:00:00 W Velum: satu",
+                    "12:00:01 E Velum: dua"
+                )
+            )
+        )
+        assertTrue(teks.contains("Peristiwa terakhir:"))
+        assertTrue(teks.contains("  12:00:00 W Velum: satu"))
+        assertTrue(teks.contains("  12:00:01 E Velum: dua"))
+    }
+
+    @Test
     fun durasiNolMasukAkal() {
         val teks = VelumDiagnostics.render(contoh.copy(connectedSec = 0))
         assertTrue(teks.contains("Durasi      : 00:00"))

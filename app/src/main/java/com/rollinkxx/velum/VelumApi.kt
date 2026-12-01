@@ -95,8 +95,13 @@ object VelumApi {
         }
     }
 
-    /** Menghapus registrasi di server (best-effort) lalu membersihkan penyimpanan lokal. */
-    fun unregister(prefs: Prefs) {
+    /**
+     * Menghapus registrasi di server (best-effort) lalu membersihkan penyimpanan lokal.
+     * [shouldContinue] diperiksa sebelum DELETE dan sebelum `clear()`: reset lama tidak
+     * boleh menghapus kredensial yang baru saja dibuat oleh connect yang lebih baru.
+     */
+    fun unregister(prefs: Prefs, shouldContinue: () -> Boolean = { true }) {
+        if (!shouldContinue()) return
         val id = prefs.deviceId
         val token = prefs.token
         if (!id.isNullOrEmpty() && !token.isNullOrEmpty()) {
@@ -106,6 +111,7 @@ object VelumApi {
                 // Abaikan; data lokal tetap dibersihkan.
             }
         }
+        if (!shouldContinue()) return
         prefs.clear()
     }
 

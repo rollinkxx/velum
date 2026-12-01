@@ -27,11 +27,13 @@ object EndpointProbe {
     private const val CONNECT_TIMEOUT_MS = 2000
     private const val TOTAL_TIMEOUT_SEC = 6L
     private const val FRESH_MS = 3600_000L
-    private const val WG_PORT = 2408
+    private const val WG_PORT = VelumUpstream.WG_PORT
 
     /** DoH untuk penyegaran kandidat anycast; basi setelah 24 jam. */
     private const val DOH_URL =
         "https://cloudflare-dns.com/dns-query?name=engage.cloudflareclient.com&type=A"
+    private const val DOH_URL_V6 =
+        "https://cloudflare-dns.com/dns-query?name=engage.cloudflareclient.com&type=AAAA"
     private const val DOH_TIMEOUT_MS = 4000
     private const val DOH_FRESH_MS = 86_400_000L
 
@@ -143,7 +145,7 @@ object EndpointProbe {
     fun refreshCandidates(prefs: Prefs) {
         try {
             if (System.currentTimeMillis() - prefs.dohCandidatesAt < DOH_FRESH_MS) return
-            val ips = fetchDohAddresses().filter(VelumFormat::isIpv4).distinct().take(VelumDoh.MAX_STORED)
+            val ips = fetchDohAddresses().filter(VelumFormat::isIpLiteral).distinct().take(VelumDoh.MAX_STORED)
             if (ips.isEmpty()) return // gagal total: pertahankan daftar lama/statis
             prefs.dohCandidates = ips.joinToString(",")
             prefs.dohCandidatesAt = System.currentTimeMillis()
@@ -153,9 +155,12 @@ object EndpointProbe {
         }
     }
 
-    /** Mengambil alamat IPv4 kandidat dari DoH; daftar kosong pada kegagalan apa pun. */
-    private fun fetchDohAddresses(): List<String> {
-        val conn = (URL(DOH_URL).openConnection() as HttpURLConnection)
+    /** Mengambil alamat IPv4+IPv6 kandidat dari DoH; daftar kosong pada kegagalan apa pun. */
+    private fun fetchDohAddresses(): List<String> =
+        (fetchDoh(DOH_URL) + fetchDoh(DOH_URL_V6)).distinct().take(VelumDoh.MAX_STORED)
+
+    private fun fetchDoh(url: String): List<String> {
+        val conn = (URL(url).openConnection() as HttpURLConnection)
         return try {
             conn.connectTimeout = DOH_TIMEOUT_MS
             conn.readTimeout = DOH_TIMEOUT_MS
@@ -163,7 +168,7 @@ object EndpointProbe {
             conn.setRequestProperty("Connection", "close")
             conn.useCaches = false
             if (conn.responseCode !in 200..299) return emptyList()
-            VelumDoh.parseARecords(conn.inputStream.use { VelumIo.readUtf8Bounded(it, DOH_MAX_BYTES) })
+            VelumDoh.parseAddresses(conn.inputStream.use { VelumIo.readUtf8Bounded(it, DOH_MAX_BYTES) })
         } catch (_: Exception) {
             emptyList()
         } finally {
@@ -198,6 +203,14 @@ object EndpointProbe {
         if (d.host == null) return false
         prefs.pendingEndpoint = d.speedEndpoint ?: prefs.endpoint
         return d.changed
+    }
+
+    /** Memasang kandidat port fallback resmi untuk host yang gagal handshake. */
+    fun applyPortCandidate(prefs: Prefs, host: String, port: Int): Boolean {
+        val endpoint = VelumEndpointChoice.endpointFor(host, port) ?: return false
+        if (prefs.pendingEndpoint == endpoint) return false
+        prefs.pendingEndpoint = endpoint
+        return true
     }
 
     /** Promosikan kandidat pending hanya setelah handshake baru terbukti. */
@@ -268,7 +281,10 @@ object EndpointProbe {
             Socket().use { s -> s.connect(InetSocketAddress(host, PROBE_PORT), CONNECT_TIMEOUT_MS) }
             SystemClock.elapsedRealtime() - start
         } catch (_: Exception) {
-            -1
+            // Ingress IPv6 mungkin tidak membuka TCP:443. Tetap sertakan kandidat di
+            // urutan terakhir agar verifikasi handshake UDP dapat mencobanya; IPv4 yang
+            // gagal TCP tetap dibuang seperti sebelumnya.
+            if (VelumFormat.isIpv6(host)) Long.MAX_VALUE else -1
         }
     }
 

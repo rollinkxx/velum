@@ -38,6 +38,25 @@ class VelumDohTest {
     }
 
     @Test
+    fun parseAddresses_mengambilAaaa() {
+        val campur = "{\"Answer\":[" +
+            "{\"type\":1,\"data\":\"162.159.192.7\"}," +
+            "{\"type\":28,\"data\":\"2606:4700:100::1\"}]}"
+        assertEquals(
+            listOf("162.159.192.7", "2606:4700:100::1"),
+            VelumDoh.parseAddresses(campur)
+        )
+    }
+
+    @Test
+    fun parseARecords_tetapHanyaIpv4() {
+        assertEquals(
+            emptyList<String>(),
+            VelumDoh.parseARecords(jawaban("2606:4700:100::1", type = 28))
+        )
+    }
+
+    @Test
     fun dataBukanIpv4Sah_dibuang() {
         assertEquals(emptyList<String>(), VelumDoh.parseARecords(jawaban("999.1.1.1", "bukan-ip", "")))
     }

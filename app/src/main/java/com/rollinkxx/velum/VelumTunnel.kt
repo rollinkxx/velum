@@ -8,6 +8,7 @@ import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
 import com.wireguard.config.Interface
 import com.wireguard.config.Peer
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -34,6 +35,11 @@ import java.util.concurrent.atomic.AtomicReference
  * pelaku yang berbeda. Untuk itu ada [bumpIntent]/[intentStale] — lihat dokumentasinya.
  */
 object VelumTunnel : Tunnel {
+    init {
+        VelumLog.installRing()
+    }
+
+    private const val TAG = "Velum"
     private const val NAME = "velum"
     private const val MTU = 1280
     private const val DNS = "1.1.1.1, 1.0.0.1"
@@ -104,11 +110,36 @@ object VelumTunnel : Tunnel {
      */
     private val intentGen = AtomicInteger(0)
 
+    /**
+     * Arah niat terbaru: `true` = ingin tersambung, `false` = ingin terputus.
+     * Dipakai pembersihan operasi basi: hanya boleh mematikan tunnel bila niat terbaru
+     * memang OFF. Tanpa ini, percobaan `up()` basi bisa mematikan tunnel yang sedang
+     * dibangun oleh `connect()` yang lebih baru.
+     */
+    private val desiredUpFlag = AtomicBoolean(false)
+
     /** Generasi niat saat ini, tanpa menaikkannya (dipakai pelaku yang tidak membawa niat baru). */
     val currentIntent: Int get() = intentGen.get()
 
+    /** Arah niat terbaru; dibaca oleh guard pembersihan operasi basi. */
+    val desiredUp: Boolean get() = desiredUpFlag.get()
+
     /** Menandai niat pengguna yang baru; kembalikan generasi yang harus dipegang pelaku. */
-    fun bumpIntent(): Int = intentGen.incrementAndGet()
+    fun bumpIntent(up: Boolean): Int {
+        // Naikkan generasi lebih dulu: pembaca yang melihat generasi lama akan segera
+        // menganggap dirinya basi, sehingga tidak menulis keadaan setelah niat baru.
+        val gen = intentGen.incrementAndGet()
+        desiredUpFlag.set(up)
+        return gen
+    }
+
+    /** Niat sambung (kompatibel untuk pemanggil lama). */
+    fun bumpIntent(): Int = bumpIntent(true)
+
+    /** Sinkronkan arah niat dari memo proses tanpa menaikkan generasi. */
+    fun syncDesiredUp(up: Boolean) {
+        desiredUpFlag.set(up)
+    }
 
     /** Apakah generasi [gen] sudah digantikan pelaku lain yang lebih baru. */
     fun intentStale(gen: Int): Boolean = intentGen.get() != gen
@@ -127,13 +158,22 @@ object VelumTunnel : Tunnel {
         return prefs.setWasUpDurable(false)
     }
 
-    /** Membatalkan intent dan memo UP sebagai satu operasi terhadap koneksi lama. */
+    /** Hasil pembatalan: generasi baru dan apakah memo UP benar-benar tersimpan. */
+    data class CancelResult(val gen: Int, val persisted: Boolean)
+
+    /**
+     * Membatalkan intent dan memo UP sebagai satu operasi terhadap koneksi lama.
+     * Lambda commit dipisah agar kegagalan penyimpanan dapat diuji tanpa Android.
+     */
     @Synchronized
-    fun cancelIntent(prefs: Prefs): Int {
-        val gen = intentGen.incrementAndGet()
-        prefs.setWasUpDurable(false)
-        return gen
+    internal fun cancelIntent(commit: () -> Boolean): CancelResult {
+        val gen = bumpIntent(false)
+        return CancelResult(gen, commit())
     }
+
+    /** Membatalkan intent dan memo UP; pemanggil wajib memeriksa [CancelResult.persisted]. */
+    fun cancelIntent(prefs: Prefs): CancelResult =
+        cancelIntent { prefs.setWasUpDurable(false) }
 
     override fun getName(): String = NAME
 
@@ -164,7 +204,10 @@ object VelumTunnel : Tunnel {
                     // GoBackend tidak menjatuhkan interface hanya karena jaringan putus;
                     // DOWN tak diminta saat sebelumnya UP berarti VpnService dihentikan dari
                     // sistem/Settings. Hormati tindakan itu dan batalkan niat pemulihan.
-                    runCatching { cancelIntent(Prefs.of(ctx)) }
+                    val cancel = runCatching { cancelIntent(Prefs.of(ctx)) }.getOrNull()
+                    if (cancel != null && !cancel.persisted) {
+                        VelumLog.w(TAG, "niat putus eksternal tidak dapat disimpan")
+                    }
                     ReconnectMonitor.stop(ctx)
                 } else {
                     ReconnectMonitor.recoverIfNeeded(ctx, VelumRecoveryDecision.Trigger.TUNNEL_DOWN)

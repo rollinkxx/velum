@@ -99,7 +99,13 @@ class BootReceiver : BroadcastReceiver() {
                     if (VelumConnectionContract.connect(context, prefs) { VelumTunnel.intentStale(gen) }) {
                         hasil = VelumDiagnostics.BOOT_OK
                     } else {
-                        runCatching { VelumTunnel.down(context) }
+                        if (VelumIntentPolicy.shouldDownAfterFailedConnect(
+                                VelumTunnel.intentStale(gen),
+                                VelumTunnel.desiredUp
+                            )
+                        ) {
+                            runCatching { VelumTunnel.down(context) }
+                        }
                         VelumLog.w(TAG, "$action: handshake tidak terbukti")
                     }
                 }

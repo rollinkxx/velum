@@ -23,7 +23,7 @@ class VelumIoTest {
     fun sanitizeDohCandidates_memvalidasiDedupDanMembatasi() {
         val raw = "1.1.1.1, 999.1.1.1, 1.1.1.1, 2606:4700::1"
         val result = VelumProbePolicy.sanitizeDohCandidates(raw)
-        assertEquals(listOf("1.1.1.1"), result)
+        assertEquals(listOf("1.1.1.1", "2606:4700::1"), result)
         assertTrue(VelumProbePolicy.shouldInvalidateSpeed("1.1.1.1:2408", "1.1.1.1:2408"))
     }
 }

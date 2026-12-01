@@ -64,6 +64,8 @@ object VelumDiagnostics {
         val processAgeSec: Long = 0,
         /** Rekaman percobaan sambung ulang otomatis terakhir; null bila belum pernah. */
         val boot: Boot? = null,
+        /** Peristiwa log terakhir (in-memory), terlama → terbaru. */
+        val recentEvents: List<String> = emptyList(),
         /** Waktu ringkasan dibuat (epoch ms), untuk menghitung umur rekaman [boot]. */
         val nowEpochMs: Long = 0L
     )
@@ -165,6 +167,12 @@ object VelumDiagnostics {
             }
         }
         append('\n')
+        if (s.recentEvents.isNotEmpty()) {
+            append("Peristiwa terakhir:\n")
+            for (event in s.recentEvents.takeLast(20)) {
+                append("  ").append(event).append('\n')
+            }
+        }
         // Dulu berbunyi "tanpa kunci, identitas perangkat, atau alamat IP" — padahal baris
         // Endpoint di atas jelas memuat sebuah alamat IP. Yang dimaksud memang IP pengguna,
         // bukan IP PoP Cloudflare, tetapi bagi aplikasi yang menawarkan privasi kalimat yang

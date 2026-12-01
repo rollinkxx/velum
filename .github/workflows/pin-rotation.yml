@@ -1,0 +1,33 @@
+name: pin-rotation
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    name: verifikasi pin (offline + live)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verifikasi kedaluwarsa pin (offline)
+        run: tools/verify_pin_expiry.sh
+
+      - name: Verifikasi chain live vs pin
+        run: tools/verify_pin_chain.sh
+
+      - name: Ringkasan
+        if: always()
+        run: |
+          {
+            echo "## Verifikasi pin"
+            echo "- Offline expiry: lihat log step di atas"
+            echo "- Live chain: lihat log step di atas"
+            echo "- Kegagalan berarti rotasi pin diperlukan, bukan gate dimatikan."
+          } >> "$GITHUB_STEP_SUMMARY"

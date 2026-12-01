@@ -22,8 +22,22 @@ object VelumInsets {
     /** Terapkan insets bilah sistem sebagai padding pada akar layout layar. */
     fun applySystemBars(root: View) {
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            // Padding XML adalah bagian desain; inset sistem harus DITAMBAHKAN, bukan
+            // menggantikannya. Simpan padding awal agar callback berulang tidak menumpuk.
+            val tag = view.tag
+            val initial = if (tag is IntArray) {
+                tag
+            } else {
+                intArrayOf(
+                    view.paddingLeft,
+                    view.paddingTop,
+                    view.paddingRight,
+                    view.paddingBottom
+                ).also { view.tag = it }
+            }
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val p = VelumInsetsPolicy.padded(initial, bars.left, bars.top, bars.right, bars.bottom)
+            view.setPadding(p[0], p[1], p[2], p[3])
             insets
         }
         // Minta insets dikirim ulang: saat onCreate, jendela belum tentu terpasang.

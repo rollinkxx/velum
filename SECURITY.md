@@ -17,6 +17,12 @@ karena tidak membawa kredensial dan setiap pin adalah permukaan kegagalan baru.
 platform mengabaikan pin (fail-open), jadi aplikasi lama tidak mati permanen bila
 rotasi luput. Harganya: pin wajib disegarkan pada setiap rilis.
 
+**Gerbang kedaluwarsa:** `tools/verify_pin_expiry.sh` membaca tanggal itu secara
+offline. Sisa **≤120 hari** menjadi peringatan; sisa **≤90 hari** menggagalkan
+build dan job rilis. Gate merah berarti **rotasi pin sekarang**, bukan mematikan
+gate. Pemeriksaan live (`tools/verify_pin_chain.sh`) berjalan terjadwal setiap
+Senin di `.github/workflows/pin-rotation.yml`.
+
 ## Cara rotasi pin (saat Cloudflare mengganti CA, dan setiap rilis)
 
 1. Ambil penerbit terbaru dari log Certificate Transparency:

@@ -8,6 +8,28 @@ variable di bawah disiapkan. Tanpa itu job di-skip (bukan gagal).
 > kepada agen/asisten yang membantu repo ini. Semua langkah di bawah dijalankan
 > sendiri oleh maintainer; agen tidak pernah perlu melihat isinya.
 
+## Tag & versi
+
+Satu-satunya sumber versi adalah `version.properties` di root:
+`versionCode` dan `versionName`. Jangan mengubah literal di `app/build.gradle.kts`.
+
+Sebelum membuat tag/rilis:
+
+```sh
+tools/verify_release_identity.sh --require-main-head
+tools/verify_release_identity.sh --tag v0.1.0
+git tag -a v0.1.0 -m "Velum 0.1.0"
+```
+
+Aturannya:
+
+- tag wajib `vX.Y.Z` dan `versionName` harus sama dengan `X.Y.Z`;
+- `versionCode` harus naik dibanding tag sebelumnya;
+- artefak rilis hanya boleh dibuat dari `HEAD` yang sama dengan ujung `origin/main`.
+
+Job `release` menjalankan kedua pemeriksaan itu sebelum membangun APK. Kegagalan
+gate berarti perbaiki versi/tag/posisi commit — bukan melewati gate.
+
 ## 0. Sebelum mulai: apakah ini memang perlu sekarang?
 
 Tidak mendesak. Untuk **menguji aplikasi di perangkat sendiri**, pakai artifact
@@ -116,21 +138,19 @@ Untuk memeriksa sendiri:
 
 ```sh
 gh run download <id-run> -n app-release
-ls *.apk   # empat berkas: tiga per arsitektur + satu universal
+ls *.apk   # dua berkas: arm64-v8a dan armeabi-v7a
 apksigner verify --print-certs app-arm64-v8a-release.apk
 ```
 
-Sejak pemecahan per ABI diaktifkan, satu build menghasilkan **empat** APK:
+Satu build menghasilkan **dua** APK:
 
 | Berkas | Untuk siapa | Ukuran |
 |---|---|---|
-| `app-arm64-v8a-release.apk` | Mayoritas ponsel Android modern (64-bit) | ±3 MB |
-| `app-armeabi-v7a-release.apk` | Ponsel lama 32-bit | ±3 MB |
-| `app-x86_64-release.apk` | Emulator & Chromebook | ±3 MB |
-| `app-universal-release.apk` | Cadangan: berjalan di semua arsitektur | terbesar |
+| `app-arm64-v8a-release.apk` | Mayoritas ponsel Android modern (64-bit) | ±4,7 MB |
+| `app-armeabi-v7a-release.apk` | Ponsel lama 32-bit | ±4,5 MB |
 
-`versionCode` tiap berkas sengaja berbeda (`abiCode * 1000 + versionCode`), sedangkan
-universal memakai nilai terendah — supaya APK spesifik arsitektur selalu lebih diutamakan.
+Kedua APK memakai `versionCode` yang sama dari `version.properties`; pilih satu
+sesuai arsitektur perangkat.
 
 **Sidik jari SHA-256 wajib sama pada setiap rilis.** Bila berubah, pengguna lama
 tidak bisa memperbarui aplikasi: mereka harus mencopot pasang dan kehilangan data
@@ -147,16 +167,15 @@ gh release create v0.1.0 *.apk \
 
 Pilih berkas sesuai perangkat:
 - Ponsel Android modern (mayoritas): app-arm64-v8a-release.apk
-- Ponsel lama 32-bit: app-armeabi-v7a-release.apk
-- Emulator/Chromebook: app-x86_64-release.apk
-- Tidak yakin: app-universal-release.apk (berjalan di semua, ukuran lebih besar)"
+- Ponsel lama 32-bit: app-armeabi-v7a-release.apk"
 ```
 
 Lewat browser: halaman **Releases** → *Draft a new release* → isi tag → unggah
-keempat APK dari artifact `app-release`.
+kedua APK dari artifact `app-release`.
 
 Versi (`versionName`/`versionCode`) hanya di-bump atas perintah eksplisit
-(lihat AGENTS.md §4); sesuaikan tag dengan versi di `app/build.gradle.kts`.
+(lihat AGENTS.md §4); ubah `version.properties`, bukan literal di
+`app/build.gradle.kts`, dan jalankan `tools/verify_release_identity.sh` sebelum tag.
 
 ## Bila terjadi kesalahan
 

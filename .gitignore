@@ -16,5 +16,11 @@ captures/
 !debug.keystore
 *.pem
 .env
+# Unduhan lokal (jangan commit; berisi artefak/rahasia)
+download/
+velum-release-*.zip
+velum-release-*.tar.gz
+KEYSTORE_*.txt
+KEYSTORE_*.html
 # OS
 .DS_Store

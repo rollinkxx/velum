@@ -32,6 +32,7 @@
   (fail-open oleh platform, bukan oleh kode kita). Ini sengaja: lebih baik aplikasi
   lama turun ke validasi TLS biasa daripada brick permanen karena pin kedaluwarsa.
   Konsekuensinya — pin WAJIB disegarkan setiap rilis (lihat SECURITY.md).
+  Gate offline: `tools/verify_pin_expiry.sh` (warn ≤120 hari, fail ≤90 hari).
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
