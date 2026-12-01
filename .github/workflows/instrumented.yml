@@ -46,12 +46,22 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       # GMD membutuhkan KVM. Jangan diam-diam melewati tes bila KVM tidak ada.
+      # Runner hosted membuat /dev/kvm sebagai root:kvm; user runner tidak selalu
+      # berada di grup kvm, sehingga emulator gagal dengan "hardware acceleration".
+      # chmod hanya pada runner ephemeral, bukan mesin maintainer.
       - name: Verifikasi KVM
         run: |
           if [ ! -e /dev/kvm ]; then
             echo "::error::/dev/kvm tidak tersedia; tes instrumentasi tidak dapat dijalankan"
             exit 1
           fi
+          ls -l /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::warning::/dev/kvm tidak dapat diakses runner; memperbaiki izin"
+            sudo chmod 666 /dev/kvm
+          fi
+          test -r /dev/kvm
+          test -w /dev/kvm
           ls -l /dev/kvm
 
       - name: Jalankan tes instrumentasi

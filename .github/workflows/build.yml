@@ -217,7 +217,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [verify]
-    if: vars.ENABLE_RELEASE_SIGNING == 'true'
+    # Rilis hanya dari ujung main; gate identitas menolak HEAD non-main, jadi
+    # jangan menjalankan job ini pada pull_request atau push branch lain.
+    if: vars.ENABLE_RELEASE_SIGNING == 'true' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v7
         with:
