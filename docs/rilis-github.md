@@ -138,18 +138,19 @@ Untuk memeriksa sendiri:
 
 ```sh
 gh run download <id-run> -n app-release
-ls *.apk   # dua berkas: arm64-v8a dan armeabi-v7a
+ls *.apk   # tiga berkas: arm64-v8a, armeabi-v7a, x86_64
 apksigner verify --print-certs app-arm64-v8a-release.apk
 ```
 
-Satu build menghasilkan **dua** APK:
+Satu build menghasilkan **tiga** APK:
 
 | Berkas | Untuk siapa | Ukuran |
 |---|---|---|
 | `app-arm64-v8a-release.apk` | Mayoritas ponsel Android modern (64-bit) | ±4,7 MB |
 | `app-armeabi-v7a-release.apk` | Ponsel lama 32-bit | ±4,5 MB |
+| `app-x86_64-release.apk` | Emulator dan Chromebook | ±4,7 MB |
 
-Kedua APK memakai `versionCode` yang sama dari `version.properties`; pilih satu
+Ketiga APK memakai `versionCode` yang sama dari `version.properties`; pilih satu
 sesuai arsitektur perangkat.
 
 **Sidik jari SHA-256 wajib sama pada setiap rilis.** Bila berubah, pengguna lama
@@ -167,11 +168,12 @@ gh release create v0.1.0 *.apk \
 
 Pilih berkas sesuai perangkat:
 - Ponsel Android modern (mayoritas): app-arm64-v8a-release.apk
-- Ponsel lama 32-bit: app-armeabi-v7a-release.apk"
+- Ponsel lama 32-bit: app-armeabi-v7a-release.apk
+- Emulator/Chromebook: app-x86_64-release.apk"
 ```
 
 Lewat browser: halaman **Releases** → *Draft a new release* → isi tag → unggah
-kedua APK dari artifact `app-release`.
+ketiga APK dari artifact `app-release`.
 
 Versi (`versionName`/`versionCode`) hanya di-bump atas perintah eksplisit
 (lihat AGENTS.md §4); ubah `version.properties`, bukan literal di

@@ -82,7 +82,10 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a")
+            // x86_64 diperlukan emulator/Chromebook dan Gradle Managed Device
+            // (aosp-atd x86_64); tanpa APK x86_64, GMD berhenti dengan
+            // "No matching Apks found" dan menjalankan 0 tes.
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
             isUniversalApk = false
         }
     }
