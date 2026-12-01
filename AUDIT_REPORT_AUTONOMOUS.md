@@ -1097,10 +1097,14 @@ Berdasarkan bukti yang berhasil dikumpulkan:
   executor shutdown), `BootReceiverTest`, `TileServiceTest`, `TestSupport`.
 - CI baru: `.github/workflows/instrumented.yml` (PR, manual, mingguan), tanpa
   `continue-on-error`, dengan pemeriksaan `/dev/kvm`.
-- **Bukti:** `assembleDebugAndroidTest` PASS; `atd31DebugAndroidTest --dry-run`
-  menemukan task `:app:atd31DebugAndroidTest`.
-- **Batas:** runtime instrumentasi **BLOCKED** karena `/dev/kvm` tidak tersedia.
-  `POT-STATE-001` tetap `Potential; instrumentation ready, runtime not verified`.
+- **Bukti:** `assembleDebugAndroidTest` PASS. Setelah perbaikan akses `/dev/kvm`
+  dan penambahan ABI `x86_64` (GMD `aosp-atd` adalah x86_64), PR #42 run
+  [`46697213236`](https://github.com/rollinkxx/velum/actions/runs/46697213236)
+  menjalankan **5 tes, 0 failure**, termasuk `recreateDuringInFlightConnectDoesNotCrash`
+  dan `executorIsShutDownOnDestroy`.
+- **Batas:** tes fisik perangkat (FGS, Doze, Always-on/Lockdown, handover, OEM)
+  tetap belum dijalankan. `POT-STATE-001` terverifikasi untuk skenario lifecycle
+  yang diuji; matriks perangkat tetap pending.
 
 ### U.2 Fase 2 — rotasi pin sebagai gerbang
 
@@ -1145,7 +1149,7 @@ Berdasarkan bukti yang berhasil dikumpulkan:
 | `assemblePreview` (R8) | **PASS** |
 | `lintDebug` | **PASS** — 0 error, 37 warning |
 | `assembleDebugAndroidTest` | **PASS** |
-| `atd31DebugAndroidTest` | **BLOCKED** — `/dev/kvm` tidak tersedia; hanya dry-run |
+| `atd31DebugAndroidTest` | **PASS** — 5 tes, 0 failure (run `46697213236`) |
 | `sha256sum --check` | **PASS** |
 | `verify_notification_contract.sh` | **PASS** |
 | `verify_pin_expiry.sh` | **PASS** (warning 120 hari) |
@@ -1157,12 +1161,14 @@ Berdasarkan bukti yang berhasil dikumpulkan:
 
 ### U.6 Batas yang belum tertutup
 
-- Runtime instrumentasi dan tes perangkat (lifecycle, FGS, tile, boot, Doze,
-  Always-on, Lockdown, network handover) tetap **NOT VERIFIED**.
+- Instrumentasi emulator sudah **PASS** untuk lifecycle/tile/boot yang diuji;
+  tes perangkat fisik (FGS, Doze, Always-on, Lockdown, network handover, OEM)
+  tetap **NOT VERIFIED**.
 - `POT-NET-001` (batas handshake 3 detik) tidak berubah.
 - Gate pin akan mulai merah sekitar 2026-12-31 (sisa ≤90 hari); itu perilaku
   yang diminta, bukan regresi.
-- Perubahan lokal belum di-commit/push; CI untuk working tree ini belum berjalan.
+- Repo sudah dipindahkan ke `rollinkxx/velum`; `build` dan `instrumented` di
+  `main` berjalan, bukan lagi diblokir billing org lama.
 
 ### U.7 Berkas utama yang berubah
 

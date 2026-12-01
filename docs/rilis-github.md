@@ -173,7 +173,7 @@ Pilih berkas sesuai perangkat:
 ```
 
 Lewat browser: halaman **Releases** → *Draft a new release* → isi tag → unggah
-kedua APK dari artifact `app-release`.
+ketiga APK dari artifact `app-release`.
 
 Versi (`versionName`/`versionCode`) hanya di-bump atas perintah eksplisit
 (lihat AGENTS.md §4); ubah `version.properties`, bukan literal di
