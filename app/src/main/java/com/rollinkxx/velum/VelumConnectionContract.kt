@@ -12,14 +12,54 @@ object VelumConnectionContract {
     fun accepted(tunnelUp: Boolean, handshakeReady: Boolean, intentStale: Boolean): Boolean =
         tunnelUp && handshakeReady && !intentStale
 
-    /** Satu primitive pembangunan koneksi untuk UI, tile, boot, dan recovery. */
+    /**
+     * Satu primitive pembangunan koneksi untuk UI, tile, boot, dan recovery.
+     *
+     * Fallback endpoint berada di dalam primitive ini, bukan di pemanggil. Dengan
+     * begitu semua pelaku otomatis mendapat port fallback dan rotasi kandidat yang
+     * sama; sebelumnya hanya [VelumController.connect] yang menjalankannya.
+     */
     fun connect(
         context: Context,
         prefs: Prefs,
         maxWaitMs: Long = HANDSHAKE_WAIT_MS,
         cancelled: () -> Boolean = { false }
-    ): Boolean = establishAndVerify(context, prefs, maxWaitMs, cancelled) {
-        VelumTunnel.up(context, prefs)
+    ): Boolean {
+        val attemptedEndpoint = prefs.effectiveEndpoint
+        val connected = connectWithFallback(
+            cancelled = cancelled,
+            primary = {
+                establishAndVerify(context, prefs, maxWaitMs, cancelled) {
+                    VelumTunnel.up(context, prefs)
+                }
+            },
+            portFallback = {
+                EndpointProbe.invalidateFailedEndpoint(prefs, attemptedEndpoint)
+                VelumEndpointFallback.tryPortFallback(context, prefs, attemptedEndpoint, cancelled)
+            },
+            endpointFallback = {
+                VelumEndpointFallback.tryValidatedEndpointFallback(context, prefs, cancelled)
+            }
+        )
+        if (connected) VelumEndpointFallback.rememberWorkingEndpoint(prefs)
+        return connected
+    }
+
+    /**
+     * Urutan fallback yang dapat diuji tanpa Android: koneksi utama, lalu port resmi,
+     * lalu kandidat host lain. Setiap tahap berhenti bila niat pengguna sudah berubah.
+     */
+    internal fun connectWithFallback(
+        cancelled: () -> Boolean,
+        primary: () -> Boolean,
+        portFallback: () -> Boolean,
+        endpointFallback: () -> Boolean
+    ): Boolean {
+        if (primary()) return true
+        if (cancelled()) return false
+        if (portFallback()) return true
+        if (cancelled()) return false
+        return endpointFallback()
     }
 
     /** Satu primitive restart endpoint: transisi atomik lalu handshake wajib. */

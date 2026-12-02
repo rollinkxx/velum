@@ -116,6 +116,71 @@ class VelumConnectionContractTest {
     }
 
     @Test
+    fun fallback_primarySukses_tidakMencobaPortAtauEndpointLain() {
+        val calls = mutableListOf<String>()
+        val ok = VelumConnectionContract.connectWithFallback(
+            cancelled = { false },
+            primary = { calls.add("primary"); true },
+            portFallback = { calls.add("port"); true },
+            endpointFallback = { calls.add("endpoint"); true }
+        )
+        assertTrue(ok)
+        assertEquals(listOf("primary"), calls)
+    }
+
+    @Test
+    fun fallback_portSukses_tidakMencobaEndpointLain() {
+        val calls = mutableListOf<String>()
+        val ok = VelumConnectionContract.connectWithFallback(
+            cancelled = { false },
+            primary = { calls.add("primary"); false },
+            portFallback = { calls.add("port"); true },
+            endpointFallback = { calls.add("endpoint"); true }
+        )
+        assertTrue(ok)
+        assertEquals(listOf("primary", "port"), calls)
+    }
+
+    @Test
+    fun fallback_portGagal_mencobaEndpointLain() {
+        val calls = mutableListOf<String>()
+        val ok = VelumConnectionContract.connectWithFallback(
+            cancelled = { false },
+            primary = { calls.add("primary"); false },
+            portFallback = { calls.add("port"); false },
+            endpointFallback = { calls.add("endpoint"); true }
+        )
+        assertTrue(ok)
+        assertEquals(listOf("primary", "port", "endpoint"), calls)
+    }
+
+    @Test
+    fun fallback_dibatalkanSetelahPrimaryGagal_tidakMenyentuhKandidat() {
+        val calls = mutableListOf<String>()
+        val ok = VelumConnectionContract.connectWithFallback(
+            cancelled = { true },
+            primary = { calls.add("primary"); false },
+            portFallback = { calls.add("port"); true },
+            endpointFallback = { calls.add("endpoint"); true }
+        )
+        assertFalse(ok)
+        assertEquals(listOf("primary"), calls)
+    }
+
+    @Test
+    fun fallback_dibatalkanSetelahPortGagal_tidakMencobaEndpoint() {
+        val calls = mutableListOf<String>()
+        val ok = VelumConnectionContract.connectWithFallback(
+            cancelled = { calls.size >= 2 },
+            primary = { calls.add("primary"); false },
+            portFallback = { calls.add("port"); false },
+            endpointFallback = { calls.add("endpoint"); true }
+        )
+        assertFalse(ok)
+        assertEquals(listOf("primary", "port"), calls)
+    }
+
+    @Test
     fun claimRecoveryTetapEksklusifSetelahReleaseBerulang() {
         val claim = VelumRecoveryClaim()
         assertTrue(claim.tryClaim())

@@ -2,6 +2,7 @@ package com.rollinkxx.velum
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VelumProbePolicyTest {
@@ -84,6 +85,35 @@ class VelumProbePolicyTest {
                 workingEndpoint = "working-otomatis:3"
             )
         )
+    }
+
+    @Test
+    fun candidatesFor_dohIpv6Only_tetapMenyertakanIpv4Statis() {
+        val hasil = VelumProbePolicy.candidatesFor(
+            dohRaw = "2606:4700:100::1",
+            static = listOf("162.159.192.1", "162.159.193.1")
+        )
+        assertTrue(hasil.contains("2606:4700:100::1"))
+        assertTrue(hasil.contains("162.159.192.1"))
+        assertTrue(hasil.contains("162.159.193.1"))
+    }
+
+    @Test
+    fun candidatesFor_dohKosong_memakaiDaftarStatis() {
+        val statis = listOf("162.159.192.1", "162.159.193.1")
+        assertEquals(statis, VelumProbePolicy.candidatesFor(null, statis))
+        assertEquals(statis, VelumProbePolicy.candidatesFor("bukan-ip", statis))
+    }
+
+    @Test
+    fun candidatesFor_dohBanyak_tetapMenyisakanSlotStatis() {
+        val doh = (1..12).joinToString(",") { "2606:4700:100::$it" }
+        val statis = listOf("162.159.192.1", "162.159.193.1")
+        val hasil = VelumProbePolicy.candidatesFor(doh, statis)
+        assertTrue(hasil.size <= VelumDoh.MAX_STORED)
+        assertTrue(hasil.contains("162.159.192.1"))
+        assertTrue(hasil.contains("162.159.193.1"))
+        assertEquals(hasil.size, hasil.distinct().size)
     }
 
     @Test
