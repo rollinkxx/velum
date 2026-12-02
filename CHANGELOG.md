@@ -3,6 +3,15 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.5] - 2026-12-03
+
+### Changed
+- **Penungguan handshake dipindahkan ke watcher asynchronous:** jalur controller tidak
+  lagi menahan worker dengan `Thread.sleep`; timeout memakai absolute deadline,
+  cancellation, dan pencatatan durasi `durationMs`.
+- API sinkron lama tetap tersedia sebagai compatibility bridge untuk entry point worker,
+  sementara pemanggil baru dapat memakai callback asynchronous.
+
 ## [0.1.3] - 2026-12-02
 
 ### Changed
