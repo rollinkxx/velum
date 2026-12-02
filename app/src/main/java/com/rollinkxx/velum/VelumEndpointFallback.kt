@@ -136,6 +136,30 @@ object VelumEndpointFallback {
         return true
     }
 
+    /** Kandidat port resmi yang dapat dicoba oleh state machine asynchronous. */
+    fun portCandidates(attemptedEndpoint: String?, prefs: Prefs): List<String> {
+        if (!prefs.manualEndpoint.isNullOrBlank()) return emptyList()
+        val host = attemptedEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
+            ?: prefs.effectiveEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
+            ?: return emptyList()
+        return VelumPortFallback.candidates(host).take(MAX_PORT_FALLBACKS)
+    }
+
+    /**
+     * Mengukur kandidat sekali di worker lalu mengembalikan urutan host yang boleh diuji.
+     * Fungsi ini blocking karena probe socket memang blocking; handshake tidak dilakukan di
+     * sini dan akan diserahkan ke [VelumHandshakeWatcher] oleh state machine.
+     */
+    fun rankedEndpointCandidates(prefs: Prefs): List<String> {
+        if (!prefs.manualEndpoint.isNullOrBlank()) return emptyList()
+        val failingHost = prefs.effectiveEndpoint?.let(VelumFormat::hostPart)
+        val ranked = EndpointProbe.measureRanked(prefs, includeUnprobed = true)
+        val seen = LinkedHashSet<String>()
+        return ranked.filter { host ->
+            host != failingHost && seen.add(host)
+        }.take(MAX_ENDPOINT_FALLBACKS)
+    }
+
     /** Mencatat endpoint otomatis yang terbukti menghasilkan handshake. */
     fun rememberWorkingEndpoint(prefs: Prefs) {
         val next = VelumProbePolicy.workingEndpointAfterHandshake(

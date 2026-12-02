@@ -1,0 +1,191 @@
+package com.rollinkxx.velum
+
+import android.content.Context
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.runs
+import io.mockk.unmockkAll
+import io.mockk.verify
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class VelumAsyncConnectionTest {
+    private lateinit var worker: ExecutorService
+    private lateinit var watcher: VelumHandshakeWatcher
+    private lateinit var context: Context
+    private lateinit var prefs: Prefs
+    private lateinit var handshakeOperation: VelumHandshakeWatcher.Operation
+    private lateinit var handshakeCallback: AtomicReference<(Boolean) -> Unit>
+    private lateinit var awaitCalls: AtomicInteger
+
+    @Before
+    fun setUp() {
+        worker = Executors.newSingleThreadExecutor()
+        watcher = mockk()
+        context = mockk()
+        prefs = mockk(relaxed = true)
+        handshakeOperation = mockk(relaxed = true)
+        handshakeCallback = AtomicReference()
+        awaitCalls = AtomicInteger()
+
+        VelumLog.sink = { _, _, _, _ -> }
+        mockkObject(VelumTunnel, VelumEndpointFallback, EndpointProbe)
+        every { prefs.manualEndpoint } returns null
+        every { prefs.effectiveEndpoint } returns "primary.example:2408"
+        every { prefs.workingEndpoint } returns null
+        every { VelumTunnel.traffic(any()) } returns null
+        every { VelumTunnel.up(any(), any()) } just runs
+        every { VelumTunnel.restart(any(), any(), any()) } just runs
+        every { VelumEndpointFallback.portCandidates(any(), any()) } returns listOf("primary.example:500")
+        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns emptyList()
+        every { EndpointProbe.applyPortCandidate(any(), any(), any()) } returns true
+        every { EndpointProbe.applyCandidate(any(), any(), any()) } returns true
+        every { EndpointProbe.promotePendingCandidate(any()) } just runs
+        every { EndpointProbe.discardPendingCandidate(any()) } just runs
+        every {
+            watcher.await(
+                any<Context>(),
+                any<Long>(),
+                any<Long>(),
+                any<() -> Boolean>(),
+                any<(Boolean) -> Unit>()
+            )
+        } answers {
+            awaitCalls.incrementAndGet()
+            handshakeCallback.set(arg(4))
+            handshakeOperation
+        }
+    }
+
+    @After
+    fun tearDown() {
+        worker.shutdownNow()
+        unmockkAll()
+    }
+
+    @Test
+    fun primaryFailureFallsBackToPortAndPromotesVerifiedCandidate() {
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(2)
+        handshakeCallback.get().invoke(true)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertTrue(result.get())
+        verify { EndpointProbe.applyPortCandidate(prefs, "primary.example", 500) }
+        verify { EndpointProbe.promotePendingCandidate(prefs) }
+    }
+
+    @Test
+    fun failedPortFallsBackToRankedHost() {
+        every { VelumEndpointFallback.portCandidates(any(), any()) } returns listOf("primary.example:500")
+        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("198.51.100.10")
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(2)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(3)
+        handshakeCallback.get().invoke(true)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertTrue(result.get())
+        verify { EndpointProbe.applyCandidate(prefs, "198.51.100.10", "primary.example") }
+        verify { EndpointProbe.promotePendingCandidate(prefs) }
+    }
+
+    @Test
+    fun staleGenerationStopsBeforeFallbackAndCompletesFalse() {
+        val stale = AtomicReference(false)
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(
+            context = context,
+            prefs = prefs,
+            maxWaitMs = 1_000L,
+            externallyCancelled = { stale.get() }
+        ) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        stale.set(true)
+        handshakeCallback.get().invoke(false)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        verify(exactly = 1) {
+            watcher.await(
+                any<Context>(),
+                any<Long>(),
+                any<Long>(),
+                any<() -> Boolean>(),
+                any<(Boolean) -> Unit>()
+            )
+        }
+        verify(exactly = 0) {
+            EndpointProbe.applyPortCandidate(any<Prefs>(), any<String>(), any<Int>())
+        }
+    }
+
+    @Test
+    fun cancellingOperationCancelsActiveHandshakeAndCompletesFalseOnce() {
+        val completions = AtomicInteger()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        val operation = connection.connect(context, prefs, 1_000L) {
+            completions.incrementAndGet()
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        operation.cancel()
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(operation.isCancelled.not())
+        assertTrue(operation.isCancelled)
+        assertTrue(completions.get() == 1)
+        verify { handshakeOperation.cancel() }
+    }
+
+    private fun AtomicInteger.awaitAtLeast(expected: Int) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
+        while (get() < expected && System.nanoTime() < deadline) {
+            Thread.yield()
+        }
+        assertTrue("await tidak dipanggil $expected kali", get() >= expected)
+    }
+}
