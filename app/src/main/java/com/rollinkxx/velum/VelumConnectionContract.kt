@@ -1,13 +1,15 @@
 package com.rollinkxx.velum
 
 import android.content.Context
-import android.os.SystemClock
 import com.wireguard.android.backend.Tunnel
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Satu jalur bukti untuk semua pelaku koneksi: State.UP saja tidak cukup. */
 object VelumConnectionContract {
     const val HANDSHAKE_WAIT_MS = 8_000L
-    const val HANDSHAKE_POLL_MS = 250L
+
+    private val handshakeWatcher by lazy { VelumHandshakeWatcher.production() }
 
     fun accepted(tunnelUp: Boolean, handshakeReady: Boolean, intentStale: Boolean): Boolean =
         tunnelUp && handshakeReady && !intentStale
@@ -116,29 +118,57 @@ object VelumConnectionContract {
         )
     }
 
-    /** Blocking; panggil hanya dari thread latar. */
+    /**
+     * Menunggu handshake secara asynchronous. Callback dipanggil paling banyak sekali.
+     * Pemanggil harus menyimpan dan membatalkan [VelumHandshakeWatcher.Operation] ketika
+     * lifecycle atau niat pemanggil berakhir.
+     */
+    fun awaitHandshakeAsync(
+        context: Context,
+        maxWaitMs: Long,
+        baselineHandshakeMs: Long = 0L,
+        cancelled: () -> Boolean = { false },
+        onComplete: (Boolean) -> Unit
+    ): VelumHandshakeWatcher.Operation = handshakeWatcher.await(
+        context = context,
+        maxWaitMs = maxWaitMs,
+        baselineHandshakeMs = baselineHandshakeMs,
+        externallyCancelled = { cancelled() || VelumTunnel.state != Tunnel.State.UP },
+        onComplete = onComplete
+    )
+
+    /**
+     * Compatibility bridge untuk entry point sinkron lama yang sudah berjalan di worker.
+     * Penungguan handshake tetap dijadwalkan oleh watcher (bukan polling/sleep), tetapi
+     * method ini sengaja menunggu callback agar API sinkron connect/reconnect tidak berubah.
+     * Jalur UI/controller memakai [awaitHandshakeAsync] langsung.
+     */
     fun awaitHandshake(
         context: Context,
         maxWaitMs: Long,
         baselineHandshakeMs: Long = 0L,
         cancelled: () -> Boolean = { false }
     ): Boolean {
-        val deadline = SystemClock.elapsedRealtime() + maxWaitMs
-        while (SystemClock.elapsedRealtime() < deadline) {
-            if (cancelled()) return false
-            if (VelumTunnel.state != Tunnel.State.UP) return false
-            if (isFreshHandshake(
-                    VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L,
-                    baselineHandshakeMs
-                )
-            ) return true
-            try {
-                Thread.sleep(HANDSHAKE_POLL_MS)
-            } catch (_: InterruptedException) {
-                return false
-            }
+        if (cancelled() || VelumTunnel.state != Tunnel.State.UP) return false
+        val completed = CountDownLatch(1)
+        var result = false
+        val operation = awaitHandshakeAsync(
+            context = context,
+            maxWaitMs = maxWaitMs,
+            baselineHandshakeMs = baselineHandshakeMs,
+            cancelled = cancelled
+        ) {
+            result = it
+            completed.countDown()
         }
-        return false
+        return try {
+            completed.await(maxWaitMs + 250L, TimeUnit.MILLISECONDS) && result
+        } catch (_: InterruptedException) {
+            operation.cancel()
+            false
+        } finally {
+            if (cancelled()) operation.cancel()
+        }
     }
 
     /** Timestamp lama tidak boleh mengesahkan endpoint/sesi yang baru dibangun. */

@@ -12,6 +12,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Orkestrasi koneksi & uji: memutuskan **apa** yang dilakukan, sementara
@@ -56,6 +57,8 @@ class VelumController(context: Context, private val ui: Ui) {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     /** Terpisah dari [worker] agar uji yang lambat tidak menahan Sambungkan/Putuskan. */
     private val testWorker: ExecutorService = Executors.newSingleThreadExecutor()
+    /** Watcher hidup selama controller; uji tidak lagi menahan testWorker saat menunggu. */
+    private val handshakeOperation = AtomicReference<VelumHandshakeWatcher.Operation?>(null)
 
     @Volatile
     var busy = false
@@ -134,6 +137,7 @@ class VelumController(context: Context, private val ui: Ui) {
         dead = true
         VelumTunnel.clearListenerIf(tunnelListener)
         cancelPendingTest()
+        handshakeOperation.getAndSet(null)?.cancel()
         worker.shutdown()
         testWorker.shutdown()
     }
@@ -487,9 +491,20 @@ class VelumController(context: Context, private val ui: Ui) {
             }
         }
         onUi { ui.setTestTextRes(R.string.test_waiting) }
-        submit(testWorker) {
-            val waitMs = if (attempt == 0) HANDSHAKE_WAIT_MS else HANDSHAKE_WAIT_RETRY_MS
-            val ready = awaitHandshake(waitMs)
+        val waitMs = if (attempt == 0) HANDSHAKE_WAIT_MS else HANDSHAKE_WAIT_RETRY_MS
+        val startedAt = SystemClock.elapsedRealtime()
+        val operation = VelumConnectionContract.awaitHandshakeAsync(
+            context = app,
+            maxWaitMs = waitMs,
+            cancelled = { dead || job != testJobId.get() }
+        ) { ready ->
+            handshakeOperation.set(null)
+            VelumLog.d(
+                TAG,
+                "handshake watcher selesai: ready=$ready durationMs=${SystemClock.elapsedRealtime() - startedAt}"
+            )
+            submit(testWorker) {
+                if (dead || job != testJobId.get()) return@submit
             val tunnelUp = VelumTunnel.state == Tunnel.State.UP
             // Handshake = bukti pertama ada data yang benar-benar lewat; hanya sejak itu
             // endpoint ini layak dicatat sebagai "terbukti bekerja".
@@ -505,18 +520,9 @@ class VelumController(context: Context, private val ui: Ui) {
                 }
             }
             main.post { publishTestResult(job, tunnelUp, ready, trace, error, fromButton, attempt) }
+            }
         }
-    }
-
-    /**
-     * Menunggu handshake WireGuard pertama (bukti tunnel benar-benar bisa dilewati).
-     * Blocking — latar saja.
-     *
-     * Sengaja TIDAK mengembalikan "siap" hanya karena antarmuka UP: itu sumber kegagalan
-     * senyap yang sudah terbukti di lapangan (lihat dokumen kelas ini).
-     */
-    private fun awaitHandshake(maxWaitMs: Long): Boolean {
-        return VelumConnectionContract.awaitHandshake(app, maxWaitMs) { dead }
+        handshakeOperation.set(operation)
     }
 
     /** Mencatat endpoint otomatis yang terbukti menghasilkan handshake (bukti > perkiraan RTT). */
@@ -655,6 +661,7 @@ class VelumController(context: Context, private val ui: Ui) {
      */
     private fun cancelPendingTest(invalidate: Boolean = true) {
         if (invalidate) testJobId.incrementAndGet()
+        handshakeOperation.getAndSet(null)?.cancel()
         pendingTest?.let { main.removeCallbacks(it) }
         pendingTest = null
         if (invalidate && (testInFlight || buttonTestStatusShown)) {
