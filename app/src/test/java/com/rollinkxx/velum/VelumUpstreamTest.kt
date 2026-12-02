@@ -39,7 +39,48 @@ class VelumUpstreamTest {
 
     @Test
     fun basisApi_httpsKeHostCloudflare() {
-        assertTrue(VelumUpstream.BASE.startsWith("https://api.cloudflareclient.com/"))
+        assertEquals("https://api.cloudflareclient.com/v0a2158", VelumUpstream.BASE)
+    }
+
+    @Test
+    fun kandidatAnycast_sesuaiDaftarEndpoint() {
+        assertEquals(
+            listOf(
+                "162.159.192.1",
+                "162.159.193.1",
+                "2606:4700:100::1",
+                "2606:4700:100::2",
+                "2606:4700:100::3",
+                "162.159.195.1",
+                "188.114.96.1",
+                "188.114.97.1",
+                "188.114.98.1",
+                "188.114.99.1",
+                "2606:4700:d0::a29f:c007"
+            ),
+            VelumUpstream.CANDIDATES
+        )
+    }
+
+    @Test
+    fun kandidatAnycast_tidakMemakaiMasqueAtauZeroTrust() {
+        val terlarang = listOf(
+            "162.159.197.",
+            "162.159.137.105",
+            "162.159.138.105",
+            "162.159.36.1",
+            "162.159.46.1"
+        )
+        for (host in VelumUpstream.CANDIDATES) {
+            assertFalse("$host bukan kandidat WireGuard Velum", terlarang.any(host::startsWith))
+        }
+    }
+
+    @Test
+    fun endpointDefault_danPortWireGuard() {
+        assertEquals("engage.cloudflareclient.com:2408", VelumUpstream.DEFAULT_ENDPOINT)
+        assertEquals(2408, VelumUpstream.WG_PORT)
+        assertEquals(listOf(500, 1701, 4500), VelumUpstream.WG_FALLBACK_PORTS)
     }
 
     @Test

@@ -16,7 +16,7 @@ object VelumDoh {
      * Batas kandidat yang disimpan dari satu respons: pool proba punya anggaran total
      * detik, dan jawaban abnormal tidak boleh meledakkannya atau membanjiri penyimpanan.
      */
-    const val MAX_STORED = 12
+    const val MAX_STORED = 16
 
     /**
      * Alamat IP unik (A `type=1` dan AAAA `type=28`) dari bagian `Answer`, urut mengikuti
