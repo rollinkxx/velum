@@ -171,6 +171,7 @@ class VelumFormatTest {
         assertEquals("engage.cloudflareclient.com:2408",
             VelumFormat.normalizeManualEndpoint("engage.cloudflareclient.com:2408"))
         assertEquals("[2606:4700:d0::1]:2408", VelumFormat.normalizeManualEndpoint("[2606:4700:d0::1]:2408"))
+        assertEquals("[2606:4700:100::1]:2408", VelumFormat.normalizeManualEndpoint("[2606:4700:100::1]:2408"))
         // Spasi pinggir dari ketikan pengguna wajar; dipangkas, bukan ditolak.
         assertEquals("1.2.3.4:51820", VelumFormat.normalizeManualEndpoint("  1.2.3.4:51820  "))
     }

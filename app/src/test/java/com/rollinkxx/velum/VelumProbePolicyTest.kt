@@ -117,6 +117,16 @@ class VelumProbePolicyTest {
     }
 
     @Test
+    fun candidatesFor_dohBanyak_mempertahankanSeluruhDaftarStatis() {
+        val doh = (1..12).joinToString(",") { "2606:4700:100::$it" }
+        val statis = VelumUpstream.CANDIDATES
+        val hasil = VelumProbePolicy.candidatesFor(doh, statis)
+        assertEquals(statis, hasil.take(statis.size))
+        assertTrue(hasil.size <= VelumDoh.MAX_STORED)
+        assertTrue(hasil.containsAll(statis))
+    }
+
+    @Test
     fun sanitizeDoh_menerimaIpv4DanIpv6() {
         assertEquals(
             listOf("1.2.3.4", "2606:4700:100::1"),

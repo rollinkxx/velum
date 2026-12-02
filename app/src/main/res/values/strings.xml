@@ -39,7 +39,7 @@
     <string name="endpoint_dialog_title">Endpoint manual</string>
     <string name="endpoint_dialog_body">Isi host:port untuk memaksa Velum memakai endpoint itu — proba otomatis dilewati sepenuhnya. Kosongkan (atau Hapus) untuk kembali ke pemilihan otomatis.</string>
     <string name="endpoint_hint">mis. 162.159.193.1:2408</string>
-    <string name="endpoint_invalid">Format tidak sah. Gunakan host:port, mis. 162.159.193.1:2408 atau [2606:4700:d0::1]:2408.</string>
+    <string name="endpoint_invalid">Format tidak sah. Gunakan host:port, mis. 162.159.193.1:2408 atau [2606:4700:100::1]:2408.</string>
     <string name="endpoint_saved">Endpoint manual disimpan; berlaku pada penyambungan berikutnya.</string>
     <string name="endpoint_saved_restarting">Endpoint manual disimpan · menyambungkan ulang…</string>
     <string name="endpoint_cleared">Endpoint manual dihapus; pemilihan otomatis dipakai lagi.</string>

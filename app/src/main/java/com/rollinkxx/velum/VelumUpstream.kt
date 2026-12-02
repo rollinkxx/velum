@@ -59,20 +59,22 @@ object VelumUpstream {
 
     /**
      * Kandidat anycast WARP yang dikenal, dipakai `EndpointProbe`.
-     * IPv6 mengikuti ingress resmi `2606:4700:100::/48`; kandidat komunitas
-     * `2606:4700:d0::a29f:c007` dipertahankan sebagai cadangan.
+     *
+     * Urutan: IPv4 resmi/konsumer, IPv6 resmi `2606:4700:100::/48`, lalu kandidat
+     * komunitas. MASQUE (`162.159.197.0/24`) dan Zero Trust tidak termasuk karena
+     * Velum hanya memakai WireGuard.
      */
     val CANDIDATES: List<String> = listOf(
         "162.159.192.1",
         "162.159.193.1",
+        "2606:4700:100::1",
+        "2606:4700:100::2",
+        "2606:4700:100::3",
         "162.159.195.1",
         "188.114.96.1",
         "188.114.97.1",
         "188.114.98.1",
         "188.114.99.1",
-        "2606:4700:100::1",
-        "2606:4700:100::2",
-        "2606:4700:100::3",
         "2606:4700:d0::a29f:c007"
     )
 

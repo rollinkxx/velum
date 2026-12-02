@@ -3,6 +3,20 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.3] - 2026-12-02
+
+### Changed
+- **Daftar endpoint anycast diselaraskan dengan referensi WireGuard Velum:** IPv4
+  `162.159.192.1`, `162.159.193.1`, `162.159.195.1`, `188.114.96.1`–`188.114.99.1`;
+  IPv6 resmi `2606:4700:100::1`–`2606:4700:100::3`; dan kandidat komunitas
+  `2606:4700:d0::a29f:c007`. MASQUE dan Zero Trust tetap tidak dipakai.
+- **Kandidat statis tidak lagi terpotong oleh DoH.** Daftar statis dipertahankan utuh;
+  DoH hanya mengisi sisa kuota, dan batas kandidat dinaikkan dari 12 menjadi 16.
+
+### Fixed
+- Contoh endpoint IPv6 pada pesan validasi kini memakai ingress resmi
+  `[2606:4700:100::1]:2408`.
+
 ## [0.1.2] - 2026-12-02
 
 ### Fixed
