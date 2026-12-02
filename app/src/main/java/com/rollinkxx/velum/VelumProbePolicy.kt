@@ -12,6 +12,22 @@ object VelumProbePolicy {
         ?.toList()
         .orEmpty()
 
+    /**
+     * Gabungkan kandidat DoH dengan daftar statis. DoH tidak boleh menggantikan
+     * seluruh daftar: bila respons hanya berisi AAAA (atau sebagian kecil alamat),
+     * jaringan IPv4 akan kehilangan kandidat fallback yang selama ini terbukti ada.
+     * Setengah kuota disediakan untuk DoH, sisanya untuk daftar statis.
+     */
+    fun candidatesFor(dohRaw: String?, static: List<String>): List<String> {
+        val doh = sanitizeDohCandidates(dohRaw)
+        if (doh.isEmpty()) return static
+        if (static.isEmpty()) return doh
+        val merged = LinkedHashSet<String>()
+        merged.addAll(doh.take(VelumDoh.MAX_STORED / 2))
+        merged.addAll(static)
+        return merged.take(VelumDoh.MAX_STORED).toList()
+    }
+
     fun speedEndpointFor(host: String, registrationHost: String?, wgPort: Int): String? {
         if (host == registrationHost || !VelumFormat.isIpLiteral(host)) return null
         val safeHost = if (VelumFormat.isIpv6(host)) "[$host]" else host

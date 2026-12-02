@@ -88,7 +88,10 @@ object EndpointProbe {
         }
         val current = exclude?.let(VelumFormat::hostPart)
         return try {
-            val ranked = measure(prefs)
+            // Kandidat yang tidak lolos TCP:443 tetap dicoba: probe TCP bukan bukti
+            // bahwa UDP WireGuard diblokir, dan fallback justru dibutuhkan di jaringan
+            // yang memblokir salah satu jalur.
+            val ranked = measure(prefs, includeUnprobed = true)
             val d = VelumEndpointChoice.rotate(
                 ranked = ranked,
                 currentHost = current,
@@ -134,7 +137,8 @@ object EndpointProbe {
      * [applyCandidate] sampai ada yang lolos handshake. (Jalur `rotate` yang lama
      * mengukur ulang pada SETIAP percobaan fallback — hingga 3 × 6 detik.)
      */
-    fun measureRanked(prefs: Prefs): List<String> = measure(prefs)
+    fun measureRanked(prefs: Prefs, includeUnprobed: Boolean = false): List<String> =
+        measure(prefs, includeUnprobed)
 
     /**
      * Penyegaran kandidat anycast dari DNS-over-HTTPS (`cloudflare-dns.com`, skema
@@ -176,11 +180,9 @@ object EndpointProbe {
         }
     }
 
-    /** Kandidat anycast yang dipakai proba: hasil DoH bila pernah berhasil, selain itu statis. */
-    private fun candidatesFor(prefs: Prefs): List<String> {
-        val doh = VelumProbePolicy.sanitizeDohCandidates(prefs.dohCandidates)
-        return if (!doh.isNullOrEmpty()) doh else VelumUpstream.CANDIDATES
-    }
+    /** Kandidat anycast: DoH digabung dengan daftar statis agar IPv4 tidak hilang. */
+    private fun candidatesFor(prefs: Prefs): List<String> =
+        VelumProbePolicy.candidatesFor(prefs.dohCandidates, VelumUpstream.CANDIDATES)
 
     /**
      * Memasang [host] hasil [measureRanked] sebagai kandidat aktif di [prefs] TANPA
@@ -200,15 +202,15 @@ object EndpointProbe {
             registrationHost = prefs.endpoint?.let(VelumFormat::hostPart),
             wgPort = WG_PORT
         )
-        if (d.host == null) return false
+        if (d.host == null || !d.changed) return false
         prefs.pendingEndpoint = d.speedEndpoint ?: prefs.endpoint
-        return d.changed
+        return true
     }
 
     /** Memasang kandidat port fallback resmi untuk host yang gagal handshake. */
     fun applyPortCandidate(prefs: Prefs, host: String, port: Int): Boolean {
         val endpoint = VelumEndpointChoice.endpointFor(host, port) ?: return false
-        if (prefs.pendingEndpoint == endpoint) return false
+        if (prefs.pendingEndpoint == endpoint || prefs.effectiveEndpoint == endpoint) return false
         prefs.pendingEndpoint = endpoint
         return true
     }
@@ -241,17 +243,30 @@ object EndpointProbe {
         if (prefs.workingEndpoint == failed) prefs.workingEndpoint = null
     }
 
-    /** Host terurut dari tercepat; kosong bila semua gagal. Blocking ≤ ~6 detik. */
-    private fun measure(prefs: Prefs): List<String> {
+    /** Host kandidat yang layak diprobe; nama domain tidak diprobe (lihat [tcpRttMs]). */
+    private fun candidateHosts(prefs: Prefs): List<String> {
         val hosts = LinkedHashSet<String>()
         prefs.endpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }?.let { hosts.add(it) }
         hosts.addAll(candidatesFor(prefs))
+        return hosts.filter(VelumFormat::isIpLiteral)
+    }
+
+    /**
+     * Host terurut dari tercepat; kosong bila semua gagal. Blocking ≤ ~6 detik.
+     *
+     * [includeUnprobed] menambahkan kandidat yang gagal TCP:443 di urutan terakhir.
+     * Dipakai jalur fallback: TCP:443 yang tertutup tidak membuktikan UDP WireGuard
+     * juga tertutup, sedangkan pemilihan endpoint utama tetap hanya memakai hasil
+     * pengukuran yang benar-benar berhasil.
+     */
+    private fun measure(prefs: Prefs, includeUnprobed: Boolean = false): List<String> {
+        val hosts = candidateHosts(prefs)
         if (hosts.isEmpty()) return emptyList()
         val tasks = hosts.map { host -> Callable { host to tcpRttMs(host) } }
         val executor = Executors.newFixedThreadPool(hosts.size) { r ->
             Thread(r, "velum-probe").apply { isDaemon = true }
         }
-        return try {
+        val measured = try {
             executor.invokeAll(tasks, TOTAL_TIMEOUT_SEC, TimeUnit.SECONDS)
                 .mapNotNull {
                     try {
@@ -268,6 +283,8 @@ object EndpointProbe {
         } finally {
             executor.shutdownNow()
         }
+        if (!includeUnprobed) return measured
+        return measured + hosts.filter { it !in measured }
     }
 
     /** RTTms koneksi TCP, atau -1 bila gagal. */
