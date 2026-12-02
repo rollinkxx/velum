@@ -3,7 +3,17 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Unreleased]
+## [0.1.2] - 2026-12-02
+
+### Fixed
+- **Fallback endpoint kini berjalan di semua jalur sambung otomatis.** Sebelumnya port
+  resmi Cloudflare dan rotasi kandidat anycast hanya dicoba dari `VelumController`;
+  ubin pengaturan cepat, `BootReceiver`, dan `ReconnectMonitor` memanggil kontrak
+  koneksi langsung sehingga kehilangan fallback. Logika dipindahkan ke
+  `VelumConnectionContract.connect`, dengan kandidat DoH digabung ke daftar statis
+  agar IPv4 tidak hilang saat respons DoH hanya berisi AAAA.
+
+## [0.1.1] - 2026-12-01
 
 ### Security
 - **Header registrasi disegarkan**: `CF-Client-Version` `a-6.10-2158` → `a-6.35-4471`
