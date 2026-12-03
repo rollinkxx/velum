@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * Header adalah satu-satunya hal yang membuat upstream mengenali klien ini: versi yang
  * terlalu tua dijawab HTTP 426/403 dan aplikasi tidak bisa registrasi sama sekali.
- * Karena header dikumpulkan sebagai satu peta ([VelumUpstream.API_HEADERS]) dan dipasang
+ * Karena header dikumpulkan sebagai satu peta ([VelumUpstream.apiHeaders]) dan dipasang
  * apa adanya oleh `VelumApi`, menguji peta ini setara dengan menguji header yang benar-
  * benar dikirim — tanpa mock HttpURLConnection dan tanpa dependensi pengujian baru.
  */
@@ -28,7 +28,7 @@ class VelumUpstreamTest {
     }
 
     @Test
-    fun headerApi_berisiTigaHeaderYangDikirim() {
+    fun headerApi_berisiHeaderProfilAndroidYangDikirim() {
         val h = VelumUpstream.apiHeaders("15")
         assertEquals("1.1.1.1/6.38.9-5641 (Android 15.0.0)", h["User-Agent"])
         assertEquals("a-6.38.9-5641", h["CF-Client-Version"])
@@ -42,7 +42,6 @@ class VelumUpstreamTest {
         assertEquals("v0a5641", VelumUpstream.API_VERSION)
         assertEquals("https://api.cloudflareclient.com/v0a5641", VelumUpstream.BASE)
     }
-
 
     @Test
     fun versiAndroidDinormalisasiKeTripletNumerik() {
