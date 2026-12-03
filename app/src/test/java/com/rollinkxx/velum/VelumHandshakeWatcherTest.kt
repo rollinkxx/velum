@@ -78,7 +78,6 @@ class VelumHandshakeWatcherTest {
         verify(atLeast = 2) { probe.latestHandshakeMs() }
     }
 
-
     @Test
     fun rejectedSchedulerCompletesFalseInsteadOfHanging() {
         scheduler.shutdownNow()
