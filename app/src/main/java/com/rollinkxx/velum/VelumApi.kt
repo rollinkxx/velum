@@ -1,7 +1,7 @@
 package com.rollinkxx.velum
 
-import android.os.SystemClock
 import android.os.Build
+import android.os.SystemClock
 import com.wireguard.crypto.KeyPair
 import org.json.JSONObject
 import java.io.IOException
@@ -11,7 +11,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.Locale
 
 /**
  * Klien minimal API registrasi Cloudflare WARP.
@@ -207,7 +206,7 @@ object VelumApi {
             conn.instanceFollowRedirects = false
             conn.connectTimeout = 15000
             conn.readTimeout = 15000
-            // Header API hidup di satu tempat (VelumUpstream.API_HEADERS) dan dijaga
+            // Header API hidup di satu tempat (VelumUpstream.apiHeaders(Build.VERSION.RELEASE)) dan dijaga
             // unit test — jangan menambah header registrasi di sini secara terpisah.
             for ((nama, nilai) in VelumUpstream.apiHeaders(Build.VERSION.RELEASE)) conn.setRequestProperty(nama, nilai)
             conn.setRequestProperty("Connection", "close")
