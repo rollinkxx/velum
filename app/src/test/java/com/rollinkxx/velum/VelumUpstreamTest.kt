@@ -38,6 +38,11 @@ class VelumUpstreamTest {
     }
 
     @Test
+    fun apiMenggunakanPersistentConnectionHeader() {
+        assertEquals("Keep-Alive", VelumUpstream.API_CONNECTION)
+    }
+
+    @Test
     fun basisApi_httpsKeHostCloudflare() {
         assertEquals("v0a5641", VelumUpstream.API_VERSION)
         assertEquals("https://api.cloudflareclient.com/v0a5641", VelumUpstream.BASE)

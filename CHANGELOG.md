@@ -12,9 +12,10 @@
   selesai dengan status gagal, bukan menggantung.
 
 ### Changed
-- User-Agent menyertakan versi Android perangkat yang dinormalisasi. Pemeriksaan
-  TLS tetap memakai validasi platform dan certificate pinning; kesetaraan TLS
-  ClientHello dengan klien resmi belum diklaim.
+- User-Agent menyertakan versi Android perangkat yang dinormalisasi; koneksi API
+  memakai `Keep-Alive` seperti transport referensi. Pemeriksaan TLS tetap memakai
+  validasi platform dan certificate pinning; kesetaraan TLS ClientHello dengan
+  klien resmi belum diklaim.
 
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).

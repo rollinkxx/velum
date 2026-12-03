@@ -27,6 +27,9 @@ object VelumUpstream {
     //  begitu isClientRejected mulai terlihat di lapangan (HTTP 403/426).
     const val CLIENT_VERSION = "a-6.38.9-5641"
 
+    /** Persistent connection header used by the WARP Android API transport. */
+    const val API_CONNECTION = "Keep-Alive"
+
     /**
      * User-Agent yang diharapkan API registrasi. Sebelumnya `okhttp/3.12.1` —
      * nilai bawaan library, bukan identitas klien, dan mudah dipetakan sebagai

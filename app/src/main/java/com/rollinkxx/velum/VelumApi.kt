@@ -209,7 +209,7 @@ object VelumApi {
             // Header API hidup di satu tempat (VelumUpstream.apiHeaders(Build.VERSION.RELEASE)) dan dijaga
             // unit test — jangan menambah header registrasi di sini secara terpisah.
             for ((nama, nilai) in VelumUpstream.apiHeaders(Build.VERSION.RELEASE)) conn.setRequestProperty(nama, nilai)
-            conn.setRequestProperty("Connection", "close")
+            conn.setRequestProperty("Connection", VelumUpstream.API_CONNECTION)
             conn.useCaches = false
             if (bearer != null) conn.setRequestProperty("Authorization", "Bearer $bearer")
             if (body != null) {
