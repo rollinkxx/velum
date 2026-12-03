@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.6] - 2026-12-03
+
+### Fixed
+- Perbarui profil registrasi Cloudflare WARP ke API `v0a5641` dan klien
+  `6.38.9-5641`; payload kini mengirim metadata Android, `os_version`,
+  `key_type`, dan `tunnel_type` sesuai kontrak upstream yang terverifikasi.
+- Tutup race pembatalan pada koneksi asynchronous agar callback terminal tidak
+  hilang ketika intent berubah tepat setelah pemeriksaan cancellation.
+- Tangani scheduler handshake yang ditutup saat penjadwalan ulang agar operasi
+  selesai dengan status gagal, bukan menggantung.
+
+### Changed
+- User-Agent menyertakan versi Android perangkat yang dinormalisasi. Pemeriksaan
+  TLS tetap memakai validasi platform dan certificate pinning; kesetaraan TLS
+  ClientHello dengan klien resmi belum diklaim.
+
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 

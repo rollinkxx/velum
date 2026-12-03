@@ -96,9 +96,20 @@ class VelumAsyncConnection(
             cancelled.get() || externallyCancelled() || completed.get()
 
         fun submit(block: () -> Unit) {
-            if (isCancelled()) return
+            // Cancellation may race between the caller's check and this method.
+            // Never silently drop the terminal transition: every operation must complete.
+            if (isCancelled()) {
+                finish(false)
+                return
+            }
             try {
-                worker.execute(block)
+                worker.execute {
+                    if (isCancelled()) {
+                        finish(false)
+                    } else {
+                        block()
+                    }
+                }
             } catch (_: RejectedExecutionException) {
                 finish(false)
             }
@@ -139,13 +150,15 @@ class VelumAsyncConnection(
                 finish(false)
                 return
             }
+            val callbackInvoked = AtomicBoolean(false)
             val handle = watcher.await(
                 context = context,
                 maxWaitMs = maxWaitMs,
                 baselineHandshakeMs = baseline,
                 externallyCancelled = ::isCancelled
             ) { success ->
-                activeHandshake.compareAndSet(activeHandshake.get(), null)
+                callbackInvoked.set(true)
+                activeHandshake.getAndSet(null)
                 if (isCancelled()) {
                     // Jangan lewatkan jalur terminal melalui submit(): submit sengaja
                     // menolak pekerjaan baru setelah generation stale/cancelled. Bila
@@ -172,7 +185,14 @@ class VelumAsyncConnection(
                     }
                 }
             }
+            // await() may invoke its callback before returning, or cancellation may race
+            // with handle attachment. Publish first, then re-check both terminal signals.
             activeHandshake.set(handle)
+            if (callbackInvoked.get() || isCancelled()) {
+                activeHandshake.compareAndSet(handle, null)
+                handle.cancel()
+                if (isCancelled()) finish(false)
+            }
         }
 
         attempt = { stage, candidate ->

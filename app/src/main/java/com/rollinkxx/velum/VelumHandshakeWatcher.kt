@@ -2,6 +2,7 @@ package com.rollinkxx.velum
 
 import android.content.Context
 import android.os.SystemClock
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -35,13 +36,11 @@ class VelumHandshakeWatcher(
     ) {
         /** Membatalkan watcher secara diam-diam; callback hasil tidak dipanggil. */
         fun cancel() {
-            if (completed.compareAndSet(false, true)) {
-                cancelled.set(true)
-                future.get()?.cancel(false)
-            } else {
-                cancelled.set(true)
-                future.get()?.cancel(false)
-            }
+            // A completed watcher has already committed to its callback. A late cancel
+            // must not suppress completion by changing the cancelled flag afterward.
+            if (!completed.compareAndSet(false, true)) return
+            cancelled.set(true)
+            future.getAndSet(null)?.cancel(false)
         }
 
         val isCancelled: Boolean
@@ -85,7 +84,7 @@ class VelumHandshakeWatcher(
         fun finish(result: Boolean) {
             if (!completed.compareAndSet(false, true)) return
             if (cancelled.get()) return
-            future.get()?.cancel(false)
+            future.getAndSet(null)?.cancel(false)
             onComplete(result)
         }
 
@@ -93,13 +92,22 @@ class VelumHandshakeWatcher(
 
         fun scheduleNext(delayMs: Long) {
             if (completed.get() || cancelled.get()) return
-            val scheduled = scheduler.schedule(
-                { check() },
-                delayMs,
-                TimeUnit.MILLISECONDS
-            )
-            future.set(scheduled)
-            if (completed.get() || cancelled.get()) scheduled.cancel(false)
+            val scheduled = try {
+                scheduler.schedule(
+                    { check() },
+                    delayMs,
+                    TimeUnit.MILLISECONDS
+                )
+            } catch (_: RejectedExecutionException) {
+                // Executor teardown can race a reschedule. Resolve the operation instead
+                // of leaving its owner waiting for a callback that cannot arrive.
+                finish(false)
+                return
+            }
+            future.getAndSet(scheduled)?.cancel(false)
+            if (completed.get() || cancelled.get()) {
+                if (future.compareAndSet(scheduled, null)) scheduled.cancel(false)
+            }
         }
 
         check = check@{

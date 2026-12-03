@@ -19,27 +19,67 @@ class VelumUpstreamTest {
     @Test
     fun versiKlien_mengikutiKlienResmiSaatIni() {
         // Versi usang (a-6.10-2158) pernah dipakai dan berisiko ditolak upstream.
-        assertEquals("a-6.35-4471", VelumUpstream.CLIENT_VERSION)
+        assertEquals("a-6.38.9-5641", VelumUpstream.CLIENT_VERSION)
     }
 
     @Test
     fun userAgent_identitasKlienBukanBawaanLibrary() {
-        assertEquals("WARP for Android", VelumUpstream.USER_AGENT)
+        assertEquals("1.1.1.1/6.38.9-5641 (Android 16.0.0)", VelumUpstream.userAgent("16"))
     }
 
     @Test
     fun headerApi_berisiTigaHeaderYangDikirim() {
-        val h = VelumUpstream.API_HEADERS
-        assertEquals("WARP for Android", h["User-Agent"])
-        assertEquals("a-6.35-4471", h["CF-Client-Version"])
-        assertEquals("application/json", h["Accept"])
-        // Lebih dari tiga header berarti ada yang menyelipkan nilai tanpa pembaruan uji.
-        assertEquals(3, h.size)
+        val h = VelumUpstream.apiHeaders("15")
+        assertEquals("1.1.1.1/6.38.9-5641 (Android 15.0.0)", h["User-Agent"])
+        assertEquals("a-6.38.9-5641", h["CF-Client-Version"])
+        // Profil WARP Android saat ini memakai dua header ini; Accept tidak ditambahkan.
+        assertEquals(2, h.size)
+        assertFalse(h.containsKey("Accept"))
     }
 
     @Test
     fun basisApi_httpsKeHostCloudflare() {
-        assertEquals("https://api.cloudflareclient.com/v0a2158", VelumUpstream.BASE)
+        assertEquals("v0a5641", VelumUpstream.API_VERSION)
+        assertEquals("https://api.cloudflareclient.com/v0a5641", VelumUpstream.BASE)
+    }
+
+
+    @Test
+    fun versiAndroidDinormalisasiKeTripletNumerik() {
+        assertEquals("14.0.0", VelumUpstream.normalizedAndroidRelease("14"))
+        assertEquals("15.0.0", VelumUpstream.normalizedAndroidRelease("15.0"))
+        assertEquals("16.0.0", VelumUpstream.normalizedAndroidRelease("16.0.0"))
+    }
+
+    @Test
+    fun userAgentMenggunakanVersiAndroidPerangkat() {
+        assertEquals(
+            "1.1.1.1/6.38.9-5641 (Android 14.0.0)",
+            VelumUpstream.userAgent("14")
+        )
+    }
+
+    @Test
+    fun payloadRegistrasiMemakaiSchemaWARPAndroidTerkini() {
+        val body = VelumApi.registrationBody(
+            publicKey = "public-key",
+            model = "Pixel Test",
+            androidRelease = "15",
+            locale = "id_ID",
+            tos = "2026-12-03T00:00:00.000Z"
+        )
+        assertEquals("public-key", body.getString("key"))
+        assertEquals("", body.getString("install_id"))
+        assertEquals("", body.getString("fcm_token"))
+        assertEquals("2026-12-03T00:00:00.000Z", body.getString("tos"))
+        assertEquals("Pixel Test", body.getString("model"))
+        assertEquals("", body.getString("serial_number"))
+        assertEquals("15.0.0", body.getString("os_version"))
+        assertEquals("curve25519", body.getString("key_type"))
+        assertEquals("wireguard", body.getString("tunnel_type"))
+        assertEquals("id_ID", body.getString("locale"))
+        assertFalse(body.has("type"))
+        assertFalse(body.has("warp_enabled"))
     }
 
     @Test

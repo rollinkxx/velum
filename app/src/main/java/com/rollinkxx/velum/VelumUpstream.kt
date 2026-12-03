@@ -12,7 +12,8 @@ package com.rollinkxx.velum
 object VelumUpstream {
 
     /** Basis API registrasi perangkat (gaya wgcf). */
-    const val BASE = "https://api.cloudflareclient.com/v0a2158"
+    const val API_VERSION = "v0a5641"
+    const val BASE = "https://api.cloudflareclient.com/$API_VERSION"
 
     /**
      * Versi klien yang dikirim lewat header `CF-Client-Version`.
@@ -24,14 +25,40 @@ object VelumUpstream {
      */
     // TODO: refresh header version periodically — selaraskan dengan klien resmi/wgcf
     //  begitu isClientRejected mulai terlihat di lapangan (HTTP 403/426).
-    const val CLIENT_VERSION = "a-6.35-4471"
+    const val CLIENT_VERSION = "a-6.38.9-5641"
 
     /**
      * User-Agent yang diharapkan API registrasi. Sebelumnya `okhttp/3.12.1` —
      * nilai bawaan library, bukan identitas klien, dan mudah dipetakan sebagai
      * klien usang oleh upstream.
      */
-    const val USER_AGENT = "WARP for Android"
+    private const val USER_AGENT_PREFIX = "1.1.1.1/6.38.9-5641"
+
+    /**
+     * Build.VERSION.RELEASE berbeda antar perangkat (mis. "14", "15.0", "16").
+     * Header upstream memakai triplet numerik; normalisasi hanya menambah komponen
+     * yang hilang dan tidak mengarang versi OS selain input Android yang diberikan.
+     */
+    private val ANDROID_RELEASE_PATTERN = Regex("""^(\d+)(?:\.(\d+))?(?:\.(\d+))?.*$""")
+
+    fun normalizedAndroidRelease(release: String): String {
+        val value = release.trim()
+        val match = ANDROID_RELEASE_PATTERN.find(value)
+            ?: return value.ifEmpty { "unknown" }
+        val major = match.groupValues[1]
+        val minor = match.groupValues[2].ifEmpty { "0" }
+        val patch = match.groupValues[3].ifEmpty { "0" }
+        return "$major.$minor.$patch"
+    }
+
+    fun userAgent(androidRelease: String): String =
+        "$USER_AGENT_PREFIX (Android ${normalizedAndroidRelease(androidRelease)})"
+
+    /** Header sesuai profil WARP Android saat ini; tanpa Accept eksplisit. */
+    fun apiHeaders(androidRelease: String): Map<String, String> = linkedMapOf(
+        "User-Agent" to userAgent(androidRelease),
+        "CF-Client-Version" to CLIENT_VERSION
+    )
 
     /**
      * Header yang wajib menyertai setiap pemanggilan API registrasi.
@@ -41,11 +68,6 @@ object VelumUpstream {
      * satu nilai di sini mengubah seluruh pemanggilan, dan `VelumUpstreamTest` menjaga
      * ketiganya tetap seperti yang diharapkan upstream.
      */
-    val API_HEADERS: Map<String, String> = linkedMapOf(
-        "User-Agent" to USER_AGENT,
-        "CF-Client-Version" to CLIENT_VERSION,
-        "Accept" to "application/json"
-    )
 
     /** Endpoint cadangan bila registrasi tidak mengembalikan endpoint. */
     const val DEFAULT_ENDPOINT = "engage.cloudflareclient.com:2408"

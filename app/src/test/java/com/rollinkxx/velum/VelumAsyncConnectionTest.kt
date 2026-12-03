@@ -181,6 +181,36 @@ class VelumAsyncConnectionTest {
         verify { handshakeOperation.cancel() }
     }
 
+
+    @Test
+    fun cancellationBetweenCallbackCheckAndSubmitStillCompletesFalse() {
+        val cancellationArmed = java.util.concurrent.atomic.AtomicBoolean(false)
+        val cancellationChecks = AtomicInteger()
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(
+            context = context,
+            prefs = prefs,
+            maxWaitMs = 1_000L,
+            externallyCancelled = {
+                cancellationArmed.get() && cancellationChecks.incrementAndGet() >= 2
+            }
+        ) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        cancellationArmed.set(true)
+        handshakeCallback.get().invoke(false)
+
+        assertTrue("operasi harus tetap menyelesaikan callback", completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        assertTrue(cancellationChecks.get() >= 2)
+    }
+
     private fun AtomicInteger.awaitAtLeast(expected: Int) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
         while (get() < expected && System.nanoTime() < deadline) {

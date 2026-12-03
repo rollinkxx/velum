@@ -78,6 +78,27 @@ class VelumHandshakeWatcherTest {
         verify(atLeast = 2) { probe.latestHandshakeMs() }
     }
 
+
+    @Test
+    fun rejectedSchedulerCompletesFalseInsteadOfHanging() {
+        scheduler.shutdownNow()
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+
+        watcher.await(
+            maxWaitMs = 500L,
+            baselineHandshakeMs = 100L,
+            probe = VelumHandshakeWatcher.HandshakeProbe { 0L },
+            onComplete = {
+                result.set(it)
+                completed.countDown()
+            }
+        )
+
+        assertTrue("scheduler yang ditutup harus mengakhiri operasi", completed.await(1, TimeUnit.SECONDS))
+        assertFalse("scheduler rejection harus menghasilkan false", result.get())
+    }
+
     @Test
     fun cancelPreventsCompletionCallback() {
         val probe = mockk<VelumHandshakeWatcher.HandshakeProbe>()

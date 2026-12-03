@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import android.os.SystemClock
+import android.os.Build
 import com.wireguard.crypto.KeyPair
 import org.json.JSONObject
 import java.io.IOException
@@ -10,7 +11,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.UUID
+import java.util.Locale
 
 /**
  * Klien minimal API registrasi Cloudflare WARP.
@@ -22,7 +23,6 @@ object VelumApi {
     class HttpError(val code: Int, message: String) : IOException(message)
 
     private const val BASE = VelumUpstream.BASE
-    private const val USER_AGENT = VelumUpstream.USER_AGENT
     const val DEFAULT_ENDPOINT = VelumUpstream.DEFAULT_ENDPOINT
 
     /**
@@ -38,16 +38,13 @@ object VelumApi {
     @Throws(IOException::class)
     fun register(prefs: Prefs) {
         val keyPair = KeyPair()
-        val body = JSONObject()
-            .put("key", keyPair.publicKey.toBase64())
-            .put("install_id", "")
-            .put("fcm_token", "")
-            .put("tos", isoNow())
-            .put("model", "Android")
-            .put("type", "Android")
-            .put("locale", "id_ID")
-            .put("serial_number", UUID.randomUUID().toString())
-            .put("warp_enabled", true)
+        val body = registrationBody(
+            publicKey = keyPair.publicKey.toBase64(),
+            model = Build.MODEL.ifBlank { "Android" },
+            androidRelease = Build.VERSION.RELEASE,
+            locale = Locale.getDefault().toString().ifBlank { "en_US" },
+            tos = isoNow()
+        )
 
         val hasil = VelumRegistration.parse(request("POST", "$BASE/reg", body.toString(), null))
 
@@ -56,6 +53,28 @@ object VelumApi {
         // (lihat Prefs.saveRegistration).
         prefs.saveRegistration(hasil, keyPair.privateKey.toBase64())
     }
+
+    /**
+     * Payload registrasi mengikuti schema klien WARP Android yang dipakai upstream.
+     * Dipisah agar field dan tipe dapat diuji tanpa koneksi jaringan.
+     */
+    internal fun registrationBody(
+        publicKey: String,
+        model: String,
+        androidRelease: String,
+        locale: String,
+        tos: String
+    ): JSONObject = JSONObject()
+        .put("key", publicKey)
+        .put("install_id", "")
+        .put("fcm_token", "")
+        .put("tos", tos)
+        .put("model", model)
+        .put("serial_number", "")
+        .put("os_version", VelumUpstream.normalizedAndroidRelease(androidRelease))
+        .put("key_type", "curve25519")
+        .put("tunnel_type", "wireguard")
+        .put("locale", locale)
 
     /**
      * Menyembuhkan akun lama yang terdaftar tanpa flag WARP (era sebelum registrasi
@@ -156,7 +175,7 @@ object VelumApi {
             if (perStageTimeout <= 0) throw IOException("anggaran uji trace habis")
             conn.connectTimeout = perStageTimeout
             conn.readTimeout = perStageTimeout
-            conn.setRequestProperty("User-Agent", USER_AGENT)
+            conn.setRequestProperty("User-Agent", VelumUpstream.userAgent(Build.VERSION.RELEASE))
             // Soket baru untuk setiap uji: jangan pakai koneksi dari sebelum tunnel aktif.
             conn.setRequestProperty("Connection", "close")
             conn.useCaches = false
@@ -190,13 +209,13 @@ object VelumApi {
             conn.readTimeout = 15000
             // Header API hidup di satu tempat (VelumUpstream.API_HEADERS) dan dijaga
             // unit test — jangan menambah header registrasi di sini secara terpisah.
-            for ((nama, nilai) in VelumUpstream.API_HEADERS) conn.setRequestProperty(nama, nilai)
+            for ((nama, nilai) in VelumUpstream.apiHeaders(Build.VERSION.RELEASE)) conn.setRequestProperty(nama, nilai)
             conn.setRequestProperty("Connection", "close")
             conn.useCaches = false
             if (bearer != null) conn.setRequestProperty("Authorization", "Bearer $bearer")
             if (body != null) {
                 conn.doOutput = true
-                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
             val code = conn.responseCode
