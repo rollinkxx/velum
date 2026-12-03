@@ -181,7 +181,6 @@ class VelumAsyncConnectionTest {
         verify { handshakeOperation.cancel() }
     }
 
-
     @Test
     fun cancellationBetweenCallbackCheckAndSubmitStillCompletesFalse() {
         val cancellationArmed = java.util.concurrent.atomic.AtomicBoolean(false)
