@@ -90,23 +90,31 @@ class VelumHandshakeWatcher(
 
         lateinit var check: () -> Unit
 
+        // Prevent an immediate scheduled task from recursively scheduling its successor
+        // before the previous ScheduledFuture has been published to `future`.
+        val scheduleLock = Any()
+
         fun scheduleNext(delayMs: Long) {
-            if (completed.get() || cancelled.get()) return
-            val scheduled = try {
-                scheduler.schedule(
-                    { check() },
-                    delayMs,
-                    TimeUnit.MILLISECONDS
-                )
-            } catch (_: RejectedExecutionException) {
-                // Executor teardown can race a reschedule. Resolve the operation instead
-                // of leaving its owner waiting for a callback that cannot arrive.
-                finish(false)
-                return
-            }
-            future.getAndSet(scheduled)?.cancel(false)
-            if (completed.get() || cancelled.get()) {
-                if (future.compareAndSet(scheduled, null)) scheduled.cancel(false)
+            synchronized(scheduleLock) {
+                if (completed.get() || cancelled.get()) return
+                val scheduled = try {
+                    scheduler.schedule(
+                        { check() },
+                        delayMs,
+                        TimeUnit.MILLISECONDS
+                    )
+                } catch (_: RejectedExecutionException) {
+                    // Executor teardown can race a reschedule. Resolve the operation instead
+                    // of leaving its owner waiting for a callback that cannot arrive.
+                    finish(false)
+                    return
+                }
+                val previous = future.getAndSet(scheduled)
+                if (completed.get() || cancelled.get()) {
+                    if (future.compareAndSet(scheduled, null)) scheduled.cancel(false)
+                } else {
+                    previous?.cancel(false)
+                }
             }
         }
 
