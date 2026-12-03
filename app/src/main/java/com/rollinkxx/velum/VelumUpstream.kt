@@ -60,15 +60,6 @@ object VelumUpstream {
         "CF-Client-Version" to CLIENT_VERSION
     )
 
-    /**
-     * Header yang wajib menyertai setiap pemanggilan API registrasi.
-     *
-     * Dikumpulkan sebagai satu peta (bukan `setRequestProperty` yang tersebar) supaya
-     * apa yang benar-benar dikirim bisa diasertakan unit test tanpa mock HTTP: mengubah
-     * satu nilai di sini mengubah seluruh pemanggilan, dan `VelumUpstreamTest` menjaga
-     * ketiganya tetap seperti yang diharapkan upstream.
-     */
-
     /** Endpoint cadangan bila registrasi tidak mengembalikan endpoint. */
     const val DEFAULT_ENDPOINT = "engage.cloudflareclient.com:2408"
 
