@@ -161,6 +161,24 @@ registrasi. Catat sidik jari rilis pertama sebagai acuan.
 
 ## 5. Terbitkan Release
 
+### Cara otomatis (disarankan)
+
+Setelah tag `vX.Y.Z` dibuat dan job `assembleRelease (bertanda tangan)` di main
+hijau untuk commit tag itu, jalankan:
+
+```sh
+gh workflow run publish-release -f tag=v0.1.8
+```
+
+Workflow `publish-release` tidak membangun ulang APK. Ia mengambil artifact
+`app-release` dari run `build` commit tag, lalu menolak rilis bila versi di APK
+tidak cocok dengan tag, APK berkunci debug, atau sidik jari penandatangan berbeda
+dari rilis publik sebelumnya. Bila lolos, APK diganti nama menjadi
+`Velum-X.Y.Z-<abi>.apk`, dilampirkan bersama `SHA256SUMS.txt`, dan release
+dipublikasikan (`-f publish=false` untuk berhenti di draft).
+
+### Cara manual
+
 ```sh
 gh release create v0.1.8 *.apk \
   --title "Velum 0.1.8" \
