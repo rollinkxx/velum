@@ -33,11 +33,11 @@
         <ImageView
             android:id="@+id/appLogo"
             android:layout_width="match_parent"
-            android:layout_height="148dp"
+            android:layout_height="@dimen/header_logo_height"
             android:layout_marginTop="2dp"
             android:adjustViewBounds="true"
             android:contentDescription="@string/cd_app_logo"
-            android:maxHeight="148dp"
+            android:maxHeight="@dimen/header_logo_height"
             android:scaleType="centerInside"
             android:src="@drawable/logo_velum_header" />
 

@@ -3,6 +3,24 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.13] - 2026-12-04
+
+### Changed
+- **Tindak lanjut audit UI/UX (tanpa perubahan logika koneksi):**
+  - Ikon penanda baris aksi kini chevron ke kanan (">"); sebelumnya dua goresan membentuk
+    "v" ke bawah sehingga terbaca seperti menu tarik-turun. Ikon dicerminkan otomatis
+    untuk RTL.
+  - Subjudul baris Endpoint manual kini "Otomatis · utamakan endpoint terbukti";
+    teks lama "proba tiap jam" tidak menggambarkan perilaku sebenarnya (endpoint yang
+    terbukti handshake selalu diutamakan).
+  - Layar utama tanpa gulir: pada layar dengan tinggi tersedia di bawah 700dp, logo
+    header diperkecil (148dp → 112dp) agar menu bawah tidak terpotong.
+
+### Verification
+- Diverifikasi pengguna pada 0.1.12: tersambung (endpoint 188.114.98.1:2408, handshake
+  aktif, trafik dua arah).
+- CI PR: build, tes unit, lint, instrumentasi. Tampilan belum diuji di perangkat nyata.
+
 ## [0.1.12] - 2026-12-04
 
 ### Fixed
