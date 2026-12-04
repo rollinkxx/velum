@@ -28,6 +28,35 @@ object VelumRegistration {
         val endpoint: String
     )
 
+    /**
+     * Body `POST /reg`, mengikuti `RegistrationRequest` klien resmi (hasil dekompilasi):
+     * `key`, `install_id`, `fcm_token`, `tos`, `model`, `serial_number`, `os_version`,
+     * `locale`. `type` dan `warp_enabled` dipertahankan (gaya wgcf) karena tidak
+     * merugikan dan menjaga akun tetap bertanda WARP. `os_version` dan `model` dihilangkan
+     * bila tidak diketahui, bukan dikirim kosong.
+     */
+    fun buildRequestBody(
+        publicKey: String,
+        tos: String,
+        serial: String,
+        osVersion: String?,
+        model: String?,
+        locale: String = "id_ID"
+    ): JSONObject {
+        val body = JSONObject()
+            .put("key", publicKey)
+            .put("install_id", "")
+            .put("fcm_token", "")
+            .put("tos", tos)
+            .put("model", model?.takeIf { it.isNotBlank() } ?: "Android")
+            .put("type", "Android")
+            .put("locale", locale)
+            .put("serial_number", serial)
+            .put("warp_enabled", true)
+        osVersion?.takeIf { it.isNotBlank() }?.let { body.put("os_version", it) }
+        return body
+    }
+
     /** Respons registrasi tidak bisa dipakai: field wajib hilang atau kosong. */
     class BadResponse(message: String) : IOException(message)
 
@@ -49,8 +78,26 @@ object VelumRegistration {
             addressV4 = addresses.wajib("v4"),
             addressV6 = addresses.optString("v6", "").takeIf { it.isNotBlank() },
             peerPublicKey = peer.wajib("public_key"),
-            endpoint = normalizeEndpoint(peer.optJSONObject("endpoint")?.optString("host", ""))
+            endpoint = pickEndpoint(
+                v4Raw = peer.optJSONObject("endpoint")?.optString("v4", ""),
+                host = peer.optJSONObject("endpoint")?.optString("host", "")
+            )
         )
+    }
+
+    /**
+     * Memilih endpoint registrasi seperti klien resmi: bila respons membawa `endpoint.v4`
+     * (bentuk `IP:0`), pakai IP itu dengan port WireGuard — tanpa DNS. Klien resmi
+     * (hasil dekompilasi) memang mengambil IP dari `peers[0].endpoint.v4` dan bahkan
+     * menimpa resolusi DNS untuk `engage.cloudflareclient.com`, sedangkan nama domain itu
+     * bisa diblokir/diracuni DNS jaringan. IP yang tidak sah atau tidak routable diabaikan
+     * dan jatuh ke `endpoint.host` (perilaku lama).
+     */
+    fun pickEndpoint(v4Raw: String?, host: String?): String {
+        val ip = v4Raw?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let(VelumFormat::hostPart)
+            ?.takeIf { VelumFormat.isIpv4(it) && VelumAddress.isGloballyRoutable(it) }
+        return if (ip != null) "$ip:$WG_PORT" else normalizeEndpoint(host)
     }
 
     /**

@@ -61,7 +61,21 @@ object VelumProbePolicy {
         working: String?,
         speed: String?,
         registration: String?
-    ): String? = manual ?: pending ?: working ?: speed ?: registration
+    ): String? = manual ?: avoidEngageDns(pending ?: working ?: speed ?: registration)
+
+    /**
+     * Registrasi lama menyimpan `engage.cloudflareclient.com:2408` (domain). Klien resmi
+     * tidak me-resolve nama itu lewat DNS; di sini domain tsb diganti IPv4 anycast statis
+     * pertama supaya tunnel tidak bergantung pada DNS jaringan. Endpoint lain (termasuk
+     * pilihan manual, yang tidak melewati fungsi ini) dibiarkan.
+     */
+    fun avoidEngageDns(endpoint: String?): String? {
+        if (endpoint == null) return null
+        if (!VelumFormat.hostPart(endpoint).equals(VelumUpstream.ENGAGE_HOST, ignoreCase = true)) return endpoint
+        val ip = VelumUpstream.CANDIDATES.firstOrNull(VelumFormat::isIpv4) ?: return endpoint
+        val port = endpoint.substringAfterLast(':', "").toIntOrNull() ?: VelumUpstream.WG_PORT
+        return "$ip:$port"
+    }
 
     /**
      * `workingEndpoint` adalah bukti handshake untuk endpoint OTOMATIS. Saat pengguna

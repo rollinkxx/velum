@@ -18,20 +18,21 @@ class VelumUpstreamTest {
 
     @Test
     fun versiKlien_mengikutiKlienResmiSaatIni() {
-        // Versi usang (a-6.10-2158) pernah dipakai dan berisiko ditolak upstream.
-        assertEquals("a-6.35-4471", VelumUpstream.CLIENT_VERSION)
+        // Nilai dari klien resmi hasil dekompilasi (ClientVersionHeaderInjector).
+        assertEquals("a-6.32-3837", VelumUpstream.CLIENT_VERSION)
     }
 
     @Test
-    fun userAgent_identitasKlienBukanBawaanLibrary() {
-        assertEquals("WARP for Android", VelumUpstream.USER_AGENT)
+    fun userAgent_samaDenganKlienResmi() {
+        // Klien resmi tidak menyetel UA sendiri: bawaan OkHttp 3.12.1.
+        assertEquals("okhttp/3.12.1", VelumUpstream.USER_AGENT)
     }
 
     @Test
     fun headerApi_berisiTigaHeaderYangDikirim() {
         val h = VelumUpstream.API_HEADERS
-        assertEquals("WARP for Android", h["User-Agent"])
-        assertEquals("a-6.35-4471", h["CF-Client-Version"])
+        assertEquals("okhttp/3.12.1", h["User-Agent"])
+        assertEquals("a-6.32-3837", h["CF-Client-Version"])
         assertEquals("application/json", h["Accept"])
         // Lebih dari tiga header berarti ada yang menyelipkan nilai tanpa pembaruan uji.
         assertEquals(3, h.size)
@@ -39,7 +40,7 @@ class VelumUpstreamTest {
 
     @Test
     fun basisApi_httpsKeHostCloudflare() {
-        assertEquals("https://api.cloudflareclient.com/v0a2158", VelumUpstream.BASE)
+        assertEquals("https://api.cloudflareclient.com/v0a3837", VelumUpstream.BASE)
     }
 
     @Test
@@ -124,12 +125,23 @@ class VelumUpstreamTest {
     fun profil_duaProfilDenganUrutanTetap() {
         assertEquals(
             listOf(
-                VelumUpstream.HeaderProfile("okhttp/3.12.1", "a-6.10-2158"),
-                VelumUpstream.HeaderProfile("WARP for Android", "a-6.35-4471")
+                VelumUpstream.HeaderProfile("okhttp/3.12.1", "a-6.32-3837", "v0a3837"),
+                VelumUpstream.HeaderProfile("okhttp/3.12.1", "a-6.10-2158", "v0a2158")
             ),
             VelumUpstream.PROFILES
         )
-        assertEquals(VelumUpstream.API_HEADERS, VelumUpstream.PROFILE_CURRENT.headers)
+        assertEquals(VelumUpstream.API_HEADERS, VelumUpstream.PROFILE_OFFICIAL.headers)
+    }
+
+    @Test
+    fun profil_angkaBuildPathSamaDenganHeader() {
+        // Klien resmi selalu mengirim path /v0a{build} dan header a-{versi}-{build} dengan
+        // build yang sama; kombinasi yang tidak sama tidak pernah dikirim klien aslinya.
+        for (p in VelumUpstream.PROFILES) {
+            val buildHeader = p.clientVersion.substringAfterLast('-')
+            assertEquals("path ${p.apiVersion} harus cocok dengan ${p.clientVersion}", "v0a$buildHeader", p.apiVersion)
+            assertEquals("https://api.cloudflareclient.com/${p.apiVersion}", p.base)
+        }
     }
 
     @Test
@@ -151,11 +163,11 @@ class VelumUpstreamTest {
         var diterima = -1
         val hasil = VelumUpstream.withProfiles(authenticated = false, onAccepted = { diterima = it }) { p ->
             dicoba += p.clientVersion
-            if (p == VelumUpstream.PROFILE_LEGACY) throw VelumApi.HttpError(403, "HTTP 403")
+            if (p == VelumUpstream.PROFILE_OFFICIAL) throw VelumApi.HttpError(403, "HTTP 403")
             "ok"
         }
         assertEquals("ok", hasil)
-        assertEquals(listOf("a-6.10-2158", "a-6.35-4471"), dicoba)
+        assertEquals(listOf("a-6.32-3837", "a-6.10-2158"), dicoba)
         assertEquals(1, diterima)
     }
 
@@ -163,7 +175,7 @@ class VelumUpstreamTest {
     fun withProfiles_mulaiDariProfilPilihan() {
         val dicoba = mutableListOf<String>()
         VelumUpstream.withProfiles(authenticated = false, start = 1) { p -> dicoba += p.clientVersion; "ok" }
-        assertEquals(listOf("a-6.35-4471"), dicoba)
+        assertEquals(listOf("a-6.10-2158"), dicoba)
     }
 
     @Test

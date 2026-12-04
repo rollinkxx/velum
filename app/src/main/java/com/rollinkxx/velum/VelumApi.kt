@@ -1,5 +1,6 @@
 package com.rollinkxx.velum
 
+import android.os.Build
 import android.os.SystemClock
 import com.wireguard.crypto.KeyPair
 import org.json.JSONObject
@@ -21,7 +22,6 @@ object VelumApi {
     /** Kode & pesan HTTP yang gagal, supaya UI bisa membedakan penolakan klien. */
     class HttpError(val code: Int, message: String) : IOException(message)
 
-    private const val BASE = VelumUpstream.BASE
     private const val USER_AGENT = VelumUpstream.USER_AGENT
     const val DEFAULT_ENDPOINT = VelumUpstream.DEFAULT_ENDPOINT
 
@@ -38,18 +38,16 @@ object VelumApi {
     @Throws(IOException::class)
     fun register(prefs: Prefs) {
         val keyPair = KeyPair()
-        val body = JSONObject()
-            .put("key", keyPair.publicKey.toBase64())
-            .put("install_id", "")
-            .put("fcm_token", "")
-            .put("tos", isoNow())
-            .put("model", "Android")
-            .put("type", "Android")
-            .put("locale", "id_ID")
-            .put("serial_number", UUID.randomUUID().toString())
-            .put("warp_enabled", true)
+        val body = VelumRegistration.buildRequestBody(
+            publicKey = keyPair.publicKey.toBase64(),
+            tos = isoNow(),
+            serial = UUID.randomUUID().toString(),
+            osVersion = runCatching { Build.VERSION.RELEASE }.getOrNull(),
+            model = runCatching { Build.MODEL }.getOrNull()
+        )
 
-        val hasil = VelumRegistration.parse(request("POST", "$BASE/reg", body.toString(), null))
+        val hasil = VelumRegistration.parse(request("POST", "/reg", body.toString(), null))
+        VelumLog.d("Velum", "registrasi diterima, endpoint ${hasil.endpoint}")
 
         // Satu transaksi, bukan tujuh tulisan terpisah: proses yang mati di tengah
         // penulisan dulu bisa meninggalkan kunci privat baru bercampur endpoint lama
@@ -68,7 +66,7 @@ object VelumApi {
         val id = prefs.deviceId ?: return
         val token = prefs.token ?: return
         val enabled: Boolean? = try {
-            val json = JSONObject(request("GET", "$BASE/reg/$id", null, token))
+            val json = JSONObject(request("GET", "/reg/$id", null, token))
             val account = json.optJSONObject("account")
             if (account != null && account.has("warp_enabled")) {
                 account.optBoolean("warp_enabled")
@@ -86,7 +84,7 @@ object VelumApi {
                 // cleanup best-effort setelah transaksi baru berhasil.
                 register(prefs)
                 try {
-                    request("DELETE", "$BASE/reg/$id", null, token)
+                    request("DELETE", "/reg/$id", null, token)
                 } catch (_: IOException) {
                     // Registrasi baru sudah aktif; akun lama dapat dibersihkan kemudian.
                 }
@@ -106,7 +104,7 @@ object VelumApi {
         val token = prefs.token
         if (!id.isNullOrEmpty() && !token.isNullOrEmpty()) {
             try {
-                request("DELETE", "$BASE/reg/$id", null, token)
+                request("DELETE", "/reg/$id", null, token)
             } catch (_: IOException) {
                 // Abaikan; data lokal tetap dibersihkan.
             }
@@ -186,15 +184,20 @@ object VelumApi {
      * Penolakan dicatat dengan kode HTTP-nya supaya penyebab sulit sambung terlihat.
      */
     @Throws(IOException::class)
-    private fun request(method: String, url: String, body: String?, bearer: String?): String =
+    private fun request(method: String, path: String, body: String?, bearer: String?): String =
         VelumUpstream.withProfiles(
             authenticated = bearer != null,
             start = preferredProfile,
             onRejected = { profile, e ->
                 VelumLog.w("Velum", "API menolak profil ${profile.userAgent} / ${profile.clientVersion}: HTTP ${e.code}")
             },
-            onAccepted = { preferredProfile = it }
-        ) { profile -> requestOnce(method, url, body, bearer, profile.headers) }
+            onAccepted = {
+                if (it != preferredProfile) {
+                    VelumLog.d("Velum", "API menerima profil ${VelumUpstream.PROFILES[it].clientVersion} (${VelumUpstream.PROFILES[it].apiVersion})")
+                }
+                preferredProfile = it
+            }
+        ) { profile -> requestOnce(method, profile.base + path, body, bearer, profile.headers) }
 
     @Throws(IOException::class)
     private fun requestOnce(
