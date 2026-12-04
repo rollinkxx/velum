@@ -11,6 +11,7 @@ import com.wireguard.android.backend.Tunnel
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -57,8 +58,6 @@ class VelumController(context: Context, private val ui: Ui) {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     /** Terpisah dari [worker] agar uji yang lambat tidak menahan Sambungkan/Putuskan. */
     private val testWorker: ExecutorService = Executors.newSingleThreadExecutor()
-    /** Watcher hidup selama controller; uji tidak lagi menahan testWorker saat menunggu. */
-    private val handshakeOperation = AtomicReference<VelumHandshakeWatcher.Operation?>(null)
 
     @Volatile
     var busy = false
@@ -83,6 +82,8 @@ class VelumController(context: Context, private val ui: Ui) {
 
     /** Generation connect yang memiliki indikator busy; completion lama tidak boleh memadamkan yang baru. */
     private val activeConnectGen = AtomicInteger(0)
+    /** Operasi handshake dapat dibatalkan saat intent sambung digantikan oleh aksi lebih baru. */
+    private val connectionOperation = AtomicReference<VelumAsyncConnection.Operation?>(null)
 
     @Volatile
     private var pendingTest: Runnable? = null
@@ -137,7 +138,6 @@ class VelumController(context: Context, private val ui: Ui) {
         dead = true
         VelumTunnel.clearListenerIf(tunnelListener)
         cancelPendingTest()
-        handshakeOperation.getAndSet(null)?.cancel()
         worker.shutdown()
         testWorker.shutdown()
     }
@@ -245,10 +245,12 @@ class VelumController(context: Context, private val ui: Ui) {
 
     fun connect() {
         val gen = nextIntent()
+        connectionOperation.getAndSet(null)?.cancel()
         activeConnectGen.set(gen)
         setBusy(true)
         onUi { ui.setMessage("") }
         submit(worker) {
+            var handedOff = false
             try {
                 if (stale(gen)) return@submit
                 if (prefs.isRegistered && !prefs.warpEnabled) {
@@ -279,56 +281,67 @@ class VelumController(context: Context, private val ui: Ui) {
                     ui.setStatusText(R.string.status_connecting)
                     ui.refreshStaticInfo()
                 }
-                val connected = VelumConnectionContract.connect(app, prefs, CONNECT_HANDSHAKE_WAIT_MS) { stale(gen) }
-                // State.UP hanya membuktikan antarmuka TUN berhasil dibuat. Endpoint
-                // yang dipilih lewat RTT TCP/443 belum membuktikan bahwa UDP/2408
-                // (WireGuard) dapat dilewati pada jaringan ini. Jangan menyatakan
-                // koneksi berhasil sebelum handshake nyata terlihat. Port fallback dan
-                // rotasi kandidat sudah dijalankan di dalam kontrak koneksi.
-                if (!connected) {
-                    throw IOException("endpoint WireGuard tidak menghasilkan handshake")
+                val callbackDelivered = AtomicBoolean(false)
+                val operation = VelumAsyncConnection(worker, VelumHandshakeWatcher.production()).connect(
+                    context = app,
+                    prefs = prefs,
+                    maxWaitMs = CONNECT_HANDSHAKE_WAIT_MS,
+                    externallyCancelled = { dead || stale(gen) }
+                ) { connected ->
+                    callbackDelivered.set(true)
+                    finishConnect(gen, connected)
                 }
-                // Niat dibaca ulang SETELAH up(): bila pengguna menekan Putuskan selama
-                // penyambungan, jangan menimpa niatnya dan jangan hidupkan pemantau lagi.
-                if (stale(gen)) return@submit
-                if (!VelumTunnel.markUpIfCurrent(prefs, gen)) {
-                    if (stale(gen)) return@submit
-                    throw IOException("memo koneksi tidak dapat disimpan")
+                connectionOperation.set(operation)
+                handedOff = true
+                if (callbackDelivered.get()) {
+                    connectionOperation.compareAndSet(operation, null)
+                } else if ((dead || stale(gen)) && connectionOperation.compareAndSet(operation, null)) {
+                    operation.cancel()
                 }
-                rememberWorkingEndpoint()
-                ReconnectMonitor.ensure(app)
-                onUi { applyState(VelumTunnel.state) }
             } catch (e: Exception) {
-               // Bersihkan HANYA bila niat percobaan ini masih yang terbaru.
-               // Tanpa cek ini, kegagalan yang terlambat (mis. registrasi atau proba
-               // endpoint yang timeout lama setelah pengguna sudah menekan Putuskan
-               // atau menekan Sambungkan lagi) ikut menulis: `wasUp = false`
-               // menimpa memo niat milik percobaan yang lebih baru, dan
-               // `ReconnectMonitor.stop` mematikan pemantau yang seharusnya tetap
-               // hidup — tunnel lalu bisa mati senyap tanpa pemulihan, persis
-               // kebocoran niat yang [VelumTunnel.bumpIntent] dirancang cegah.
-               // Percobaan yang kalah ini tidak boleh menyentuh keadaan bersama;
-               // pembersihan milik niat terbaru (jalur sukses, Putuskan, atau ubin).
-               if (stale(gen)) {
-                   // Operasi basi hanya boleh mematikan tunnel bila niat terbaru OFF.
-                   // Bila niat terbaru adalah sambung, jangan matikan tunnel yang sedang
-                   // dibangun pemilik baru.
-                   if (VelumIntentPolicy.shouldDownAfterFailedConnect(true, VelumTunnel.desiredUp)) {
-                       runCatching { VelumTunnel.down(app) }
-                   }
-                   VelumLog.i(TAG, "kegagalan sambung diabaikan: ada niat pengguna yang lebih baru", e)
-                   return@submit
-               }
-                // Koneksi yang gagal tidak boleh meninggalkan TUN/VPN aktif tanpa
-                // niat yang tervalidasi dan tanpa pemantau yang konsisten.
-                VelumTunnel.clearUpIfCurrent(prefs, gen)
-                ReconnectMonitor.stop(app)
-                runCatching { VelumTunnel.down(app) }
-                fail(R.string.err_connect, e)
+                finishConnectFailure(gen, e)
             } finally {
-                if (activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
+                if (!handedOff && activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
             }
         }
+    }
+
+    /** Finalisasi koneksi dari worker async; seluruh UI tetap dialihkan lewat [onUi]. */
+    private fun finishConnect(gen: Int, connected: Boolean) {
+        connectionOperation.set(null)
+        if (stale(gen)) {
+            if (activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
+            return
+        }
+        try {
+            if (!connected) throw IOException("endpoint WireGuard tidak menghasilkan handshake")
+            if (!VelumTunnel.markUpIfCurrent(prefs, gen)) {
+                if (stale(gen)) return
+                throw IOException("memo koneksi tidak dapat disimpan")
+            }
+            rememberWorkingEndpoint()
+            ReconnectMonitor.ensure(app)
+            onUi { applyState(VelumTunnel.state) }
+        } catch (e: Exception) {
+            finishConnectFailure(gen, e)
+        } finally {
+            if (activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
+        }
+    }
+
+    private fun finishConnectFailure(gen: Int, error: Exception) {
+        if (stale(gen)) {
+            if (VelumIntentPolicy.shouldDownAfterFailedConnect(true, VelumTunnel.desiredUp)) {
+                runCatching { VelumTunnel.down(app) }
+            }
+            VelumLog.i(TAG, "kegagalan sambung diabaikan: ada niat pengguna yang lebih baru", error)
+        } else {
+            VelumTunnel.clearUpIfCurrent(prefs, gen)
+            ReconnectMonitor.stop(app)
+            runCatching { VelumTunnel.down(app) }
+            fail(R.string.err_connect, error)
+        }
+        if (activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
     }
 
     /**
@@ -353,10 +366,111 @@ class VelumController(context: Context, private val ui: Ui) {
         VelumApi.register(prefs)
     }
 
+    /**
+     * Mencoba port fallback resmi Cloudflare (UDP 500/1701/4500) pada host yang gagal
+     * handshake 2408. Setiap kandidat diverifikasi handshake; hanya pemenang yang
+     * dipromosikan. Endpoint manual tidak pernah diubah portnya.
+     */
+    private fun tryPortFallback(gen: Int, attemptedEndpoint: String?): Boolean {
+        if (!prefs.manualEndpoint.isNullOrBlank()) return false
+        val host = attemptedEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
+            ?: prefs.effectiveEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
+            ?: return false
+        val candidates = VelumPortFallback.candidates(host).take(MAX_PORT_FALLBACKS)
+        if (candidates.isEmpty()) return false
+        for (endpoint in candidates) {
+            if (stale(gen)) return false
+            val port = endpoint.substringAfterLast(':').toIntOrNull() ?: continue
+            if (!EndpointProbe.applyPortCandidate(prefs, host, port)) continue
+            val ok = try {
+                VelumConnectionContract.reconnect(app, prefs, VERIFIED_HANDSHAKE_WAIT_MS) { stale(gen) }
+            } catch (e: Exception) {
+                VelumLog.w(TAG, "gagal membangun ulang dengan port fallback", e)
+                false
+            }
+            if (ok && !stale(gen)) {
+                EndpointProbe.promotePendingCandidate(prefs)
+                rememberWorkingEndpoint()
+                VelumLog.d(TAG, "port fallback terverifikasi: $endpoint")
+                return true
+            }
+            EndpointProbe.discardPendingCandidate(prefs)
+            if (!stale(gen)) prefs.workingEndpoint = null
+        }
+        return false
+    }
+
+    /**
+     * Kandidat tercepat gagal handshake: coba kandidat terukur berikutnya satu per satu,
+     * masing-masing DIVERIFIKASI dengan handshake WireGuard singkat (batas
+     * [VERIFIED_HANDSHAKE_WAIT_MS] per kandidat, maksimal [MAX_ENDPOINT_FALLBACKS]).
+     *
+     * Pengukuran RTT dilakukan SEKALI di awal ([EndpointProbe.measureRanked]) lalu
+     * kandidat dipasang tanpa mengukur ulang — versi sebelumnya mengukur ulang pada
+     * setiap percobaan, sehingga rotasi bisa menyita waktu tiga kali anggaran proba.
+     * RTT tetap hanya prioritas percobaan; keputusan akhir selalu handshake UDP/2408,
+     * dan [Prefs.workingEndpoint] tidak pernah diisi sebelum handshake itu terlihat.
+     *
+     * Urutan percobaan dan arti pemenangnya dihitung [VelumVerifiedChoice] (murni,
+     * teruji unit dengan handshake tiruan); fungsi ini mengeksekusinya terhadap
+     * GoBackend sungguhan dan menjaga niat pengguna ([stale]).
+     */
+    private fun tryValidatedEndpointFallback(gen: Int): Boolean {
+        // Endpoint manual adalah keputusan pengguna: kegagalannya dilaporkan apa adanya
+        // (pesan jaringan menyebut endpoint yang dipakai), bukan diatasi diam-diam
+        // dengan endpoint lain yang justru tidak pernah diminta.
+        if (!prefs.manualEndpoint.isNullOrBlank()) return false
+        val failingHost = prefs.effectiveEndpoint?.let(VelumFormat::hostPart)
+        val ranked = EndpointProbe.measureRanked(prefs)
+        val hasil = VelumVerifiedChoice.pickVerified(
+            ranked = ranked,
+            skip = failingHost,
+            maxCandidates = MAX_ENDPOINT_FALLBACKS
+        ) { host ->
+            // Niat lebih baru, atau pemasangan yang tidak memindahkan endpoint efektif,
+            // berarti kandidat ini memang tidak layak dicoba — BUKAN handshake gagal.
+            if (stale(gen) || !EndpointProbe.applyCandidate(prefs, host, failingHost)) {
+                return@pickVerified false
+            }
+            val ok = try {
+                VelumConnectionContract.reconnect(app, prefs, VERIFIED_HANDSHAKE_WAIT_MS) { stale(gen) }
+            } catch (e: Exception) {
+                VelumLog.w(TAG, "gagal membangun ulang dengan kandidat endpoint", e)
+                false
+            }
+            if (ok && !stale(gen)) {
+                // Hanya sesudah handshake nyata endpoint ini layak dicatat terbukti.
+                EndpointProbe.promotePendingCandidate(prefs)
+                rememberWorkingEndpoint()
+                true
+            } else {
+                // Bukti endpoint ini gagal; jangan biarkan ia terus diprioritaskan.
+                EndpointProbe.discardPendingCandidate(prefs)
+                prefs.workingEndpoint = null
+                false
+            }
+        }
+        if (stale(gen)) {
+            EndpointProbe.discardPendingCandidate(prefs)
+            return false
+        }
+        if (hasil.winner == null) {
+            VelumLog.d(
+                TAG,
+                "rotasi tervalidasi: tidak ada kandidat yang lolos handshake " +
+                    "(dicoba: ${hasil.attempted.size})"
+            )
+            return false
+        }
+        VelumLog.d(TAG, "endpoint terverifikasi handshake: ${prefs.effectiveEndpoint} (${hasil.attempted.size} dicoba)")
+        return true
+    }
+
     fun disconnect() {
         // Main thread hanya menaikkan generasi (atomik). Commit disk dan lock tunnel
         // dijalankan di worker agar tidak memblokir UI / memicu ANR.
         val gen = VelumTunnel.bumpIntent(false)
+        connectionOperation.getAndSet(null)?.cancel()
         // Putuskan juga harus membatalkan retry uji yang tertunda; jika tidak, retry
         // dapat menulis kembali status uji setelah tunnel sudah dimatikan pengguna.
         cancelPendingTest()
@@ -401,6 +515,7 @@ class VelumController(context: Context, private val ui: Ui) {
         if (busy) return
         // Sama seperti disconnect: main thread hanya menaikkan generasi.
         val gen = VelumTunnel.bumpIntent(false)
+        connectionOperation.getAndSet(null)?.cancel()
         setBusy(true)
         cancelPendingTest()
         ReconnectMonitor.stop(app)
@@ -491,20 +606,9 @@ class VelumController(context: Context, private val ui: Ui) {
             }
         }
         onUi { ui.setTestTextRes(R.string.test_waiting) }
-        val waitMs = if (attempt == 0) HANDSHAKE_WAIT_MS else HANDSHAKE_WAIT_RETRY_MS
-        val startedAt = SystemClock.elapsedRealtime()
-        val operation = VelumConnectionContract.awaitHandshakeAsync(
-            context = app,
-            maxWaitMs = waitMs,
-            cancelled = { dead || job != testJobId.get() }
-        ) { ready ->
-            handshakeOperation.set(null)
-            VelumLog.d(
-                TAG,
-                "handshake watcher selesai: ready=$ready durationMs=${SystemClock.elapsedRealtime() - startedAt}"
-            )
-            submit(testWorker) {
-                if (dead || job != testJobId.get()) return@submit
+        submit(testWorker) {
+            val waitMs = if (attempt == 0) HANDSHAKE_WAIT_MS else HANDSHAKE_WAIT_RETRY_MS
+            val ready = awaitHandshake(waitMs)
             val tunnelUp = VelumTunnel.state == Tunnel.State.UP
             // Handshake = bukti pertama ada data yang benar-benar lewat; hanya sejak itu
             // endpoint ini layak dicatat sebagai "terbukti bekerja".
@@ -520,13 +624,32 @@ class VelumController(context: Context, private val ui: Ui) {
                 }
             }
             main.post { publishTestResult(job, tunnelUp, ready, trace, error, fromButton, attempt) }
-            }
         }
-        handshakeOperation.set(operation)
+    }
+
+    /**
+     * Menunggu handshake WireGuard pertama (bukti tunnel benar-benar bisa dilewati).
+     * Blocking — latar saja.
+     *
+     * Sengaja TIDAK mengembalikan "siap" hanya karena antarmuka UP: itu sumber kegagalan
+     * senyap yang sudah terbukti di lapangan (lihat dokumen kelas ini).
+     */
+    private fun awaitHandshake(maxWaitMs: Long): Boolean {
+        return VelumConnectionContract.awaitHandshake(app, maxWaitMs) { dead }
     }
 
     /** Mencatat endpoint otomatis yang terbukti menghasilkan handshake (bukti > perkiraan RTT). */
-    private fun rememberWorkingEndpoint() = VelumEndpointFallback.rememberWorkingEndpoint(prefs)
+    private fun rememberWorkingEndpoint() {
+        val next = VelumProbePolicy.workingEndpointAfterHandshake(
+            effective = prefs.effectiveEndpoint,
+            manualEndpoint = prefs.manualEndpoint,
+            existingWorking = prefs.workingEndpoint
+        ) ?: return
+        if (prefs.workingEndpoint != next) {
+            prefs.workingEndpoint = next
+            VelumLog.d(TAG, "endpoint terbukti bekerja: $next")
+        }
+    }
 
     /** Menampilkan hasil uji; hasil dari uji yang sudah usang/turun tidak pernah ditulis. */
     private fun publishTestResult(
@@ -661,7 +784,6 @@ class VelumController(context: Context, private val ui: Ui) {
      */
     private fun cancelPendingTest(invalidate: Boolean = true) {
         if (invalidate) testJobId.incrementAndGet()
-        handshakeOperation.getAndSet(null)?.cancel()
         pendingTest?.let { main.removeCallbacks(it) }
         pendingTest = null
         if (invalidate && (testInFlight || buttonTestStatusShown)) {
@@ -713,6 +835,16 @@ class VelumController(context: Context, private val ui: Ui) {
         /** Validasi handshake saat connect memakai batas yang sama dengan uji otomatis. */
         const val CONNECT_HANDSHAKE_WAIT_MS = VelumConnectionContract.HANDSHAKE_WAIT_MS
         /**
+         * Batas verifikasi handshake untuk SETIAP kandidat pengganti pada rotasi.
+         * Sengaja lebih ketat dari [CONNECT_HANDSHAKE_WAIT_MS]: kandidat utama diberi
+         * waktu lebih karena pembangunan tunnel pertama + resolusi DNS bisa lambat di
+         * jaringan nyata, tetapi kandidat pengganti diuji pada tunnel yang baru dibangun
+         * ulang dengan host literal — handshake WireGuard pertama memang seharusnya
+         * terjadi dalam hitungan satu-dua detik; lebih dari itu berarti jaringan ini
+         * tidak meneruskan UDP ke endpoint itu.
+         */
+        const val VERIFIED_HANDSHAKE_WAIT_MS = 3000L
+        /**
          * Percobaan kedua menunggu lebih lama: tunnel baru saja dibangun ulang dengan
          * endpoint yang berbeda, jadi wajar bila handshake-nya butuh beberapa detik lagi.
          */
@@ -720,6 +852,9 @@ class VelumController(context: Context, private val ui: Ui) {
         /** Jeda ulangan bila hasil uji negatif padahal tunnel masih UP. */
         const val TEST_RETRY_MS = 1500L
         const val MAX_TEST_ATTEMPTS = 2
+        /** Batas rotasi aktual agar koneksi tidak menggantung terlalu lama. */
+        const val MAX_ENDPOINT_FALLBACKS = 3
+        const val MAX_PORT_FALLBACKS = 3
         /** Jeda sebelum registrasi diulang satu kali. */
         const val REGISTER_RETRY_MS = 1500L
     }
