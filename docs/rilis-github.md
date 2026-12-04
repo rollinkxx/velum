@@ -170,7 +170,9 @@ hijau untuk commit tag itu, jalankan:
 gh workflow run publish-release -f tag=v0.1.9
 ```
 
-Workflow `publish-release` tidak membangun ulang APK. Ia mengambil artifact
+Bila tag belum ada, workflow membuat tag beranotasi di ujung `main` setelah
+`verify_release_identity.sh --require-main-head --tag` lulus. Workflow
+`publish-release` tidak membangun ulang APK. Ia mengambil artifact
 `app-release` dari run `build` commit tag, lalu menolak rilis bila versi di APK
 tidak cocok dengan tag, APK berkunci debug, atau sidik jari penandatangan berbeda
 dari rilis publik sebelumnya. Bila lolos, APK diganti nama menjadi

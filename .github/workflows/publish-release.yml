@@ -13,13 +13,16 @@ name: publish-release
 # - sidik jari penandatangan berbeda dari rilis publik sebelumnya
 #   (pengguna lama tidak akan bisa memperbarui).
 #
+# Bila tag belum ada, workflow membuatnya (beranotasi) di ujung main setelah
+# gerbang identitas lulus.
+#
 # Pemicu manual: gh workflow run publish-release -f tag=vX.Y.Z
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag rilis (vX.Y.Z) yang sudah ada"
+        description: "Tag rilis (vX.Y.Z); dibuat di ujung main bila belum ada"
         required: true
       publish:
         description: "Publikasikan release (false = hanya lampirkan ke draft)"
@@ -50,8 +53,27 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag }}
+          ref: main
           fetch-depth: 0
+
+      # Bila tag belum ada, buat tag beranotasi di ujung main — hanya setelah gerbang
+      # identitas (versi cocok tag, versionCode naik, HEAD = origin/main) lulus.
+      # Bila sudah ada, pakai tag itu apa adanya (tidak pernah dipindahkan).
+      - name: Siapkan tag
+        run: |
+          set -euo pipefail
+          git fetch --quiet --tags origin
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "tag $TAG sudah ada -> $(git rev-list -n1 "$TAG")"
+          else
+            tools/verify_release_identity.sh --require-main-head --tag "$TAG"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Velum ${TAG#v}"
+            git push origin "refs/tags/$TAG"
+            echo "tag $TAG dibuat -> $(git rev-parse HEAD)"
+          fi
+          git checkout --quiet "$TAG"
 
       - name: Verifikasi identitas tag
         run: |
