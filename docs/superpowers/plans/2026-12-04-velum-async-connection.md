@@ -1,14 +1,14 @@
-# Velum 0.1.6 Async Connection Implementation Plan
+# Velum 0.1.7 Async Connection Implementation Plan
 
 > **For agentic workers:** Execute task-by-task, preserving each task's tests and intent-generation semantics.
 
-**Goal:** Build an asynchronous, cancellable connection flow for Velum 0.1.6 from `v0.1.1` without changing its network policy.
+**Goal:** Build an asynchronous, cancellable connection flow for Velum 0.1.7 from `v0.1.1` without changing its network policy.
 
 **Architecture:** Inject worker and scheduler executors into a coordinator. It performs blocking registration/probing/GoBackend state transitions on the worker, schedules handshake checks without sleeping, and hands one terminal result to callers. The main UI only submits/cancels operations and renders callback results after posting to the main looper. Global intent generations remain the authority for stale-work rejection.
 
 **Tech Stack:** Kotlin, Android Handler/Looper, Java ExecutorService/ScheduledExecutorService, WireGuard GoBackend, JUnit.
 
-**Spec:** `docs/specs/0.1.6-async-connection.md`
+**Spec:** `docs/specs/0.1.7-async-connection.md`
 
 ## Global Constraints
 
@@ -24,15 +24,15 @@
 
 **Files:**
 - Modify: `version.properties`
-- Create: `docs/specs/0.1.6-async-connection.md`
+- Create: `docs/specs/0.1.7-async-connection.md`
 - Create: `docs/superpowers/plans/2026-12-04-velum-async-connection.md`
 - Test: existing version/config tests if present
 
 **Interfaces:**
-- Keep default network policy values from `v0.1.1`; version name becomes `0.1.6` and version code increases exactly once.
+- Keep default network policy values from `v0.1.1`; version name becomes `0.1.7` and version code increases exactly once.
 
 - [ ] Confirm HEAD equals tag `v0.1.1`.
-- [ ] Update `version.properties` to 0.1.6 using the repository's version convention.
+- [ ] Update `version.properties` to 0.1.7 using the repository's version convention.
 - [ ] Check diff for unrelated configuration or dependency changes.
 
 ### Task 2: Scheduled handshake watcher
@@ -101,7 +101,7 @@
 ### Task 6: Verification and branch summary
 
 **Files:**
-- Update: `CHANGELOG.md` for the 0.1.6 behavior summary if appropriate
+- Update: `CHANGELOG.md` for the 0.1.7 behavior summary if appropriate
 - Inspect: full branch diff
 
 - [ ] Run unit tests and debug build (plus device/instrumentation tests if an emulator is available).
