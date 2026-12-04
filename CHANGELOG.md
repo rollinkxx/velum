@@ -3,6 +3,19 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.7] - 2026-12-04
+
+### Added
+- **Alur asynchronous untuk sambungan otomatis saat boot/pembaruan aplikasi dan Quick Settings tile**:
+  pembangunan tunnel dan verifikasi handshake dijalankan lewat coordinator yang sama dengan UI,
+  sementara intent baru tetap membatalkan hasil yang sudah usang. `PendingResult` boot baru
+  dilepas setelah hasil diagnostik durable disimpan.
+
+### Verification
+- 208 unit test lulus; lint debug/preview/release memiliki 0 error dan 37 peringatan.
+- Build APK preview dan release berhasil. Uji instrumentasi pada perangkat/emulator belum dijalankan.
+
+## [Unreleased]
 ## [0.1.5] - 2026-12-03
 
 ### Changed
