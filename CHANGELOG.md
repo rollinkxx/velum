@@ -6,6 +6,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ## [0.1.12] - 2026-12-04
 
 ### Fixed
+- **Profil registrasi Velum 0.1.7 dicoba pertama (PR #62):** APK 0.1.7 menyambung mudah di
+  perangkat pengguna, sedangkan rilis 0.1.10-0.1.11 menurunkan profil itu dan PR #61
+  menghapusnya. Urutan profil kini: `WARP for Android` + `a-6.35-4471` + `/v0a2158` (profil
+  0.1.7), lalu profil resmi (`okhttp/3.12.1` + `a-6.32-3837`), lalu profil lama
+  (`a-6.10-2158`). Uji pengguna pada build preview: tersambung, handshake terverifikasi,
+  trafik dua arah.
 - **Registrasi dan endpoint meniru klien WARP resmi (PR #61):** profil header dan path API
   kini konsisten (`okhttp/3.12.1` + `a-6.32-3837` + `/v0a3837`; profil lama `a-6.10-2158`
   sebagai cadangan), body registrasi disamakan dengan klien resmi, dan endpoint diambil dari
@@ -14,7 +20,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   (tanpa token/kunci).
 
 ### Verification
-- CI PR #61: build, tes unit, lint, instrumentasi, dan CodeQL lulus.
+- CI PR #61 dan PR #62: build, tes unit, lint, instrumentasi, dan CodeQL lulus.
 - Belum diuji terhadap server asli maupun perangkat nyata; pengaruhnya pada keberhasilan
   koneksi belum terbukti. Setelah memasang, tekan Daftar ulang agar endpoint IP tersimpan.
 
