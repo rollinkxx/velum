@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -111,5 +112,56 @@ class VelumRegistrationTest {
         val e = runCatching { VelumRegistration.parse("<html>") }.exceptionOrNull()
         assertTrue("harus BadResponse, dapat: $e", e is VelumRegistration.BadResponse)
         assertTrue(e!!.message!!.contains("respons bukan JSON"))
+    }
+
+    @Test
+    fun bodyRegistrasi_mengikutiBentukKlienResmi() {
+        val b = VelumRegistration.buildRequestBody(
+            publicKey = "kunci-publik", tos = "2026-12-04T00:00:00.000Z",
+            serial = "serial-1", osVersion = "14", model = "Pixel"
+        )
+        // Field yang dikirim RegistrationRequest klien resmi.
+        for (k in listOf("key", "install_id", "fcm_token", "tos", "model", "serial_number", "os_version", "locale")) {
+            assertTrue("field $k harus ada", b.has(k))
+        }
+        assertEquals("kunci-publik", b.getString("key"))
+        assertEquals("", b.getString("install_id"))
+        assertEquals("", b.getString("fcm_token"))
+        assertEquals("14", b.getString("os_version"))
+        assertEquals("Pixel", b.getString("model"))
+    }
+
+    @Test
+    fun bodyRegistrasi_osVersionDanModelKosong_tidakDikirimKosong() {
+        val b = VelumRegistration.buildRequestBody("k", "t", "s", osVersion = null, model = " ")
+        assertFalse(b.has("os_version"))
+        assertEquals("Android", b.getString("model"))
+    }
+
+    @Test
+    fun endpoint_memakaiIpV4DariRespons_bukanDomain() {
+        assertEquals(
+            "162.159.192.1:2408",
+            VelumRegistration.pickEndpoint("162.159.192.1:0", "engage.cloudflareclient.com:2408")
+        )
+        assertEquals("162.159.192.1:2408", VelumRegistration.pickEndpoint("162.159.192.1", null))
+    }
+
+    @Test
+    fun endpoint_v4TidakSahAtauPrivat_jatuhKeHost() {
+        for (bad in listOf(null, "", "bukan-ip:0", "10.0.0.1:0", "192.168.1.1:0", "127.0.0.1:0")) {
+            assertEquals(
+                "engage.cloudflareclient.com:2408",
+                VelumRegistration.pickEndpoint(bad, "engage.cloudflareclient.com:2408")
+            )
+        }
+    }
+
+    @Test
+    fun parse_endpointV4DipakaiBilaAda() {
+        val json = "{\"id\":\"d\",\"token\":\"t\",\"config\":{\"interface\":{\"addresses\":{\"v4\":\"172.16.0.2\"}}," +
+            "\"peers\":[{\"public_key\":\"k\",\"endpoint\":{\"v4\":\"162.159.192.1:0\"," +
+            "\"v6\":\"[2606:4700:d0::a29f:c001]:0\",\"host\":\"engage.cloudflareclient.com:2408\"}}]}}"
+        assertEquals("162.159.192.1:2408", VelumRegistration.parse(json).endpoint)
     }
 }

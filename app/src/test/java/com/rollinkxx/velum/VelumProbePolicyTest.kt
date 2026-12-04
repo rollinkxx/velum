@@ -159,4 +159,31 @@ class VelumProbePolicyTest {
         assertNull(VelumProbePolicy.primaryChoice(listOf("2606:4700:100::3", "2606:4700:100::1")))
         assertNull(VelumProbePolicy.primaryChoice(emptyList()))
     }
+
+    @Test
+    fun effectiveEndpoint_domainEngageDigantiIpv4Statis() {
+        val ip = VelumUpstream.CANDIDATES.first(VelumFormat::isIpv4)
+        assertEquals(
+            "$ip:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "engage.cloudflareclient.com:2408")
+        )
+        assertEquals(
+            "$ip:500",
+            VelumProbePolicy.avoidEngageDns("engage.cloudflareclient.com:500")
+        )
+    }
+
+    @Test
+    fun effectiveEndpoint_manualDomainEngageTidakDisentuh() {
+        assertEquals(
+            "engage.cloudflareclient.com:2408",
+            VelumProbePolicy.effectiveEndpoint("engage.cloudflareclient.com:2408", null, null, null, "reg:5")
+        )
+    }
+
+    @Test
+    fun avoidEngageDns_endpointLainDibiarkan() {
+        assertEquals("162.159.192.1:2408", VelumProbePolicy.avoidEngageDns("162.159.192.1:2408"))
+        assertNull(VelumProbePolicy.avoidEngageDns(null))
+    }
 }

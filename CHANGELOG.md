@@ -3,6 +3,21 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.12] - 2026-12-04
+
+### Fixed
+- **Registrasi dan endpoint meniru klien WARP resmi (PR #61):** profil header dan path API
+  kini konsisten (`okhttp/3.12.1` + `a-6.32-3837` + `/v0a3837`; profil lama `a-6.10-2158`
+  sebagai cadangan), body registrasi disamakan dengan klien resmi, dan endpoint diambil dari
+  IP literal pada `config.peers[0].endpoint.v4` sehingga tidak bergantung pada DNS
+  `engage.cloudflareclient.com`. Profil API dan endpoint hasil registrasi dicatat di log
+  (tanpa token/kunci).
+
+### Verification
+- CI PR #61: build, tes unit, lint, instrumentasi, dan CodeQL lulus.
+- Belum diuji terhadap server asli maupun perangkat nyata; pengaruhnya pada keberhasilan
+  koneksi belum terbukti. Setelah memasang, tekan Daftar ulang agar endpoint IP tersimpan.
+
 ## [0.1.11] - 2026-12-04
 
 ### Fixed

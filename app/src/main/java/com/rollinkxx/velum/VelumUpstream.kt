@@ -11,35 +11,36 @@ package com.rollinkxx.velum
  */
 object VelumUpstream {
 
-    /** Basis API registrasi perangkat (gaya wgcf). */
-    const val BASE = "https://api.cloudflareclient.com/v0a2158"
+    /** Host API registrasi perangkat. Versi path ada di [HeaderProfile.apiVersion]. */
+    const val API_HOST = "https://api.cloudflareclient.com"
 
     /**
-     * Versi klien yang dikirim lewat header `CF-Client-Version`.
-     *
-     * Nilai sebelumnya (`a-6.10-2158`, aplikasi Android era 2022) berisiko ditolak
-     * upstream dengan HTTP 426/403: Cloudflare menghentikan penerimaan versi yang
-     * terlalu tua. Nilai ini mengikuti yang dikirim klien resmi saat ini (referensi:
-     * proyek wgcf yang memakai model header yang sama).
+     * Klien resmi (referensi: aplikasi 1.1.1.1/WARP Android hasil dekompilasi, `WarpAPI.kt`)
+     * memakai path `/v0a{build}/...` dan header `CF-Client-Version: a-{versi}-{build}` dengan
+     * angka build yang SAMA (`v0a3837` + `a-6.32-3837`). Kombinasi yang angka buildnya
+     * berbeda (mis. path `v0a2158` + header `a-6.35-4471`, kondisi Velum sebelumnya) tidak
+     * pernah dikirim klien resmi, jadi tiap profil sekarang membawa path DAN header sendiri
+     * sebagai satu kesatuan.
      */
-    // TODO: refresh header version periodically — selaraskan dengan klien resmi/wgcf
-    //  begitu isClientRejected mulai terlihat di lapangan (HTTP 403/426).
-    const val CLIENT_VERSION = "a-6.35-4471"
+    const val CLIENT_VERSION = "a-6.32-3837"
+
+    /** Versi path API pasangan [CLIENT_VERSION]. */
+    const val API_VERSION = "v0a3837"
+
+    /** Basis API untuk profil utama. */
+    const val BASE = "$API_HOST/$API_VERSION"
 
     /**
-     * User-Agent yang diharapkan API registrasi. Sebelumnya `okhttp/3.12.1` —
-     * nilai bawaan library, bukan identitas klien, dan mudah dipetakan sebagai
-     * klien usang oleh upstream.
+     * User-Agent klien resmi: bawaan OkHttp 3.12.1 (`okhttp3.internal.Version`). Klien resmi
+     * tidak menyetel UA sendiri, jadi inilah yang dilihat upstream dari aplikasi aslinya.
      */
-    const val USER_AGENT = "WARP for Android"
+    const val USER_AGENT = "okhttp/3.12.1"
 
     /**
-     * Header yang wajib menyertai setiap pemanggilan API registrasi.
+     * Header yang wajib menyertai setiap pemanggilan API registrasi (profil utama).
      *
-     * Dikumpulkan sebagai satu peta (bukan `setRequestProperty` yang tersebar) supaya
-     * apa yang benar-benar dikirim bisa diasertakan unit test tanpa mock HTTP: mengubah
-     * satu nilai di sini mengubah seluruh pemanggilan, dan `VelumUpstreamTest` menjaga
-     * ketiganya tetap seperti yang diharapkan upstream.
+     * Dikumpulkan sebagai satu peta supaya apa yang benar-benar dikirim bisa diasertakan
+     * unit test tanpa mock HTTP.
      */
     val API_HEADERS: Map<String, String> = linkedMapOf(
         "User-Agent" to USER_AGENT,
@@ -48,29 +49,36 @@ object VelumUpstream {
     )
 
     /**
-     * Pasangan identitas klien yang dikirim ke API registrasi.
+     * Identitas klien yang dikirim ke API registrasi: User-Agent, `CF-Client-Version`, dan
+     * versi path yang harus cocok dengan angka build di header itu.
      *
-     * Satu pasangan tidak cukup: kedua nilai ini adalah tebakan terhadap apa yang
-     * diterima upstream, dan upstream bisa menolak salah satunya kapan saja tanpa
-     * pemberitahuan. Karena itu API dicoba dengan beberapa profil berurutan.
+     * Satu profil tidak cukup: upstream bisa menolak versi tertentu kapan saja tanpa
+     * pemberitahuan, jadi API dicoba dengan beberapa profil berurutan.
      */
-    data class HeaderProfile(val userAgent: String, val clientVersion: String) {
+    data class HeaderProfile(
+        val userAgent: String,
+        val clientVersion: String,
+        val apiVersion: String
+    ) {
         val headers: Map<String, String>
             get() = linkedMapOf(
                 "User-Agent" to userAgent,
                 "CF-Client-Version" to clientVersion,
                 "Accept" to "application/json"
             )
+
+        /** Basis URL API untuk profil ini, mis. `https://api.cloudflareclient.com/v0a3837`. */
+        val base: String get() = "$API_HOST/$apiVersion"
     }
 
-    /** Profil era wgcf (dipakai aplikasi ini sebelum 0c0fa71). */
-    val PROFILE_LEGACY = HeaderProfile("okhttp/3.12.1", "a-6.10-2158")
+    /** Profil yang sama persis dengan klien resmi hasil dekompilasi (path, versi, UA). */
+    val PROFILE_OFFICIAL = HeaderProfile(USER_AGENT, CLIENT_VERSION, API_VERSION)
 
-    /** Profil yang diperkenalkan 0c0fa71 (identik dengan [API_HEADERS]). */
-    val PROFILE_CURRENT = HeaderProfile(USER_AGENT, CLIENT_VERSION)
+    /** Profil era wgcf (path dan versi header sama-sama 2158); cadangan bila yang resmi ditolak. */
+    val PROFILE_LEGACY = HeaderProfile("okhttp/3.12.1", "a-6.10-2158", "v0a2158")
 
     /** Urutan percobaan; profil yang terakhir diterima dicoba lebih dulu. */
-    val PROFILES: List<HeaderProfile> = listOf(PROFILE_LEGACY, PROFILE_CURRENT)
+    val PROFILES: List<HeaderProfile> = listOf(PROFILE_OFFICIAL, PROFILE_LEGACY)
 
     /**
      * Penolakan yang layak dicoba ulang dengan profil lain. 401 hanya relevan untuk
@@ -114,8 +122,11 @@ object VelumUpstream {
         throw last ?: IllegalStateException("tidak ada profil header")
     }
 
+    /** Nama host endpoint WireGuard WARP yang di klien resmi tidak di-resolve lewat DNS. */
+    const val ENGAGE_HOST = "engage.cloudflareclient.com"
+
     /** Endpoint cadangan bila registrasi tidak mengembalikan endpoint. */
-    const val DEFAULT_ENDPOINT = "engage.cloudflareclient.com:2408"
+    const val DEFAULT_ENDPOINT = "$ENGAGE_HOST:2408"
 
     /**
      * Port WireGuard resmi: default 2408, fallback 500/1701/4500.
