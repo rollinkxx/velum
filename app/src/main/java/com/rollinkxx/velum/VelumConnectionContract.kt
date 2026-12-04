@@ -27,6 +27,8 @@ object VelumConnectionContract {
         maxWaitMs: Long = HANDSHAKE_WAIT_MS,
         cancelled: () -> Boolean = { false }
     ): Boolean {
+        // Snapshot sebelum invalidasi cache: endpoint ini tetap harus dikecualikan
+        // dari rotasi meskipun working/speed cache kemudian dihapus.
         val attemptedEndpoint = prefs.effectiveEndpoint
         val connected = connectWithFallback(
             cancelled = cancelled,
