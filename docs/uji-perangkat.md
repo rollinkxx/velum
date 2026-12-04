@@ -11,7 +11,7 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
   Isinya kini mencakup keadaan internal yang dulu hanya ada di logcat:
 
   ```
-  Velum 0.1.9
+  Velum 0.1.10
   Status      : Tersambung
   Endpoint    : 162.159.192.1:2408
   Handshake   : 42 detik lalu

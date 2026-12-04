@@ -3,6 +3,26 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.10] - 2026-12-04
+
+### Fixed
+- **Registrasi tidak lagi mati total bila upstream menolak header klien:** API registrasi
+  dicoba dengan dua profil header berurutan (`okhttp/3.12.1` + `a-6.10-2158`, lalu
+  `WARP for Android` + `a-6.35-4471`). Pindah profil hanya pada HTTP 403/410/426 (401
+  hanya untuk panggilan tanpa token); profil yang diterima diingat dan setiap penolakan
+  dicatat dengan kode HTTP-nya. Temuan HEADER-001, PR #57.
+- **Handshake kandidat pengganti tidak lagi digugurkan terlalu cepat:** batas 3 dtk menjadi
+  7 dtk, karena WireGuard baru mengirim ulang paket initiation setelah 5 dtk. Temuan
+  HS-TIMEOUT-001.
+- **Uji port fallback tidak lagi bergantung DNS:** untuk host berupa domain, port
+  500/1701/4500 diuji pada IPv4 anycast sehingga DNS yang diracuni tidak menggagalkan
+  ketiganya. Temuan PORT-DNS-001.
+
+### Verification
+- CI PR #57: build, tes unit, lint, instrumentasi, dan CodeQL lulus.
+- Diagnosis penyebab sulit sambung berasal dari analisis kode; API Cloudflare tidak diuji
+  langsung dan perilaku pada jaringan/perangkat nyata belum diverifikasi.
+
 ## [0.1.9] - 2026-12-04
 
 ### Fixed
