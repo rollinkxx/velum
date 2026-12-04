@@ -84,10 +84,10 @@ class VelumTileService : TileService() {
     /** Menyerahkan koneksi ke coordinator; callback backend tidak memanggil API UI langsung. */
     private fun startAsyncConnect(app: Context, prefs: Prefs, gen: Int) {
         try {
-            VelumAsyncConnection(
-                worker = worker,
-                watcher = VelumHandshakeWatcher.production()
-            ).connect(
+            // Coordinator berskala proses: worker milik service di-shutdown di onDestroy
+            // (mis. panel pengaturan cepat ditutup), dan bila dipakai di sini sambungan
+            // yang sedang menunggu handshake ikut gagal lalu tunnel diturunkan.
+            VelumAsync.connection().connect(
                 context = app,
                 prefs = prefs,
                 maxWaitMs = VelumConnectionContract.HANDSHAKE_WAIT_MS,

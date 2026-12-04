@@ -133,10 +133,20 @@ class VelumHandshakeWatcher(
     companion object {
         const val DEFAULT_POLL_INTERVAL_MS = 250L
 
-        fun production(): VelumHandshakeWatcher = VelumHandshakeWatcher(
-            scheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { runnable ->
-                Thread(runnable, "velum-handshake").apply { isDaemon = true }
-            }
-        )
+        /**
+         * Satu watcher (dan satu thread scheduler) per proses. State tiap penantian hidup
+         * di [Operation], bukan di instance, jadi berbagi aman. Dulu setiap pemanggilan
+         * membuat scheduler baru yang tidak pernah di-shutdown: satu thread bocor per
+         * sambung/ubin/boot/siklus monitor.
+         */
+        private val shared: VelumHandshakeWatcher by lazy {
+            VelumHandshakeWatcher(
+                scheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { runnable ->
+                    Thread(runnable, "velum-handshake").apply { isDaemon = true }
+                }
+            )
+        }
+
+        fun production(): VelumHandshakeWatcher = shared
     }
 }
