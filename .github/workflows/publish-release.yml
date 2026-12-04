@@ -1,0 +1,180 @@
+name: publish-release
+
+# Melampirkan APK rilis bertanda tangan ke GitHub Release dan (opsional)
+# mempublikasikannya. Workflow ini TIDAK membangun ulang APK: ia mengambil
+# artifact `app-release` dari run `build` (push ke main) untuk commit yang
+# ditunjuk tag, sehingga berkas yang diterbitkan identik dengan yang sudah
+# diverifikasi job `assembleRelease (bertanda tangan)`.
+#
+# Sebelum mengunggah, workflow menolak rilis bila:
+# - tag tidak cocok dengan version.properties di commit tag;
+# - versionName/versionCode di dalam APK tidak cocok dengan tag;
+# - APK ditandatangani kunci debug atau tidak bertanda tangan;
+# - sidik jari penandatangan berbeda dari rilis publik sebelumnya
+#   (pengguna lama tidak akan bisa memperbarui).
+#
+# Pemicu manual: gh workflow run publish-release -f tag=vX.Y.Z
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag rilis (vX.Y.Z) yang sudah ada"
+        required: true
+      publish:
+        description: "Publikasikan release (false = hanya lampirkan ke draft)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: lampirkan & terbitkan APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Validasi format tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::format tag harus vX.Y.Z: '$TAG'"; exit 1; }
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Verifikasi identitas tag
+        run: |
+          set -euo pipefail
+          tools/verify_release_identity.sh --tag "$TAG"
+          sha=$(git rev-list -n1 "$TAG")
+          # Commit tag harus sudah masuk main; rilis dari cabang lain ditolak.
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::commit $sha (tag $TAG) tidak ada di riwayat main"
+            exit 1
+          fi
+          echo "TAG_SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "build-tools;36.0.0"
+
+      - name: Ambil artifact app-release dari run build commit tag
+        run: |
+          set -euo pipefail
+          run_id=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&event=push&branch=main&status=success&per_page=50" \
+            --jq '[.workflow_runs[] | select(.name == "build")] | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$run_id" ]; then
+            echo "::error::tidak ada run build sukses (push ke main) untuk $TAG_SHA"
+            exit 1
+          fi
+          echo "run build: $run_id"
+          gh run download "$run_id" -R "$REPO" -n app-release -D apk
+          ls -la apk
+          echo "BUILD_RUN=$run_id" >> "$GITHUB_ENV"
+
+      - name: Verifikasi versi & tanda tangan APK
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          version_name=$(sed -n 's/^versionName=//p' version.properties)
+          version_code=$(sed -n 's/^versionCode=//p' version.properties)
+          sidik_ref=""
+          count=0
+          for f in apk/*.apk; do
+            count=$((count + 1))
+            badging=$("$bt/aapt2" dump badging "$f" | head -1)
+            echo "$(basename "$f"): $badging"
+            echo "$badging" | grep -q "versionCode='$version_code'" || { echo "::error::$f versionCode bukan $version_code"; exit 1; }
+            echo "$badging" | grep -q "versionName='$version_name'" || { echo "::error::$f versionName bukan $version_name"; exit 1; }
+            certs=$("$bt/apksigner" verify --print-certs "$f")
+            if echo "$certs" | grep -qi "CN=Android Debug"; then
+              echo "::error::$f ditandatangani kunci DEBUG"; exit 1
+            fi
+            sidik=$(echo "$certs" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}')
+            [ -n "$sidik" ] || { echo "::error::$f tidak bertanda tangan"; exit 1; }
+            if [ -z "$sidik_ref" ]; then sidik_ref="$sidik"
+            elif [ "$sidik" != "$sidik_ref" ]; then echo "::error::sidik jari antar-APK berbeda"; exit 1; fi
+          done
+          [ "$count" -ge 1 ] || { echo "::error::artifact tidak berisi APK"; exit 1; }
+          echo "SIDIK=$sidik_ref" >> "$GITHUB_ENV"
+          echo "sidik jari baru: $sidik_ref"
+
+      - name: Bandingkan sidik jari dengan rilis publik sebelumnya
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          prev=$(gh api "repos/$REPO/releases?per_page=30" \
+            --jq "[.[] | select(.draft == false and .prerelease == false and .tag_name != \"$TAG\")][0].tag_name // empty")
+          if [ -z "$prev" ]; then
+            echo "::warning::belum ada rilis publik sebelumnya; sidik jari $SIDIK menjadi acuan"
+            echo "PREV_TAG=" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          mkdir -p prev
+          gh release download "$prev" -R "$REPO" -p '*.apk' -D prev
+          for f in prev/*.apk; do
+            lama=$("$bt/apksigner" verify --print-certs "$f" | grep -i "SHA-256 digest" | head -1 | awk '{print $NF}')
+            echo "$prev $(basename "$f"): $lama"
+            if [ "$lama" != "$SIDIK" ]; then
+              echo "::error::sidik jari berubah dari $prev ($lama) ke $TAG ($SIDIK); pengguna tidak akan bisa memperbarui"
+              exit 1
+            fi
+          done
+          echo "PREV_TAG=$prev" >> "$GITHUB_ENV"
+
+      - name: Ganti nama & hitung checksum
+        run: |
+          set -euo pipefail
+          ver="${TAG#v}"
+          mkdir -p out
+          for f in apk/*.apk; do
+            base=$(basename "$f" .apk)          # app-arm64-v8a-release
+            abi=${base#app-}; abi=${abi%-release}
+            cp "$f" "out/Velum-$ver-$abi.apk"
+          done
+          (cd out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Lampirkan ke release
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            notes=$(awk -v v="${TAG#v}" '
+              $0 ~ "^## \\[?"v"\\]?" {p=1; next}
+              p && /^## / {exit}
+              p {print}' CHANGELOG.md)
+            gh release create "$TAG" -R "$REPO" --draft --verify-tag \
+              --title "Velum ${TAG#v}" --notes "${notes:-Lihat CHANGELOG.md}"
+          fi
+          gh release upload "$TAG" -R "$REPO" --clobber out/*
+
+      - name: Terbitkan release
+        if: inputs.publish
+        run: gh release edit "$TAG" -R "$REPO" --draft=false --latest
+
+      - name: Ringkasan
+        if: always()
+        run: |
+          {
+            echo "## Publikasi $TAG"
+            echo "- Commit: \`${TAG_SHA:-?}\`"
+            echo "- Run build sumber: ${BUILD_RUN:-?}"
+            echo "- Sidik jari SHA-256: \`${SIDIK:-?}\`"
+            echo "- Dibandingkan dengan: ${PREV_TAG:-(tidak ada)}"
+            echo "- Dipublikasikan: ${{ inputs.publish }}"
+            if [ -f out/SHA256SUMS.txt ]; then
+              echo ""; echo '```'; cat out/SHA256SUMS.txt; echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
