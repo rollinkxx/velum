@@ -3,6 +3,21 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.11] - 2026-12-04
+
+### Fixed
+- **IPv6 tidak lagi menjadi endpoint utama hasil proba:** proba mengukur TCP:443, yang
+  terjawab lewat IPv6 belum membuktikan UDP WireGuard ke alamat itu bisa lewat. Diagnostik
+  pengguna 0.1.10 memperlihatkan endpoint `[2606:4700:100::3]:2408` tanpa handshake.
+  Pemenang utama kini tercepat non-IPv6, dan nilai IPv6 hasil proba versi lama dilepas.
+  Temuan IPV6-PRIMARY-001, PR #59.
+- **Fallback mengutamakan IPv4:** kandidat IPv6 diurutkan terakhir, dan port fallback pada
+  host IPv6 diganti IPv4 anycast (0.1.10 mencoba tiga port x 7 dtk pada IPv6 yang sama).
+
+### Verification
+- CI PR #59: build, tes unit, lint, instrumentasi, dan CodeQL lulus.
+- Pengaruhnya pada jaringan/perangkat nyata belum diverifikasi.
+
 ## [0.1.10] - 2026-12-04
 
 ### Fixed
