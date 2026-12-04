@@ -6,4 +6,8 @@
     <dimen name="status_row_vertical_padding">3dp</dimen>
     <dimen name="status_divider_start">28dp</dimen>
     <dimen name="status_divider_height">1dp</dimen>
+    <!-- Tinggi logo header. Layar utama tidak menggulir, jadi pada layar pendek
+         (tinggi tersedia < 700dp) logo diperkecil agar menu bawah tidak terpotong;
+         values-h700dp memulihkan ukuran penuh. -->
+    <dimen name="header_logo_height">112dp</dimen>
 </resources>

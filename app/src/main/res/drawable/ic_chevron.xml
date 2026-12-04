@@ -1,28 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Penanda baris aksi: dua goresan berujung bulat yang dirotasi ±45 derajat. -->
+<!-- Penanda baris aksi: chevron ke kanan (">"), dicerminkan otomatis untuk tata letak RTL. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
+    android:autoMirrored="true"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <group
-        android:pivotX="12"
-        android:pivotY="12"
-        android:rotation="45">
-        <path
-            android:pathData="M12,6.2 L12,12"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="2.2" />
-    </group>
-    <group
-        android:pivotX="12"
-        android:pivotY="12"
-        android:rotation="-45">
-        <path
-            android:pathData="M12,6.2 L12,12"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="2.2" />
-    </group>
+    <path
+        android:pathData="M9.5,6.5 L15,12 L9.5,17.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.2" />
 </vector>
