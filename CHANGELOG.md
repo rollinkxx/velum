@@ -3,6 +3,19 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.8] - 2026-12-04
+
+### Security
+- **Kandidat endpoint dari DoH disaring:** alamat non-global (loopback, privat, CGNAT, link-local,
+  multicast, rentang dokumentasi/benchmark, `::1`, `fe80::/10`, `fc00::/7`) dari jawaban
+  `cloudflare-dns.com` kini dibuang saat parsing (`VelumDoh`) dan saat membaca cache
+  (`VelumProbePolicy.sanitizeDohCandidates`). Endpoint registrasi, endpoint manual, dan daftar
+  statis tidak berubah. Temuan audit SEC-DOH-001, PR #50.
+
+### Verification
+- CI PR #50: verifikasi (build, tes unit, lint), instrumentasi Gradle Managed Device, dan CodeQL lulus.
+- Perilaku VPN pada perangkat nyata tidak diverifikasi di rilis ini.
+
 ## [0.1.7] - 2026-12-04
 
 ### Added

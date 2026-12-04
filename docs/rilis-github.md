@@ -17,8 +17,8 @@ Sebelum membuat tag/rilis:
 
 ```sh
 tools/verify_release_identity.sh --require-main-head
-tools/verify_release_identity.sh --tag v0.1.7
-git tag -a v0.1.7 -m "Velum 0.1.7"
+tools/verify_release_identity.sh --tag v0.1.8
+git tag -a v0.1.8 -m "Velum 0.1.8"
 ```
 
 Aturannya:
@@ -162,8 +162,8 @@ registrasi. Catat sidik jari rilis pertama sebagai acuan.
 ## 5. Terbitkan Release
 
 ```sh
-gh release create v0.1.7 *.apk \
-  --title "Velum 0.1.7" \
+gh release create v0.1.8 *.apk \
+  --title "Velum 0.1.8" \
   --notes "Catatan rilis: salin dari CHANGELOG bagian rilis terkait.
 
 Pilih berkas sesuai perangkat:
