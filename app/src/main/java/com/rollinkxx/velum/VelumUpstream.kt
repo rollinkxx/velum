@@ -77,8 +77,15 @@ object VelumUpstream {
     /** Profil era wgcf (path dan versi header sama-sama 2158); cadangan bila yang resmi ditolak. */
     val PROFILE_LEGACY = HeaderProfile("okhttp/3.12.1", "a-6.10-2158", "v0a2158")
 
+    /**
+     * Profil Velum 0.1.7: satu-satunya yang terbukti menyambung di perangkat pengguna
+     * (laporan pengguna, 4 Des 2026). Sengaja dipertahankan walau angka build path dan
+     * header berbeda; dicoba PERTAMA, profil lain hanya cadangan bila ditolak.
+     */
+    val PROFILE_V017 = HeaderProfile("WARP for Android", "a-6.35-4471", "v0a2158")
+
     /** Urutan percobaan; profil yang terakhir diterima dicoba lebih dulu. */
-    val PROFILES: List<HeaderProfile> = listOf(PROFILE_OFFICIAL, PROFILE_LEGACY)
+    val PROFILES: List<HeaderProfile> = listOf(PROFILE_V017, PROFILE_OFFICIAL, PROFILE_LEGACY)
 
     /**
      * Penolakan yang layak dicoba ulang dengan profil lain. 401 hanya relevan untuk

@@ -122,9 +122,11 @@ class VelumUpstreamTest {
     }
 
     @Test
-    fun profil_duaProfilDenganUrutanTetap() {
+    fun profil_tigaProfilDenganUrutanTetap() {
         assertEquals(
             listOf(
+                // Profil Velum 0.1.7 (terbukti menyambung di perangkat pengguna): selalu pertama.
+                VelumUpstream.HeaderProfile("WARP for Android", "a-6.35-4471", "v0a2158"),
                 VelumUpstream.HeaderProfile("okhttp/3.12.1", "a-6.32-3837", "v0a3837"),
                 VelumUpstream.HeaderProfile("okhttp/3.12.1", "a-6.10-2158", "v0a2158")
             ),
@@ -137,7 +139,8 @@ class VelumUpstreamTest {
     fun profil_angkaBuildPathSamaDenganHeader() {
         // Klien resmi selalu mengirim path /v0a{build} dan header a-{versi}-{build} dengan
         // build yang sama; kombinasi yang tidak sama tidak pernah dikirim klien aslinya.
-        for (p in VelumUpstream.PROFILES) {
+        // Profil 0.1.7 dikecualikan: sengaja dipertahankan persis seperti yang terbukti jalan.
+        for (p in VelumUpstream.PROFILES.filter { it != VelumUpstream.PROFILE_V017 }) {
             val buildHeader = p.clientVersion.substringAfterLast('-')
             assertEquals("path ${p.apiVersion} harus cocok dengan ${p.clientVersion}", "v0a$buildHeader", p.apiVersion)
             assertEquals("https://api.cloudflareclient.com/${p.apiVersion}", p.base)
@@ -163,18 +166,18 @@ class VelumUpstreamTest {
         var diterima = -1
         val hasil = VelumUpstream.withProfiles(authenticated = false, onAccepted = { diterima = it }) { p ->
             dicoba += p.clientVersion
-            if (p == VelumUpstream.PROFILE_OFFICIAL) throw VelumApi.HttpError(403, "HTTP 403")
+            if (p == VelumUpstream.PROFILE_V017) throw VelumApi.HttpError(403, "HTTP 403")
             "ok"
         }
         assertEquals("ok", hasil)
-        assertEquals(listOf("a-6.32-3837", "a-6.10-2158"), dicoba)
+        assertEquals(listOf("a-6.35-4471", "a-6.32-3837"), dicoba)
         assertEquals(1, diterima)
     }
 
     @Test
     fun withProfiles_mulaiDariProfilPilihan() {
         val dicoba = mutableListOf<String>()
-        VelumUpstream.withProfiles(authenticated = false, start = 1) { p -> dicoba += p.clientVersion; "ok" }
+        VelumUpstream.withProfiles(authenticated = false, start = 2) { p -> dicoba += p.clientVersion; "ok" }
         assertEquals(listOf("a-6.10-2158"), dicoba)
     }
 
@@ -185,7 +188,7 @@ class VelumUpstreamTest {
             VelumUpstream.withProfiles<String>(authenticated = false) { throw VelumApi.HttpError(426, "HTTP ${400 + ++n}") }
             org.junit.Assert.fail("harus melempar")
         } catch (e: VelumApi.HttpError) {
-            assertEquals(2, n)
+            assertEquals(3, n)
             assertEquals(426, e.code)
         }
     }
