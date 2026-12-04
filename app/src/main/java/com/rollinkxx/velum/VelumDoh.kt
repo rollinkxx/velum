@@ -39,7 +39,11 @@ object VelumDoh {
             val a = answers.optJSONObject(i) ?: continue
             if (a.optInt("type") !in types) continue
             val data = a.optString("data", "").trim()
-            if (VelumFormat.isIpv4(data) || VelumFormat.isIpv6(data)) out.add(data)
+            if ((VelumFormat.isIpv4(data) || VelumFormat.isIpv6(data)) &&
+                VelumAddress.isGloballyRoutable(data)
+            ) {
+                out.add(data)
+            }
         }
         return out.take(MAX_STORED)
     }
