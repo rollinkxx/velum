@@ -5,21 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.SystemClock
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Menyambung ulang tunnel tanpa campur tangan pengguna pada dua peristiwa:
+ * `BOOT_COMPLETED` dan `MY_PACKAGE_REPLACED`.
  *
- * 1. **`BOOT_COMPLETED`** — perangkat baru menyala.
- * 2. **`MY_PACKAGE_REPLACED`** — aplikasi ini baru diperbarui. Pembaruan mematikan proses,
- *    dan proses yang mati berarti tunnel ikut mati; tanpa peristiwa kedua ini tunnel tetap
- *    mati padahal [Prefs.wasUp] masih `true`, sampai jaringan kebetulan berganti atau
- *    pengguna membuka aplikasi. Untuk aplikasi yang dimaksudkan selalu aktif, diam-diam
- *    mati setiap kali diperbarui adalah kegagalan yang terlihat jelas oleh pengguna.
- *
- * Keduanya hanya dijalankan bila: terakhir tunnel memang UP ([Prefs.wasUp]), perangkat
- * sudah terdaftar, dan persetujuan VPN dari pengguna masih berlaku
- * (`VpnService.prepare == null`). Bila persetujuan hilang, tidak dilakukan apa pun —
- * pengguna menyambung manual dari aplikasi.
+ * Pekerjaan koneksi dan observasi handshake dimiliki coordinator asynchronous. Receiver
+ * mempertahankan PendingResult sampai hasil akhir diagnostik ditulis durable dan monitor
+ * reconnect diperbarui, agar proses tidak dilepas sebelum seluruh completion selesai.
  */
 class BootReceiver : BroadcastReceiver() {
 
@@ -27,11 +21,8 @@ class BootReceiver : BroadcastReceiver() {
         val action = intent.action
         if (action != Intent.ACTION_BOOT_COMPLETED &&
             action != Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
-            return
-        }
-        // Tanpa keystore, tidak ada registrasi yang sah untuk dipulihkan dan tidak ada
-        // tempat untuk merekam diagnostik: berhenti diam, jangan bertindak apa pun.
+        ) return
+
         val prefs = try {
             Prefs.of(context)
         } catch (e: KeystoreUnavailableException) {
@@ -41,12 +32,6 @@ class BootReceiver : BroadcastReceiver() {
         if (!prefs.isRegistered || !prefs.wasUp) return
         if (VpnService.prepare(context) != null) {
             VelumLog.w(TAG, "$action: persetujuan VPN tidak ada, sambung ulang dibatalkan")
-            // Dicatat juga ke diagnostik: "kenapa tunnel tidak menyambung sendiri setelah
-            // boot" harus bisa dijawab dari layar, bukan hanya dari logcat yang tidak
-            // terbaca tanpa adb. Tidak ada durasi yang diukur karena tidak ada percobaan.
-            // `writeBootRecord` (apply), BUKAN yang durabel (commit): jalur ini berjalan di
-            // main thread dan tidak punya pekerjaan latar, jadi menulis sinkron ke disk di
-            // sini tidak sepadan untuk satu baris diagnostik.
             prefs.writeBootRecord(
                 VelumDiagnostics.encodeBoot(
                     VelumDiagnostics.Boot(
@@ -56,91 +41,75 @@ class BootReceiver : BroadcastReceiver() {
             )
             return
         }
+
         val pending = goAsync()
-        // Diukur untuk diagnostik: inilah angka yang menjawab apakah `up()` melewati
-        // anggaran receiver (~10 detik), dan maintainer membacanya dari layar diagnostik
-        // karena tidak punya adb. `elapsedRealtime` dipakai (bukan `uptimeMillis`) supaya
-        // jeda deep sleep selama percobaan ikut terhitung — itulah waktu yang dialami sistem.
-        val mulaiElapsed = SystemClock.elapsedRealtime()
-        val mulaiEpoch = System.currentTimeMillis()
-        // RISIKO YANG DIKETAHUI DAN SENGAJA DIPERTAHANKAN (butuh perangkat untuk diputuskan):
-        // `up()` di bawah bisa memakan 2 detik (GoBackend menunggu VpnService) ditambah
-        // hingga 10 x 1 detik retry resolusi DNS (`DNS_RESOLUTION_RETRIES = 10` pada
-        // GoBackend.java:43) bila endpoint berupa nama domain dan DNS belum siap — kondisi
-        // khas saat boot. Totalnya bisa melewati anggaran receiver.
-        //
-        // Alternatif yang tampak lebih bersih — serahkan ke ReconnectMonitor lalu selesai
-        // tanpa menunggu — TIDAK diambil, karena `goAsync()` juga menahan proses tetap
-        // hidup selama pekerjaan berlangsung. Tanpa itu, proses yang baru lahir untuk
-        // broadcast ini bisa dibunuh sebelum tunnel naik, dan kegagalannya sama senyapnya.
-        // Jadi pilihannya bukan "aman vs berisiko", melainkan dua risiko berbeda:
-        // melebihi anggaran receiver, atau kehilangan proses di tengah penyambungan.
-        // Memutuskannya butuh pengukuran di perangkat, bukan penalaran dari sandbox — dan
-        // sejak 2026-09-13 pengukurannya TIDAK lagi butuh adb: durasi percobaan dan
-        // hasilnya direkam ke `Prefs.bootRecord` dan ditampilkan di baris "Boot" layar
-        // diagnostik (uji F2 di docs/uji-perangkat.md).
-        // Niat pengguna dicatat SEBELUM pekerjaan dimulai, sama seperti pelaku lain
-        // (layar utama lewat `VelumController.nextIntent()`, ubin lewat `VelumTileService`).
-        // Tanpa ini percobaan boot bisa menghidupkan tunnel yang baru saja diminta mati:
-        // `up()` di sini dan `down()` dari layar sama-sama `@Synchronized`, sehingga tanpa
-        // penanda urutan keduanya sekadar berlomba memperoleh kunci — dan `down()` bisa
-        // kalah dari `up()` yang sudah telanjur berjalan.
+        val startElapsed = SystemClock.elapsedRealtime()
+        val startEpoch = System.currentTimeMillis()
         val gen = VelumTunnel.bumpIntent()
-        // Yang sudah dijaga di sini: kegagalan `up()` tidak menghalangi
-        // `ReconnectMonitor.ensure()` (bila niatnya masih yang terbaru), jadi peristiwa
-        // jaringan berikutnya tetap punya peluang memulihkan tunnel.
-        Thread {
-            var hasil = VelumDiagnostics.BOOT_FAIL
+        val completed = AtomicBoolean(false)
+
+        fun complete(outcome: String) {
+            if (!completed.compareAndSet(false, true)) return
+            var outcomeToRecord = if (VelumTunnel.intentStale(gen)) {
+                VelumDiagnostics.BOOT_SKIPPED
+            } else outcome
             try {
-                if (VelumTunnel.intentStale(gen)) {
-                    VelumLog.i(TAG, "$action: sambung ulang dibatalkan: ada niat pengguna yang lebih baru")
-                    hasil = VelumDiagnostics.BOOT_SKIPPED
-                } else {
-                    if (VelumConnectionContract.connect(context, prefs) { VelumTunnel.intentStale(gen) }) {
-                        hasil = VelumDiagnostics.BOOT_OK
+                if (outcomeToRecord == VelumDiagnostics.BOOT_OK) {
+                    // Coordinator only reports success after a fresh handshake and current intent.
+                    if (!VelumTunnel.markUpIfCurrent(prefs, gen)) {
+                        outcomeToRecord = if (VelumTunnel.intentStale(gen)) {
+                            VelumDiagnostics.BOOT_SKIPPED
+                        } else VelumDiagnostics.BOOT_FAIL
+                        VelumLog.i(TAG, "$action: memo sukses tidak dapat disimpan")
+                        if (!VelumTunnel.intentStale(gen)) ReconnectMonitor.ensure(context)
                     } else {
-                        if (VelumIntentPolicy.shouldDownAfterFailedConnect(
-                                VelumTunnel.intentStale(gen),
-                                VelumTunnel.desiredUp
-                            )
-                        ) {
-                            runCatching { VelumTunnel.down(context) }
-                        }
-                        VelumLog.w(TAG, "$action: handshake tidak terbukti")
+                        ReconnectMonitor.ensure(context)
                     }
+                } else if (!VelumTunnel.intentStale(gen)) {
+                    ReconnectMonitor.ensure(context)
+                }
+                if (outcomeToRecord == VelumDiagnostics.BOOT_FAIL) {
+                    VelumLog.w(TAG, "$action: handshake tidak terbukti")
+                } else if (outcomeToRecord == VelumDiagnostics.BOOT_SKIPPED) {
+                    VelumLog.i(TAG, "$action: sambung ulang dibatalkan: ada niat pengguna yang lebih baru")
                 }
             } catch (e: Exception) {
-                VelumLog.w(TAG, "$action: sambung ulang gagal", e)
+                VelumLog.w(TAG, "$action: finalisasi sambung ulang gagal", e)
             } finally {
-                // Direkam SEBELUM `pending.finish()`: sesudah itu proses boleh dibunuh
-                // kapan saja. `Prefs.bootRecord` memakai `commit()` karena alasan yang sama.
                 try {
-                    // Durabel (commit) karena kita berada di thread latar dan `finish()`
-                    // dipanggil segera setelah ini.
+                    // commit sebelum finish(): sesudah PendingResult dilepas, proses boleh dimatikan.
                     prefs.writeBootRecordDurable(
                         VelumDiagnostics.encodeBoot(
                             VelumDiagnostics.Boot(
-                                hasil,
-                                SystemClock.elapsedRealtime() - mulaiElapsed,
-                                mulaiEpoch
+                                outcomeToRecord,
+                                SystemClock.elapsedRealtime() - startElapsed,
+                                startEpoch
                             )
                         )
                     )
                 } catch (e: Exception) {
-                    // Diagnostik tidak boleh menjadi alasan gagalnya pemulihan tunnel.
                     VelumLog.w(TAG, "$action: gagal merekam hasil boot", e)
+                } finally {
+                    pending.finish()
                 }
-                // Jaga sesi: bila peristiwa ini datang sebelum jaringan siap (khas saat
-                // boot), callback Available milik pemantau yang akan memulihkan.
-                //
-                // Pemantau hanya dihidupkan bila niat boot MASIH yang terbaru: mendaftarkan
-                // monitor sesudah pengguna memutus akan membuat baris `Pemantau` terbaca
-                // "aktif" padahal ia baru saja meminta putus — persis baris yang dipakai
-                // membaca kebocoran niat.
-                if (!VelumTunnel.intentStale(gen)) ReconnectMonitor.ensure(context)
-                pending.finish()
             }
-        }.start()
+        }
+
+        if (VelumTunnel.intentStale(gen)) {
+            complete(VelumDiagnostics.BOOT_SKIPPED)
+            return
+        }
+        try {
+            VelumAsyncConnection.production(context, prefs).connect(
+                maxWaitMs = VelumConnectionContract.HANDSHAKE_WAIT_MS,
+                cancelled = { VelumTunnel.intentStale(gen) }
+            ) { connected ->
+                complete(if (connected) VelumDiagnostics.BOOT_OK else VelumDiagnostics.BOOT_FAIL)
+            }
+        } catch (e: Exception) {
+            VelumLog.w(TAG, "$action: coordinator sambung ulang gagal dimulai", e)
+            complete(VelumDiagnostics.BOOT_FAIL)
+        }
     }
 
     private companion object {
