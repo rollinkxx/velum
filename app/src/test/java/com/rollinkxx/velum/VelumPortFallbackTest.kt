@@ -53,13 +53,16 @@ class VelumPortFallbackTest {
     }
 
     @Test
-    fun hostFor_literalIp_tidakDiubah() {
+    fun hostFor_ipv4TidakDiubah_ipv6DiganttiIpv4() {
         assertEquals("188.114.97.1", VelumPortFallback.hostFor("188.114.97.1", listOf("162.159.192.1")))
-        assertEquals("2606:4700:100::2", VelumPortFallback.hostFor("2606:4700:100::2", listOf("162.159.192.1")))
+        assertEquals(
+            "162.159.192.1",
+            VelumPortFallback.hostFor("2606:4700:100::2", listOf("162.159.192.1"))
+        )
     }
 
     @Test
-    fun hostFor_tanpaIpv4_domainDipertahankan() {
+    fun hostFor_tanpaIpv4_hostAsalDipertahankan() {
         assertEquals(
             "engage.cloudflareclient.com",
             VelumPortFallback.hostFor("engage.cloudflareclient.com", listOf("2606:4700:100::1"))

@@ -50,12 +50,19 @@ object EndpointProbe {
                 VelumLog.d(TAG, "endpoint manual diisi: proba otomatis dilewati")
                 return
             }
+            // Versi sebelum 0.1.11 bisa menyimpan hasil proba IPv6 sebagai endpoint utama.
+            // Nilai itu belum pernah terbukti handshake (itu tugas workingEndpoint), jadi
+            // dilepas agar tidak terus dipakai sampai proba berikutnya.
+            if (prefs.speedEndpoint?.let(VelumFormat::hostPart)?.let(VelumFormat::isIpv6) == true) {
+                prefs.speedEndpoint = null
+                prefs.speedEndpointAt = 0L
+            }
             // Kandidat DoH disegarkan di jalur ini (murah: gerbang 24 jam sendiri).
             refreshCandidates(prefs)
             if (System.currentTimeMillis() - prefs.speedEndpointAt < FRESH_MS) return
             val ranked = measure(prefs)
             if (ranked.isEmpty()) return // gagal total: jangan sentuh apa pun
-            val best = ranked.first()
+            val best = VelumProbePolicy.primaryChoice(ranked) ?: return // hanya IPv6: biarkan endpoint registrasi
             val regHost = prefs.endpoint?.let(VelumFormat::hostPart)
             prefs.speedEndpoint = VelumProbePolicy.speedEndpointFor(best, regHost, WG_PORT)
             prefs.speedEndpointAt = System.currentTimeMillis()
@@ -283,8 +290,8 @@ object EndpointProbe {
         } finally {
             executor.shutdownNow()
         }
-        if (!includeUnprobed) return measured
-        return measured + hosts.filter { it !in measured }
+        if (!includeUnprobed) return VelumProbePolicy.preferIpv4(measured)
+        return VelumProbePolicy.preferIpv4(measured + hosts.filter { it !in measured })
     }
 
     /** RTTms koneksi TCP, atau -1 bila gagal. */

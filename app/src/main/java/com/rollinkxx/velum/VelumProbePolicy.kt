@@ -35,6 +35,22 @@ object VelumProbePolicy {
         return "$safeHost:$wgPort"
     }
 
+    /**
+     * IPv4 lebih dulu, IPv6 terakhir (urutan relatif dipertahankan). TCP:443 yang
+     * terjawab lewat IPv6 bukan bukti UDP WireGuard ke alamat itu bisa lewat, sedangkan
+     * IPv4 anycast adalah jalur yang terbukti; jaringan seluler yang IPv6-nya hanya
+     * meneruskan TCP akan menghabiskan seluruh anggaran fallback pada IPv6 bila ia di depan.
+     */
+    fun preferIpv4(ranked: List<String>): List<String> =
+        ranked.filterNot(VelumFormat::isIpv6) + ranked.filter(VelumFormat::isIpv6)
+
+    /**
+     * Pemenang proba untuk endpoint utama: tercepat yang BUKAN IPv6. IPv6 hanya boleh
+     * muncul di tahap fallback, atau sebagai endpoint yang sudah terbukti handshake.
+     */
+    fun primaryChoice(ranked: List<String>): String? =
+        ranked.firstOrNull { !VelumFormat.isIpv6(it) }
+
     fun shouldInvalidateSpeed(current: String?, failed: String?): Boolean =
         !failed.isNullOrEmpty() && current == failed
 
