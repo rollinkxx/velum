@@ -143,4 +143,33 @@ class VelumProbePolicyTest {
             )
         )
     }
+
+    @Test
+    fun failingHostToExclude_tetapMenghindariEndpointYangBaruDiinvalidasi() {
+        assertEquals(
+            "162.159.195.1",
+            VelumProbePolicy.failingHostToExclude(
+                attemptedEndpoint = "162.159.195.1:2408",
+                currentEndpoint = "engage.cloudflareclient.com:2408"
+            )
+        )
+    }
+
+    @Test
+    fun failingHostToExclude_memakaiEndpointSaatIniBilaPercobaanAwalTidakAda() {
+        assertEquals(
+            "162.159.193.1",
+            VelumProbePolicy.failingHostToExclude(
+                attemptedEndpoint = null,
+                currentEndpoint = "162.159.193.1:2408"
+            )
+        )
+    }
+
+    @Test
+    fun failingHostToExclude_mengabaikanEndpointKosong() {
+        assertNull(VelumProbePolicy.failingHostToExclude("", ""))
+        assertNull(VelumProbePolicy.failingHostToExclude(null, null))
+    }
+
 }

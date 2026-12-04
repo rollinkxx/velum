@@ -37,6 +37,15 @@ object VelumProbePolicy {
     fun shouldInvalidateSpeed(current: String?, failed: String?): Boolean =
         !failed.isNullOrEmpty() && current == failed
 
+    /**
+     * Host yang gagal harus tetap dikecualikan walau invalidasi cache membuat
+     * effectiveEndpoint berpindah kembali ke endpoint registrasi sebelum fallback
+     * mengukur kandidat. Prioritaskan endpoint yang benar-benar dicoba.
+     */
+    fun failingHostToExclude(attemptedEndpoint: String?, currentEndpoint: String?): String? =
+        attemptedEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotBlank() }
+            ?: currentEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotBlank() }
+
     /** Urutan prioritas endpoint efektif; satu sumber untuk Prefs dan pengujian. */
     fun effectiveEndpoint(
         manual: String?,

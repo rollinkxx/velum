@@ -40,7 +40,12 @@ object VelumConnectionContract {
                 VelumEndpointFallback.tryPortFallback(context, prefs, attemptedEndpoint, cancelled)
             },
             endpointFallback = {
-                VelumEndpointFallback.tryValidatedEndpointFallback(context, prefs, cancelled)
+                VelumEndpointFallback.tryValidatedEndpointFallback(
+                    context = context,
+                    prefs = prefs,
+                    cancelled = cancelled,
+                    attemptedEndpoint = attemptedEndpoint
+                )
             }
         )
         if (connected) VelumEndpointFallback.rememberWorkingEndpoint(prefs)

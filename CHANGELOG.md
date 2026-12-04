@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.6] - 2026-12-04
+
+### Fixed
+- Perbaiki fallback endpoint agar tetap mengecualikan host yang benar-benar gagal,
+  meskipun cache `workingEndpoint`/`speedEndpoint` sudah dihapus sebelum pemilihan
+  kandidat. Sebelumnya fallback dapat memasukkan kembali host yang sama ke daftar
+  percobaan karena membaca ulang `effectiveEndpoint` yang sudah berubah.
+
+
 ## [0.1.6] - 2026-12-03
 
 ### Fixed

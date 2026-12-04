@@ -82,10 +82,18 @@ object VelumEndpointFallback {
     fun tryValidatedEndpointFallback(
         context: Context,
         prefs: Prefs,
-        cancelled: () -> Boolean
+        cancelled: () -> Boolean,
+        attemptedEndpoint: String? = prefs.effectiveEndpoint
     ): Boolean {
         if (!prefs.manualEndpoint.isNullOrBlank()) return false
-        val failingHost = prefs.effectiveEndpoint?.let(VelumFormat::hostPart)
+        // Jangan hitung ulang hanya dari Prefs saat ini: connect() lebih dahulu
+        // menginvalidasi working/speed endpoint yang gagal, sehingga effectiveEndpoint
+        // bisa kembali ke endpoint registrasi dan host yang gagal ikut masuk lagi ke
+        // kandidat fallback.
+        val failingHost = VelumProbePolicy.failingHostToExclude(
+            attemptedEndpoint = attemptedEndpoint,
+            currentEndpoint = prefs.effectiveEndpoint
+        )
         val ranked = EndpointProbe.measureRanked(prefs, includeUnprobed = true)
         val hasil = VelumVerifiedChoice.pickVerified(
             ranked = ranked,
