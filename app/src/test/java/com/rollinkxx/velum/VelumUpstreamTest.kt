@@ -119,4 +119,86 @@ class VelumUpstreamTest {
         assertEquals(listOf(500, 1701, 4500), VelumUpstream.WG_FALLBACK_PORTS)
         assertEquals(2408, VelumUpstream.WG_PORT)
     }
+
+    @Test
+    fun profil_duaProfilDenganUrutanTetap() {
+        assertEquals(
+            listOf(
+                VelumUpstream.HeaderProfile("okhttp/3.12.1", "a-6.10-2158"),
+                VelumUpstream.HeaderProfile("WARP for Android", "a-6.35-4471")
+            ),
+            VelumUpstream.PROFILES
+        )
+        assertEquals(VelumUpstream.API_HEADERS, VelumUpstream.PROFILE_CURRENT.headers)
+    }
+
+    @Test
+    fun profil_hanyaPenolakanTertentuYangDiulang() {
+        for (kode in intArrayOf(403, 410, 426)) {
+            assertTrue(VelumUpstream.isProfileRetryable(kode, authenticated = true))
+            assertTrue(VelumUpstream.isProfileRetryable(kode, authenticated = false))
+        }
+        assertTrue(VelumUpstream.isProfileRetryable(401, authenticated = false))
+        assertFalse("401 bertoken = token tidak sah", VelumUpstream.isProfileRetryable(401, authenticated = true))
+        assertFalse(VelumUpstream.isProfileRetryable(404, authenticated = true))
+        assertFalse(VelumUpstream.isProfileRetryable(429, authenticated = false))
+        assertFalse(VelumUpstream.isProfileRetryable(500, authenticated = false))
+    }
+
+    @Test
+    fun withProfiles_pindahProfilBilaDitolak_danMencatatYangDiterima() {
+        val dicoba = mutableListOf<String>()
+        var diterima = -1
+        val hasil = VelumUpstream.withProfiles(authenticated = false, onAccepted = { diterima = it }) { p ->
+            dicoba += p.clientVersion
+            if (p == VelumUpstream.PROFILE_LEGACY) throw VelumApi.HttpError(403, "HTTP 403")
+            "ok"
+        }
+        assertEquals("ok", hasil)
+        assertEquals(listOf("a-6.10-2158", "a-6.35-4471"), dicoba)
+        assertEquals(1, diterima)
+    }
+
+    @Test
+    fun withProfiles_mulaiDariProfilPilihan() {
+        val dicoba = mutableListOf<String>()
+        VelumUpstream.withProfiles(authenticated = false, start = 1) { p -> dicoba += p.clientVersion; "ok" }
+        assertEquals(listOf("a-6.35-4471"), dicoba)
+    }
+
+    @Test
+    fun withProfiles_semuaDitolak_melemparPenolakanTerakhir() {
+        var n = 0
+        try {
+            VelumUpstream.withProfiles<String>(authenticated = false) { throw VelumApi.HttpError(426, "HTTP ${400 + ++n}") }
+            org.junit.Assert.fail("harus melempar")
+        } catch (e: VelumApi.HttpError) {
+            assertEquals(2, n)
+            assertEquals(426, e.code)
+        }
+    }
+
+    @Test
+    fun withProfiles_kegagalanLain_tidakMemindahProfil() {
+        var n = 0
+        try {
+            VelumUpstream.withProfiles<String>(authenticated = false) { n++; throw java.io.IOException("HTTP 500") }
+            org.junit.Assert.fail("harus melempar")
+        } catch (e: java.io.IOException) {
+            assertEquals(1, n)
+        }
+        var m = 0
+        try {
+            VelumUpstream.withProfiles<String>(authenticated = true) { m++; throw VelumApi.HttpError(401, "HTTP 401") }
+            org.junit.Assert.fail("harus melempar")
+        } catch (e: VelumApi.HttpError) {
+            assertEquals(1, m)
+        }
+    }
+
+    @Test
+    fun batasHandshakeKandidat_memberiRuangSatuPengirimanUlang() {
+        // REKEY_TIMEOUT WireGuard = 5 dtk; batas harus lebih besar agar retransmit sempat terlihat.
+        assertTrue(VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS > 5_000L)
+    }
 }

@@ -21,11 +21,12 @@ object VelumEndpointFallback {
     const val MAX_ENDPOINT_FALLBACKS = 3
 
     /**
-     * Batas handshake untuk kandidat pengganti. Lebih ketat dari koneksi awal karena
-     * tunnel sudah dibangun ulang dengan host literal; kandidat yang tidak menjawab
-     * dalam waktu ini dianggap tidak meneruskan UDP pada jaringan tersebut.
+     * Batas handshake untuk kandidat pengganti. WireGuard baru mengirim ulang paket
+     * initiation setelah 5 detik (REKEY_TIMEOUT); batas 3 detik yang lama berarti satu
+     * paket initiation yang hilang di jaringan seluler langsung menggugurkan kandidat
+     * yang sebenarnya sehat. 7 detik memberi ruang satu pengiriman ulang.
      */
-    const val VERIFIED_HANDSHAKE_WAIT_MS = 3_000L
+    const val VERIFIED_HANDSHAKE_WAIT_MS = 7_000L
 
     /**
      * Mencoba port fallback resmi Cloudflare (UDP 500/1701/4500) pada host yang gagal
@@ -42,12 +43,12 @@ object VelumEndpointFallback {
         val host = attemptedEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
             ?: prefs.effectiveEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
             ?: return false
-        val candidates = VelumPortFallback.candidates(host).take(MAX_PORT_FALLBACKS)
+        val candidates = VelumPortFallback.candidates(portHost(host, prefs)).take(MAX_PORT_FALLBACKS)
         if (candidates.isEmpty()) return false
         for (endpoint in candidates) {
             if (cancelled()) return false
             val port = endpoint.substringAfterLast(':').toIntOrNull() ?: continue
-            if (!EndpointProbe.applyPortCandidate(prefs, host, port)) continue
+            if (!EndpointProbe.applyPortCandidate(prefs, portHost(host, prefs), port)) continue
             val ok = try {
                 VelumConnectionContract.reconnect(
                     context,
@@ -142,8 +143,14 @@ object VelumEndpointFallback {
         val host = attemptedEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
             ?: prefs.effectiveEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
             ?: return emptyList()
-        return VelumPortFallback.candidates(host).take(MAX_PORT_FALLBACKS)
+        return VelumPortFallback.candidates(portHost(host, prefs)).take(MAX_PORT_FALLBACKS)
     }
+
+    private fun portHost(host: String, prefs: Prefs): String =
+        VelumPortFallback.hostFor(
+            host,
+            VelumProbePolicy.candidatesFor(prefs.dohCandidates, VelumUpstream.CANDIDATES)
+        )
 
     /**
      * Mengukur kandidat sekali di worker lalu mengembalikan urutan host yang boleh diuji.
