@@ -1,7 +1,6 @@
 package com.rollinkxx.velum
 
 import android.content.BroadcastReceiver
-import java.util.concurrent.Executors
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
@@ -101,10 +100,7 @@ class BootReceiver : BroadcastReceiver() {
             return
         }
         try {
-            VelumAsyncConnection(
-                worker = Executors.newSingleThreadExecutor { r -> Thread(r, "velum-async").apply { isDaemon = true } },
-                watcher = VelumHandshakeWatcher.production()
-            ).connect(
+            VelumAsync.connection().connect(
                 context = context,
                 prefs = prefs,
                 maxWaitMs = VelumConnectionContract.HANDSHAKE_WAIT_MS,

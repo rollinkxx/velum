@@ -282,11 +282,16 @@ class VelumController(context: Context, private val ui: Ui) {
                     ui.refreshStaticInfo()
                 }
                 val callbackDelivered = AtomicBoolean(false)
-                val operation = VelumAsyncConnection(worker, VelumHandshakeWatcher.production()).connect(
+                // Coordinator berskala proses, bukan worker milik controller: rotasi layar
+                // menghancurkan controller (destroy() mematikan worker-nya), dan dulu hal itu
+                // membatalkan sambungan lalu menurunkan tunnel. Niat pengguna hanya
+                // dibatalkan oleh niat yang lebih baru (stale), bukan oleh siklus hidup UI;
+                // jalur ke UI tetap tertutup lewat onUi saat controller sudah mati.
+                val operation = VelumAsync.connection().connect(
                     context = app,
                     prefs = prefs,
                     maxWaitMs = CONNECT_HANDSHAKE_WAIT_MS,
-                    externallyCancelled = { dead || stale(gen) }
+                    externallyCancelled = { stale(gen) }
                 ) { connected ->
                     callbackDelivered.set(true)
                     finishConnect(gen, connected)
@@ -295,7 +300,7 @@ class VelumController(context: Context, private val ui: Ui) {
                 handedOff = true
                 if (callbackDelivered.get()) {
                     connectionOperation.compareAndSet(operation, null)
-                } else if ((dead || stale(gen)) && connectionOperation.compareAndSet(operation, null)) {
+                } else if (stale(gen) && connectionOperation.compareAndSet(operation, null)) {
                     operation.cancel()
                 }
             } catch (e: Exception) {

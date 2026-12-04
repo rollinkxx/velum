@@ -2,7 +2,7 @@
 
 ## Repository
 
-- Repository: `velum-tunnel/velum`
+- Repository: `rollinkxx/velum` (GitHub; laporan audit lama menyebut `velum-tunnel/velum`, rujukan historis)
 - Primary branch: `main`
 - Application: Android client for a Cloudflare WARP/WireGuard tunnel.
 

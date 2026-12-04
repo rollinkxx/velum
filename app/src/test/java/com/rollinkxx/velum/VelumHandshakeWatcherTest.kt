@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -98,5 +99,12 @@ class VelumHandshakeWatcherTest {
             completed.await(150, TimeUnit.MILLISECONDS)
         )
         assertTrue(operation.isCancelled)
+    }
+
+    @Test
+    fun productionWatcherIsSharedPerProcess() {
+        // Regresi kebocoran thread: setiap production() dulu membuat scheduler baru yang
+        // tidak pernah di-shutdown (satu thread per sambung/ubin/boot).
+        assertSame(VelumHandshakeWatcher.production(), VelumHandshakeWatcher.production())
     }
 }

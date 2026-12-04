@@ -4,7 +4,7 @@ Panduan ini menjelaskan setup lokal untuk build dan unit test Velum. Versi Gradl
 
 ## Versi yang digunakan
 
-- OpenJDK 21 (JDK, bukan hanya JRE; `javac` wajib tersedia).
+- JDK 17 atau lebih baru (JDK, bukan hanya JRE; `javac` dan `javap` wajib tersedia). CI memakai Temurin 17 (`.github/workflows/*.yml`); audit lokal 2026-09-21 memakai OpenJDK 21. Keduanya didukung.
 - Gradle Wrapper 9.6.0.
 - Android SDK Platform 37.2. Gradle dapat meminta alias `platforms;android-37`; pasang keduanya bila katalog SDK memisahkan alias tersebut.
 - Android SDK Build-Tools 36.0.0.

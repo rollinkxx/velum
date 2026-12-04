@@ -181,6 +181,30 @@ class VelumAsyncConnectionTest {
         verify { handshakeOperation.cancel() }
     }
 
+    @Test
+    fun alreadyStaleIntentStillCompletesFalseWithoutTouchingTunnel() {
+        // Regresi: submit() dulu keluar diam-diam saat operasi sudah dibatalkan, sehingga
+        // onComplete tak pernah dipanggil (receiver boot menggantung, klaim recovery
+        // ReconnectMonitor tak dilepas, status busy controller macet).
+        val result = AtomicReference<Boolean>()
+        val completions = AtomicInteger()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L, externallyCancelled = { true }) {
+            result.set(it)
+            completions.incrementAndGet()
+            completed.countDown()
+        }
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        assertTrue(completions.get() == 1)
+        assertTrue(awaitCalls.get() == 0)
+        verify(exactly = 0) { VelumTunnel.up(any(), any()) }
+        verify(exactly = 0) { VelumTunnel.restart(any(), any(), any()) }
+    }
+
     private fun AtomicInteger.awaitAtLeast(expected: Int) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
         while (get() < expected && System.nanoTime() < deadline) {

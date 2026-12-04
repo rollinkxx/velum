@@ -96,7 +96,13 @@ class VelumAsyncConnection(
             cancelled.get() || externallyCancelled() || completed.get()
 
         fun submit(block: () -> Unit) {
-            if (isCancelled()) return
+            // Operasi yang dibatalkan tetap WAJIB menutup dirinya: pemanggil (receiver
+            // boot, klaim recovery ReconnectMonitor, status busy controller) menunggu
+            // onComplete. finish() idempoten, jadi aman dipanggil di sini.
+            if (isCancelled()) {
+                finish(false)
+                return
+            }
             try {
                 worker.execute(block)
             } catch (_: RejectedExecutionException) {
