@@ -42,4 +42,27 @@ class VelumPortFallbackTest {
         assertTrue(VelumPortFallback.candidates("").isEmpty())
         assertTrue(VelumPortFallback.candidates("bukan host").isEmpty())
     }
+
+    @Test
+    fun hostFor_domainDiganti_ipv4Anycast_bebasDns() {
+        val anycast = listOf("2606:4700:100::1", "162.159.192.1", "162.159.193.1")
+        assertEquals(
+            "162.159.192.1",
+            VelumPortFallback.hostFor("engage.cloudflareclient.com", anycast)
+        )
+    }
+
+    @Test
+    fun hostFor_literalIp_tidakDiubah() {
+        assertEquals("188.114.97.1", VelumPortFallback.hostFor("188.114.97.1", listOf("162.159.192.1")))
+        assertEquals("2606:4700:100::2", VelumPortFallback.hostFor("2606:4700:100::2", listOf("162.159.192.1")))
+    }
+
+    @Test
+    fun hostFor_tanpaIpv4_domainDipertahankan() {
+        assertEquals(
+            "engage.cloudflareclient.com",
+            VelumPortFallback.hostFor("engage.cloudflareclient.com", listOf("2606:4700:100::1"))
+        )
+    }
 }

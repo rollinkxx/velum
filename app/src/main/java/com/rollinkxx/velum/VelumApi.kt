@@ -177,8 +177,33 @@ object VelumApi {
         }
     }
 
+    /** Indeks profil header yang terakhir diterima upstream (umur proses). */
+    @Volatile
+    private var preferredProfile = 0
+
+    /**
+     * Memanggil API dengan profil header bergantian bila upstream menolak klien.
+     * Penolakan dicatat dengan kode HTTP-nya supaya penyebab sulit sambung terlihat.
+     */
     @Throws(IOException::class)
-    private fun request(method: String, url: String, body: String?, bearer: String?): String {
+    private fun request(method: String, url: String, body: String?, bearer: String?): String =
+        VelumUpstream.withProfiles(
+            authenticated = bearer != null,
+            start = preferredProfile,
+            onRejected = { profile, e ->
+                VelumLog.w("Velum", "API menolak profil ${profile.userAgent} / ${profile.clientVersion}: HTTP ${e.code}")
+            },
+            onAccepted = { preferredProfile = it }
+        ) { profile -> requestOnce(method, url, body, bearer, profile.headers) }
+
+    @Throws(IOException::class)
+    private fun requestOnce(
+        method: String,
+        url: String,
+        body: String?,
+        bearer: String?,
+        headers: Map<String, String>
+    ): String {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
@@ -188,9 +213,9 @@ object VelumApi {
             conn.instanceFollowRedirects = false
             conn.connectTimeout = 15000
             conn.readTimeout = 15000
-            // Header API hidup di satu tempat (VelumUpstream.API_HEADERS) dan dijaga
+            // Header API hidup di satu tempat (VelumUpstream.PROFILES) dan dijaga
             // unit test — jangan menambah header registrasi di sini secara terpisah.
-            for ((nama, nilai) in VelumUpstream.API_HEADERS) conn.setRequestProperty(nama, nilai)
+            for ((nama, nilai) in headers) conn.setRequestProperty(nama, nilai)
             conn.setRequestProperty("Connection", "close")
             conn.useCaches = false
             if (bearer != null) conn.setRequestProperty("Authorization", "Bearer $bearer")

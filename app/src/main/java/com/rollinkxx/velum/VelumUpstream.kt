@@ -47,6 +47,73 @@ object VelumUpstream {
         "Accept" to "application/json"
     )
 
+    /**
+     * Pasangan identitas klien yang dikirim ke API registrasi.
+     *
+     * Satu pasangan tidak cukup: kedua nilai ini adalah tebakan terhadap apa yang
+     * diterima upstream, dan upstream bisa menolak salah satunya kapan saja tanpa
+     * pemberitahuan. Karena itu API dicoba dengan beberapa profil berurutan.
+     */
+    data class HeaderProfile(val userAgent: String, val clientVersion: String) {
+        val headers: Map<String, String>
+            get() = linkedMapOf(
+                "User-Agent" to userAgent,
+                "CF-Client-Version" to clientVersion,
+                "Accept" to "application/json"
+            )
+    }
+
+    /** Profil era wgcf (dipakai aplikasi ini sebelum 0c0fa71). */
+    val PROFILE_LEGACY = HeaderProfile("okhttp/3.12.1", "a-6.10-2158")
+
+    /** Profil yang diperkenalkan 0c0fa71 (identik dengan [API_HEADERS]). */
+    val PROFILE_CURRENT = HeaderProfile(USER_AGENT, CLIENT_VERSION)
+
+    /** Urutan percobaan; profil yang terakhir diterima dicoba lebih dulu. */
+    val PROFILES: List<HeaderProfile> = listOf(PROFILE_LEGACY, PROFILE_CURRENT)
+
+    /**
+     * Penolakan yang layak dicoba ulang dengan profil lain. 401 hanya relevan untuk
+     * panggilan tanpa token (registrasi); dengan token ia berarti token tidak sah,
+     * bukan header salah. 404 sengaja tidak termasuk: pada `/reg/{id}` ia berarti
+     * perangkat tidak ada.
+     */
+    fun isProfileRetryable(code: Int, authenticated: Boolean): Boolean =
+        code == 403 || code == 410 || code == 426 || (code == 401 && !authenticated)
+
+    /**
+     * Menjalankan [attempt] dengan profil bergantian mulai dari [start]; berhenti pada
+     * keberhasilan pertama. Hanya penolakan yang [isProfileRetryable] yang berpindah
+     * profil, kegagalan lain (jaringan, 5xx, 429) dilempar apa adanya. Bila semua
+     * profil ditolak, penolakan terakhir dilempar.
+     *
+     * @param onAccepted dipanggil dengan indeks profil yang diterima.
+     */
+    fun <T> withProfiles(
+        authenticated: Boolean,
+        start: Int = 0,
+        onRejected: (HeaderProfile, VelumApi.HttpError) -> Unit = { _, _ -> },
+        onAccepted: (Int) -> Unit = {},
+        attempt: (HeaderProfile) -> T
+    ): T {
+        val n = PROFILES.size
+        var last: VelumApi.HttpError? = null
+        for (offset in 0 until n) {
+            val index = ((start % n) + n + offset) % n
+            val profile = PROFILES[index]
+            try {
+                val result = attempt(profile)
+                onAccepted(index)
+                return result
+            } catch (e: VelumApi.HttpError) {
+                if (!isProfileRetryable(e.code, authenticated)) throw e
+                last = e
+                onRejected(profile, e)
+            }
+        }
+        throw last ?: IllegalStateException("tidak ada profil header")
+    }
+
     /** Endpoint cadangan bila registrasi tidak mengembalikan endpoint. */
     const val DEFAULT_ENDPOINT = "engage.cloudflareclient.com:2408"
 
