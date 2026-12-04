@@ -143,4 +143,20 @@ class VelumProbePolicyTest {
             )
         )
     }
+
+    @Test
+    fun preferIpv4_ipv6Terakhir_urutanRelatifTetap() {
+        val ranked = listOf("2606:4700:100::3", "162.159.193.1", "2606:4700:100::1", "162.159.192.1")
+        assertEquals(
+            listOf("162.159.193.1", "162.159.192.1", "2606:4700:100::3", "2606:4700:100::1"),
+            VelumProbePolicy.preferIpv4(ranked)
+        )
+    }
+
+    @Test
+    fun primaryChoice_melewatiIpv6_nullBilaHanyaIpv6() {
+        assertEquals("162.159.193.1", VelumProbePolicy.primaryChoice(listOf("2606:4700:100::3", "162.159.193.1")))
+        assertNull(VelumProbePolicy.primaryChoice(listOf("2606:4700:100::3", "2606:4700:100::1")))
+        assertNull(VelumProbePolicy.primaryChoice(emptyList()))
+    }
 }

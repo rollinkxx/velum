@@ -8,14 +8,14 @@ object VelumPortFallback {
     /**
      * Host yang dipakai untuk uji port fallback.
      *
-     * Endpoint registrasi berupa nama domain. Bila handshake 2408 gagal karena DNS
-     * jaringan meracuni/memblokir domain itu, mengganti port saja tidak menolong:
-     * ketiga percobaan memakai resolusi yang sama dan menghabiskan waktu tanpa hasil.
-     * Untuk domain, pakai IPv4 anycast dari [anycast] (layanan yang sama) sehingga uji
-     * port benar-benar bebas dari DNS. Host literal IP dikembalikan apa adanya.
+     * Hanya IPv4 literal yang dipertahankan. Domain diganti karena DNS jaringan bisa
+     * meracuni/memblokirnya (ketiga percobaan memakai resolusi yang sama). IPv6 diganti
+     * karena endpoint IPv6 yang gagal di 2408 hampir pasti gagal juga di port lain, dan
+     * tiga percobaan sia-sia pada IPv6 menghabiskan anggaran sebelum IPv4 sempat dicoba.
+     * Pengganti: IPv4 anycast dari [anycast]; bila tidak ada, [attemptedHost] tetap dipakai.
      */
     fun hostFor(attemptedHost: String, anycast: List<String>): String =
-        if (VelumFormat.isIpLiteral(attemptedHost)) {
+        if (VelumFormat.isIpv4(attemptedHost)) {
             attemptedHost
         } else {
             anycast.firstOrNull(VelumFormat::isIpv4) ?: attemptedHost
