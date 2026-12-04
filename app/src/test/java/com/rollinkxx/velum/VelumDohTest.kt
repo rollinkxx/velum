@@ -79,9 +79,9 @@ class VelumDohTest {
 
     @Test
     fun lebihDariBatas_dipotongDemiAnggaranProba() {
-        val banyak = (1..20).map { "10.0.0.$it" }.toTypedArray()
+        val banyak = (1..20).map { "162.159.192.$it" }.toTypedArray()
         val ips = VelumDoh.parseARecords(jawaban(*banyak))
         assertEquals(VelumDoh.MAX_STORED, ips.size)
-        assertTrue(ips.first() == "10.0.0.1")
+        assertTrue(ips.first() == "162.159.192.1")
     }
 }

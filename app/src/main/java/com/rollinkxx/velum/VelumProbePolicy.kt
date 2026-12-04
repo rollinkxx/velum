@@ -7,6 +7,7 @@ object VelumProbePolicy {
         ?.asSequence()
         ?.map(String::trim)
         ?.filter(VelumFormat::isIpLiteral)
+        ?.filter(VelumAddress::isGloballyRoutable)
         ?.distinct()
         ?.take(VelumDoh.MAX_STORED)
         ?.toList()
