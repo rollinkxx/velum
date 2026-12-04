@@ -3,6 +3,30 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.9] - 2026-12-04
+
+### Fixed
+- **Sambung dari ubin pengaturan cepat tidak lagi gagal saat panel ditutup:** coordinator
+  sambungan kini berskala proses (`VelumAsync`), bukan executor milik `TileService` yang
+  dimatikan di `onDestroy` lalu memicu penurunan tunnel. Temuan BUG-ASYNC-001, PR #54.
+- **Rotasi layar saat menyambung tidak lagi membatalkan sambungan:** sambungan dari aplikasi
+  hanya dibatalkan oleh niat pengguna yang lebih baru, bukan oleh siklus hidup Activity.
+  Temuan BUG-ASYNC-002.
+- **Operasi sambung yang batal selalu ditutup:** `onComplete` kini tetap dipanggil, sehingga
+  receiver boot tidak menggantung, klaim pemulihan otomatis dilepas, dan status sibuk tidak
+  macet. Temuan BUG-ASYNC-003.
+- **Kebocoran thread:** satu scheduler handshake per proses, bukan satu thread baru tiap
+  sambung/ubin/boot. Temuan BUG-LEAK-001.
+
+### Added
+- Workflow `publish-release`: melampirkan APK bertanda tangan dari artifact CI ke GitHub
+  Release setelah memverifikasi versi, menolak kunci debug, dan memastikan sidik jari
+  penandatangan sama dengan rilis sebelumnya (PR #53).
+
+### Verification
+- CI PR #54: verifikasi (build, tes unit, lint), instrumentasi Gradle Managed Device, dan CodeQL lulus.
+- Perilaku VPN pada perangkat nyata (ubin, rotasi) tidak diverifikasi di rilis ini.
+
 ## [0.1.8] - 2026-12-04
 
 ### Security
