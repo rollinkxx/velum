@@ -41,9 +41,10 @@ jobs:
       - name: Verifikasi checksum tunnel WireGuard
         run: sha256sum --check third_party/wireguard-tunnel/SHA256SUMS
 
-      # Pin yang lewat expiration akan diabaikan platform (fail-open). Gate ini
-      # mengubah risiko tak terlihat menjadi tugas bertanggal sebelum itu terjadi.
-      - name: Verifikasi kedaluwarsa pin
+      # Pin-set sengaja tanpa `expiration` (fail-closed sejak 2026-12-08). Gate ini
+      # memastikan pin ada dan berbentuk SHA-256 Base64; rotasi dipantau mingguan
+      # oleh pin-rotation.yml terhadap chain live.
+      - name: Verifikasi kebijakan pin
         run: tools/verify_pin_expiry.sh
 
       # Cegah regresi tap notifikasi: AAR vendor harus menunjuk ke Activity Java
@@ -240,7 +241,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Verifikasi kedaluwarsa pin sebelum rilis
+      - name: Verifikasi kebijakan pin sebelum rilis
         run: tools/verify_pin_expiry.sh --fail-days 90
 
       - name: Verifikasi identitas rilis

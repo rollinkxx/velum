@@ -4,6 +4,7 @@ import java.io.File
 import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,12 +26,13 @@ class VelumPinConfigTest {
     }
 
     @Test
-    fun pinSetMemuatEnamSpkiSha256DanExpiration() {
+    fun pinSetMemuatEnamSpkiSha256TanpaExpiration() {
         val doc = parse()
         val pinSet = doc.getElementsByTagName("pin-set").item(0)
         assertTrue("pin-set harus ada", pinSet != null)
         val element = pinSet as org.w3c.dom.Element
-        assertEquals("2027-03-31", element.getAttribute("expiration"))
+        // Kebijakan 2026-12-08: fail-closed, tanpa tanggal fail-open.
+        assertFalse("pin-set tidak boleh memasang expiration", element.hasAttribute("expiration"))
 
         val pins = doc.getElementsByTagName("pin")
         assertEquals(6, pins.length)

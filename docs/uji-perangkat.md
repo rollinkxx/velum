@@ -11,7 +11,7 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
   Isinya kini mencakup keadaan internal yang dulu hanya ada di logcat:
 
   ```
-  Velum 0.1.14
+  Velum 0.1.15
   Status      : Tersambung
   Endpoint    : 162.159.192.1:2408
   Handshake   : 42 detik lalu
@@ -171,6 +171,47 @@ logcat sama sekali** — angkanya ada di baris `Boot`.
 | F3 | V1 | Dalam keadaan **putus**, mulai ulang perangkat, tunggu 2 menit, buka diagnostik. | `Status: Terputus` (tunnel tidak menyambung sendiri), `Niat: Mati`, baris `Boot` **tidak** berubah menjadi percobaan baru | Tunnel menyambung sendiri = niat "putus" tidak dihormati saat boot |
 | F4 | V1 | Perbarui aplikasi (pasang APK baru menimpa yang lama) saat tunnel tersambung. Tunggu 2 menit, buka diagnostik. | `Status: Tersambung` kembali tanpa Anda buka aplikasi; baris `Boot` terisi percobaan baru | Tetap putus = `MY_PACKAGE_REPLACED` tidak bekerja |
 | F5 | V1 | Setelah F1/F4, perhatikan layar selama 1 menit: adakah jeda panjang, layar "Aplikasi tidak merespons", atau notifikasi sistem soal aplikasi yang menguras baterai? | Tidak ada | Ada → catat **kapan** dan **apa bunyinya** persis. Ini pengganti pemeriksaan `broadcast timeout` yang tadinya butuh adb |
+
+### F6–F7 — kasus terburuk `POT-BOOT-001` (butuh admin router; bukan V1 murni)
+
+Tujuan: mengukur `BootReceiver` ketika **semua** jalur UDP WireGuard diblokir. Ini kasus
+terburuk yang belum pernah diukur (pengukuran normal: 0,8 detik). Tanpa admin router,
+lewati bagian ini dan jangan mengklaim hasilnya.
+
+**Persiapan wajib**
+
+1. Pastikan `Endpoint manual` **kosong** (buka baris Endpoint manual → Hapus). Bila terisi,
+   seluruh fallback dimatikan dan pengukuran tidak sah.
+2. Matikan **Always-on VPN** untuk Velum selama uji, agar yang diukur benar-benar
+   `BootReceiver`, bukan VpnService yang dimulai sistem.
+3. Catat IP Wi-Fi ponsel (mis. `192.168.1.50`). Sebaiknya pasang DHCP lease statis.
+
+**F6 — blokir UDP, lalu boot**
+
+| # | Tingkat | Langkah | Yang diharapkan | Bila berbeda |
+|---|---|---|---|---|
+| F6a | V1 + router | Di router, buat aturan **FORWARD** (bukan OUTPUT): source = IP ponsel, destination = WAN, protocol = UDP, port = `2408 500 1701 4500`, target = **DROP** (bukan REJECT, agar timeout-nya realistis). Terapkan untuk IPv4 **dan** IPv6, atau matikan IPv6 ponsel sementara. | Aturan aktif; counter aturan bertambah saat aplikasi mencoba menyambung | Bila hanya IPv4 yang diblokir, kandidat IPv6 bisa lolos dan durasi menjadi pendek |
+| F6b | V1 | Buktikan hanya UDP yang terblokir: buka `https://www.cloudflare.com/cdn-cgi/trace` di browser ponsel. | Halaman trace terbuka (TCP 443 jalan) | Bila halaman juga gagal, blokir terlalu luas → hasil tidak sah |
+| F6c | V1 | **Mulai ulang perangkat**. Jangan buka aplikasi selama 3 menit. Lalu buka Diagnostik dan salin. | Baris `Boot` **baru** muncul dengan outcome `GAGAL` dan durasi yang bisa dibaca (perkiraan kasus terburuk: 8 dtk primary + 3×7 dtk port + ±6 dtk RTT + 3×7 dtk host ≈ 56 dtk) | Baris `Boot` **tidak berubah** = receiver kemungkinan dibunuh sistem sebelum menulis rekaman; ini juga bukti anggaran terlampaui. Catat "tidak ada rekaman baru" |
+| F6d | V1 | Ulangi F6c **5 kali** (boleh lewat pasang-ulang APK yang sama sebagai pengganti reboot, karena memicu `MY_PACKAGE_REPLACED`). Catat durasi + outcome setiap kali. | Semua percobaan menghasilkan angka; tidak ada layar "Aplikasi tidak merespons" | Satu saja percobaan tanpa rekaman baru, atau durasi ≥30 dtk, atau ANR = `POT-BOOT-001` terbukti perlu perubahan desain |
+
+**F7 — kontrol (blokir dilepas)**
+
+| # | Tingkat | Langkah | Yang diharapkan | Bila berbeda |
+|---|---|---|---|---|
+| F7 | V1 + router | Hapus aturan F6a, mulai ulang perangkat, tunggu 2 menit, buka Diagnostik. | Baris `Boot` baru: `berhasil`, durasi beberapa detik (bandingkan dengan 0,8–3 dtk) | Kontrol juga lambat/gagal = jaringan atau perangkat bermasalah; hasil F6 tidak dapat ditafsirkan |
+
+**Bukti blokir yang sah (tanpa adb):** counter/hit pada aturan router (bila UI router
+menampilkannya) **atau** kombinasi F6b (TCP 443 sukses) + F6c/F6d (semua kandidat gagal).
+Jangan memakai situs "port checker": situs itu menguji port **masuk** ke server, bukan UDP
+keluar dari ponsel. Jangan memakai "UDP ping" ke port 2408 sebagai bukti: endpoint
+Cloudflare hanya menjawab paket WireGuard, jadi timeout terjadi baik diblokir maupun tidak.
+
+**Keputusan (isi setelah 5 percobaan):** p95 durasi = ____ dtk; jumlah rekaman baru =
+____/5; outcome = ____. Bila p95 ≥30 dtk, atau ada percobaan tanpa rekaman baru, atau
+muncul ANR → lampirkan angka ini ke TODO 77 dan ubah desain (opsi minimal: batasi anggaran
+boot ±20 dtk lalu serahkan sisa percobaan ke `ReconnectMonitor`, dengan konsekuensi proses
+yang dibunuh setelah `finish()` tidak dapat melanjutkan).
 
 ## Kelompok G — izin & kegagalan (V1)
 

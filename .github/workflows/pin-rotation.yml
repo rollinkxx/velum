@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Verifikasi kedaluwarsa pin (offline)
+      - name: Verifikasi kebijakan pin (offline)
         run: tools/verify_pin_expiry.sh
 
       - name: Verifikasi chain live vs pin
@@ -27,7 +27,7 @@ jobs:
         run: |
           {
             echo "## Verifikasi pin"
-            echo "- Offline expiry: lihat log step di atas"
+            echo "- Kebijakan pin (offline): lihat log step di atas"
             echo "- Live chain: lihat log step di atas"
             echo "- Kegagalan berarti rotasi pin diperlukan, bukan gate dimatikan."
           } >> "$GITHUB_STEP_SUMMARY"
