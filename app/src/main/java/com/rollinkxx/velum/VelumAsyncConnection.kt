@@ -151,7 +151,7 @@ class VelumAsyncConnection(
                 baselineHandshakeMs = baseline,
                 externallyCancelled = ::isCancelled
             ) { success ->
-                activeHandshake.compareAndSet(activeHandshake.get(), null)
+                activeHandshake.set(null)
                 if (isCancelled()) {
                     // Jangan lewatkan jalur terminal melalui submit(): submit sengaja
                     // menolak pekerjaan baru setelah generation stale/cancelled. Bila
@@ -165,8 +165,10 @@ class VelumAsyncConnection(
                         } else if (success) {
                             if (stage != Stage.PRIMARY) {
                                 EndpointProbe.promotePendingCandidate(prefs)
-                                VelumEndpointFallback.rememberWorkingEndpoint(prefs)
                             }
+                            // Semua jalur sukses mencatat endpoint yang terbukti handshake,
+                            // bukan hanya fallback. Controller memanggil ini juga; idempoten.
+                            VelumEndpointFallback.rememberWorkingEndpoint(prefs)
                             finish(true)
                         } else {
                             if (stage != Stage.PRIMARY) {
@@ -202,7 +204,9 @@ class VelumAsyncConnection(
                         }
                         Stage.PORT -> {
                             val endpoint = requireNotNull(candidate)
-                            val host = endpoint.substringBeforeLast(':')
+                            // hostPart paham kurung siku IPv6; substringBeforeLast(':')
+                            // menghasilkan "[2606:...]" yang ditolak isIpv6/endpointFor.
+                            val host = VelumFormat.hostPart(endpoint)
                             val port = endpoint.substringAfterLast(':').toIntOrNull()
                             if (port == null || !EndpointProbe.applyPortCandidate(prefs, host, port)) {
                                 nextFallback()

@@ -3,6 +3,52 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.14] - 2026-12-08
+
+### Fixed
+- **Port fallback tidak lagi melewati kandidat IPv6 (temuan F2):** `VelumAsyncConnection`
+  memotong host kandidat dengan `substringBeforeLast(':')`, sehingga endpoint berbentuk
+  `[2606:...]:500` masih membawa kurung siku; `VelumFormat.isIpv6` menolaknya dan
+  `VelumEndpointChoice.endpointFor` menghasilkan `null`. Host kini diambil lewat
+  `VelumFormat.hostPart`. Jalur ini baru aktif bila `VelumPortFallback.hostFor` tidak
+  dapat mengganti host IPv6 dengan anycast IPv4 (daftar kandidat tanpa IPv4).
+- **Endpoint yang terbukti handshake dicatat di semua jalur sukses (temuan F7):**
+  `VelumAsyncConnection` memanggil `rememberWorkingEndpoint` juga pada sukses tahap
+  PRIMARY, bukan hanya fallback. Sebelumnya sambung lewat boot/ubin tidak menyimpan bukti
+  endpoint, sehingga sesi berikutnya kembali ke hasil proba/endpoint registrasi.
+
+### Changed
+- **Dead code dihapus atau ditandai (temuan F1, F3, F4, F5):**
+  - `VelumController` tidak lagi menyimpan salinan fallback port/host yang tidak pernah
+    dipanggil (113 baris) beserta tiga konstanta yang hanya dipakai salinan itu.
+  - `ConnectedSubtitle` dan `RotatingTextPicker` (tidak direferensikan) dihapus bersama
+    empat string `status_connected_variant_*`; helper
+    `VelumRecoveryDecision.requiresTunnelDown()` yang tidak dipakai juga dihapus.
+  - `VelumHandshakeWatcher.Operation.cancel()` disederhanakan (dua cabang identik).
+  - Jalur sambung sinkron `VelumConnectionContract.connect()`/`connectWithFallback()`,
+    `VelumEndpointFallback.tryPortFallback()`/`tryValidatedEndpointFallback()`, dan
+    `EndpointProbe.invalidateFailedEndpoint()` ditandai `@Deprecated`; dokumentasinya
+    menyatakan produksi memakai `VelumAsyncConnection`.
+
+### Added
+- Unit test regresi untuk parsing kandidat port IPv6 ber-kurung siku dan untuk pencatatan
+  `workingEndpoint` pada sukses PRIMARY.
+
+### Verification
+- `testDebugUnitTest`: 245 tes, 0 gagal, 0 error (sebelumnya 246; 3 tes
+  `RotatingTextPicker` terhapus bersama kelasnya, 2 tes regresi ditambahkan).
+- `lintDebug`: 0 error; `assemblePreview` dan `assembleRelease` (R8) berhasil.
+- CI PR #64: build/tes/lint, CodeQL, dan dokumen sukses; instrumentasi Gradle
+  Managed Device `atd31` (API 31) lulus **5 tes, 0 gagal**.
+- Belum diuji pada perangkat fisik; lihat `docs/audits/2026-12-08-forensic-audit.md`.
+
+### Known residual risk
+- `BootReceiver` masih menahan `goAsync()` selama rantai fallback (temuan F6). Batas
+  broadcast non-foreground sekitar 30 detik, sedangkan kasus terburuk (semua fallback
+  gagal) dapat melewatinya. Keputusan TODO 77 dipertahankan: "selesai lebih awal"
+  memindahkan risiko proses dibunuh sebelum tunnel naik, dan kedua pilihan perlu
+  pengukuran di perangkat. Durasi percobaan tetap tercatat di layar Diagnostik.
+
 ## [0.1.13] - 2026-12-04
 
 ### Changed

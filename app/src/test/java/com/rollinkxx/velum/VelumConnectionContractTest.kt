@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@Suppress("DEPRECATION")
 class VelumConnectionContractTest {
     @Test
     fun semuaEntryPointMemakaiAturanHandshakeYangSama() {
