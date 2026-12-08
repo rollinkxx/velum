@@ -28,18 +28,29 @@
        SPKI sertifikat daun yang PEM-nya ikut dalam respons CT (openssl, cocok).
      Prosedur lengkap rotasi pin ada di SECURITY.md.
 
-  REMBESAN TERAKHIR: atribut `expiration`. Lewat tanggal itu seluruh set diabaikan
-  (fail-open oleh platform, bukan oleh kode kita). Ini sengaja: lebih baik aplikasi
-  lama turun ke validasi TLS biasa daripada brick permanen karena pin kedaluwarsa.
-  Konsekuensinya — pin WAJIB disegarkan setiap rilis (lihat SECURITY.md).
-  Gate offline: `tools/verify_pin_expiry.sh` (warn ≤120 hari, fail ≤90 hari).
+  KEBIJAKAN EXPIRATION: atribut `expiration` SENGAJA TIDAK DIPASANG (keputusan
+  maintainer, 2026-12-08). Tanpa atribut itu platform menegakkan pin set ini tanpa
+  batas waktu. Konsekuensinya harus dipahami sebelum mengubah berkas ini:
+
+  - Tidak ada lagi fail-open otomatis. Bila Cloudflare mengganti CA penerbit ke CA
+    yang tidak ada di daftar ini, TLS ke `api.cloudflareclient.com` GAGAL untuk
+    versi APK tersebut sampai pengguna memasang APK baru. Registrasi/refresh akun
+    ikut gagal; tunnel yang sudah terbentuk tidak otomatis mati.
+  - Karena itu rotasi pin menjadi tugas OPERASIONAL, bukan tugas tanggal: pantau
+    `.github/workflows/pin-rotation.yml` (mingguan) yang menjalankan
+    `tools/verify_pin_chain.sh` terhadap chain live. Bila gagal, siapkan rilis
+    dengan pin baru SEBELUM memperbarui daftar (jangan hapus pin lama yang masih
+    mungkin dipakai).
+  - Gate offline `tools/verify_pin_expiry.sh` kini memeriksa keberadaan dan bentuk
+    pin (bukan tanggal kedaluwarsa), karena tidak ada tanggal untuk diperiksa.
+  - Menambah pin cadangan selalu lebih murah daripada mempercepat rilis darurat.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="false">api.cloudflareclient.com</domain>
-        <pin-set expiration="2027-03-31">
+        <pin-set>
             <!-- Google Trust Services: WR1 (RSA) -->
             <pin digest="SHA-256">yDu9og255NN5GEf+Bwa9rTrqFQ0EydZ0r1FCh9TdAW4=</pin>
             <!-- Google Trust Services: WE1 (ECDSA) -->

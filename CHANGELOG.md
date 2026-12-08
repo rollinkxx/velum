@@ -3,6 +3,35 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.15] - 2026-12-08
+
+### Changed
+- **Pin-set tanpa `expiration` (fail-closed), atas keputusan maintainer:** atribut
+  `expiration="2027-03-31"` dihapus dari `network_security_config.xml`, sehingga
+  Android menegakkan enam pin CA tanpa batas waktu. Konsekuensi: bila Cloudflare
+  berpindah ke CA di luar daftar, TLS `api.cloudflareclient.com` gagal pada versi APK
+  itu sampai pengguna memasang APK baru (registrasi/refresh ikut gagal; tunnel yang
+  sudah terbentuk tidak otomatis mati). Tidak ada lagi fail-open otomatis.
+- Rotasi pin menjadi tugas operasional: `.github/workflows/pin-rotation.yml` tetap
+  memverifikasi chain live setiap Senin; kegagalan berarti rilis pin baru diperlukan.
+- `tools/verify_pin_expiry.sh` kini dua mode: tanpa `expiration` ia memeriksa
+  keberadaan/bentuk pin SHA-256 Base64 (44 karakter); bila `expiration` dipasang lagi,
+  ia kembali memeriksa sisa hari (warn <=120, fail <=90).
+- Nama step CI disesuaikan menjadi "Verifikasi kebijakan pin".
+
+### Verification
+- `tools/verify_pin_expiry.sh` -> "pin policy: tanpa expiration ... 6 pin", exit 0.
+- Uji mode lama dengan config sementara: expiry 2027-03-31 -> exit 0; 2026-12-20 ->
+  exit 1; tanpa pin -> exit 1; pin cacat -> exit 1.
+- `VelumPinConfigTest` diperbarui: menolak `expiration` dan tetap mewajibkan enam pin
+  32-byte.
+- Unit test, lint, dan build R8: lihat PR.
+
+### Known residual risk
+- Tidak ada lagi fail-open: perubahan CA Cloudflare sebelum rilis baru terpasang akan
+  membuat registrasi/refresh gagal pada APK lama. Mitigasi: pantau
+  `pin-rotation.yml` dan siapkan rilis pin baru lebih awal.
+
 ## [0.1.14] - 2026-12-08
 
 ### Fixed

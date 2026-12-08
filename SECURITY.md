@@ -13,17 +13,22 @@ yang dipakai `VelumApi` — sejak `minSdk` 24 (API tempat fitur ini diperkenalka
 `one.one.one.one`) dan `cloudflare-dns.com` (DoH untuk penyegaran kandidat endpoint),
 karena tidak membawa kredensial dan setiap pin adalah permukaan kegagalan baru.
 
-**Rembesan anti-brick:** `<pin-set expiration="2027-03-31">`. Setelah tanggal itu
-platform mengabaikan pin (fail-open), jadi aplikasi lama tidak mati permanen bila
-rotasi luput. Harganya: pin wajib disegarkan pada setiap rilis.
+**Kebijakan expiration (berubah 2026-12-08):** `<pin-set>` sengaja **tidak** memakai
+atribut `expiration`. Tanpa atribut itu Android menegakkan pin tanpa batas waktu
+(fail-closed), sesuai keputusan maintainer. Konsekuensi yang harus dipahami: bila
+Cloudflare berpindah ke CA yang tidak ada di daftar, TLS ke `api.cloudflareclient.com`
+**gagal** untuk versi APK itu sampai pengguna memasang APK baru — registrasi/refresh
+akun ikut gagal, sedangkan tunnel yang sudah terbentuk tidak otomatis mati. Tidak ada
+lagi fail-open otomatis.
 
-**Gerbang kedaluwarsa:** `tools/verify_pin_expiry.sh` membaca tanggal itu secara
-offline. Sisa **≤120 hari** menjadi peringatan; sisa **≤90 hari** menggagalkan
-build dan job rilis. Gate merah berarti **rotasi pin sekarang**, bukan mematikan
-gate. Pemeriksaan live (`tools/verify_pin_chain.sh`) berjalan terjadwal setiap
-Senin di `.github/workflows/pin-rotation.yml`.
+**Kontrol pengganti:** `.github/workflows/pin-rotation.yml` menjalankan
+`tools/verify_pin_chain.sh` setiap Senin terhadap chain live. Kegagalan berarti rotasi
+diperlukan dan rilis pin baru harus disiapkan. `tools/verify_pin_expiry.sh` kini
+memeriksa keberadaan dan bentuk pin (SHA-256 Base64, 44 karakter). Bila suatu saat
+atribut `expiration` dipasang kembali, gate itu kembali memeriksa sisa hari
+(warn **≤120 hari**, fail **≤90 hari**).
 
-## Cara rotasi pin (saat Cloudflare mengganti CA, dan setiap rilis)
+## Cara rotasi pin (saat Cloudflare mengganti CA, dan setiap rilis yang menyentuh daftar pin)
 
 1. Ambil penerbit terbaru dari log Certificate Transparency:
 
@@ -50,10 +55,10 @@ Senin di `.github/workflows/pin-rotation.yml`.
    python3 -c 'import binascii,base64;print(base64.b64encode(binascii.unhexlify("HEX_DISINI")).decode())'
    ```
 
-4. Perbarui `network_security_config.xml`: gantikan pin untuk CA yang berubah,
-   **pertahankan minimal satu pin CA yang masih berlaku**, dan majukan
-   `expiration` (aturan praktis: ±6 bulan dari tanggal rilis yang akan memuat
-   berkas ini).
+4. Perbarui `network_security_config.xml`: tambahkan pin untuk CA baru dan
+   **jangan hapus** pin lama yang masih mungkin disajikan sampai rilis dengan pin
+   baru benar-benar terpasang di pengguna. Tidak ada `expiration` yang perlu
+   dimajukan.
 
 5. Verifikasi sebelum dirilis: pasang APK preview pada perangkat, tekan
    **Sambungkan**, dan pastikan registrasi berhasil (TLS lolos). Bila pin salah,
