@@ -6,10 +6,6 @@
     <string name="status_disconnected">Terputus</string>
     <string name="status_connecting">Menyambung…</string>
     <string name="status_connected">Tersambung</string>
-    <string name="status_connected_variant_1">Koneksi terlindungi</string>
-    <string name="status_connected_variant_2">Terhubung dengan aman</string>
-    <string name="status_connected_variant_3">Jalur privat aktif</string>
-    <string name="status_connected_variant_4">Perlindungan koneksi aktif</string>
     <string name="status_disconnecting">Memutus…</string>
     <string name="status_registering">Mendaftarkan perangkat…</string>
     <string name="status_probing">Mencari endpoint tercepat…</string>

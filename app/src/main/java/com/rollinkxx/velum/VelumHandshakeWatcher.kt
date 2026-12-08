@@ -35,13 +35,10 @@ class VelumHandshakeWatcher(
     ) {
         /** Membatalkan watcher secara diam-diam; callback hasil tidak dipanggil. */
         fun cancel() {
-            if (completed.compareAndSet(false, true)) {
-                cancelled.set(true)
-                future.get()?.cancel(false)
-            } else {
-                cancelled.set(true)
-                future.get()?.cancel(false)
-            }
+            // completed lebih dulu: finish() yang sedang berjalan tidak boleh memanggil callback.
+            completed.set(true)
+            cancelled.set(true)
+            future.get()?.cancel(false)
         }
 
         val isCancelled: Boolean

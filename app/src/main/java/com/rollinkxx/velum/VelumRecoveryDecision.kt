@@ -28,7 +28,3 @@ object VelumRecoveryDecision {
         return true
     }
 }
-
-fun VelumRecoveryDecision.Trigger.requiresTunnelDown(): Boolean =
-    this == VelumRecoveryDecision.Trigger.TUNNEL_DOWN ||
-        this == VelumRecoveryDecision.Trigger.BOOT_OR_UPDATE

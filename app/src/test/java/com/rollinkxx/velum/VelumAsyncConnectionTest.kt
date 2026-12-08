@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -203,6 +204,57 @@ class VelumAsyncConnectionTest {
         assertTrue(awaitCalls.get() == 0)
         verify(exactly = 0) { VelumTunnel.up(any(), any()) }
         verify(exactly = 0) { VelumTunnel.restart(any(), any(), any()) }
+    }
+
+    @Test
+    fun portCandidateWithBracketedIpv6HostIsAppliedWithoutBrackets() {
+        // Regresi: substringBeforeLast(':') menyisakan "[2606:...]" dan endpointFor
+        // menolaknya, sehingga seluruh kandidat port IPv6 dilewati tanpa suara.
+        every { VelumEndpointFallback.portCandidates(any(), any()) } returns
+            listOf("[2606:4700:100::1]:500")
+        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns emptyList()
+        val applied = AtomicReference<Pair<String, Int>?>(null)
+        every { EndpointProbe.applyPortCandidate(any(), any(), any()) } answers {
+            applied.set(arg<String>(1) to arg<Int>(2))
+            true
+        }
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(2)
+        assertEquals("2606:4700:100::1" to 500, applied.get())
+
+        handshakeCallback.get().invoke(true)
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertTrue(result.get())
+    }
+
+    @Test
+    fun primarySuccessRecordsVerifiedWorkingEndpoint() {
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        handshakeCallback.get().invoke(true)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertTrue(result.get())
+        verify(exactly = 1) { VelumEndpointFallback.rememberWorkingEndpoint(prefs) }
     }
 
     private fun AtomicInteger.awaitAtLeast(expected: Int) {

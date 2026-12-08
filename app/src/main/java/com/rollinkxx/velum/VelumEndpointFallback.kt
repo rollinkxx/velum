@@ -3,13 +3,14 @@ package com.rollinkxx.velum
 import android.content.Context
 
 /**
- * Fallback endpoint yang dipakai bersama oleh semua jalur sambung otomatis.
+ * Fallback endpoint untuk jalur sambung otomatis.
  *
- * Sebelumnya logika ini hanya ada di [VelumController.connect]. Akibatnya sambung
- * lewat ubin, boot, dan pemantau jaringan tidak pernah mencoba port 500/1701/4500
- * atau kandidat anycast lain ketika handshake endpoint utama gagal. Menempatkannya
- * di sini membuat [VelumConnectionContract.connect] menjadi satu-satunya pintu
- * masuk, sehingga tidak ada pelaku yang bisa melewatkan fallback tanpa sengaja.
+ * **Status pemakaian (penting sebelum mengubah):** produksi memakai
+ * [VelumAsyncConnection], yang memakai [portCandidates], [rankedEndpointCandidates], dan
+ * [rememberWorkingEndpoint] di sini. Fungsi sinkron [tryPortFallback] dan
+ * [tryValidatedEndpointFallback] adalah warisan jalur lama
+ * ([VelumConnectionContract.connect]) dan **tidak dipanggil produksi**; keduanya
+ * dipertahankan sementara sebagai referensi yang teruji unit, bukan sebagai jalur aktif.
  */
 object VelumEndpointFallback {
     private const val TAG = "Velum"
@@ -33,6 +34,7 @@ object VelumEndpointFallback {
      * handshake 2408. Setiap kandidat diverifikasi handshake; hanya pemenang yang
      * dipromosikan. Endpoint manual tidak pernah diubah portnya.
      */
+    @Deprecated("Jalur sinkron legacy; produksi memakai VelumAsyncConnection")
     fun tryPortFallback(
         context: Context,
         prefs: Prefs,
@@ -80,6 +82,7 @@ object VelumEndpointFallback {
      * dicoba karena probe TCP bukan bukti bahwa UDP WireGuard diblokir. Keputusan
      * urutan dan pemenang ada di [VelumVerifiedChoice] (murni, teruji unit).
      */
+    @Deprecated("Jalur sinkron legacy; produksi memakai VelumAsyncConnection")
     fun tryValidatedEndpointFallback(
         context: Context,
         prefs: Prefs,

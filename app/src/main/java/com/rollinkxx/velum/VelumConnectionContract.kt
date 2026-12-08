@@ -15,12 +15,18 @@ object VelumConnectionContract {
         tunnelUp && handshakeReady && !intentStale
 
     /**
-     * Satu primitive pembangunan koneksi untuk UI, tile, boot, dan recovery.
+     * Jalur sambung SINKRON warisan (legacy), **tidak dipakai produksi**.
      *
-     * Fallback endpoint berada di dalam primitive ini, bukan di pemanggil. Dengan
-     * begitu semua pelaku otomatis mendapat port fallback dan rotasi kandidat yang
-     * sama; sebelumnya hanya [VelumController.connect] yang menjalankannya.
+     * Sejak refactor async (PR #54) UI, ubin, boot, dan recovery memakai
+     * [VelumAsyncConnection], yang menjalankan fallback port/host sebagai state machine
+     * dan menunggu handshake lewat [VelumHandshakeWatcher]. Method ini dipertahankan
+     * sementara sebagai referensi urutan fallback yang teruji unit
+     * ([connectWithFallback]); jangan menambah pemanggil baru. Callee-nya
+     * ([VelumEndpointFallback.tryPortFallback], [VelumEndpointFallback.tryValidatedEndpointFallback],
+     * [EndpointProbe.invalidateFailedEndpoint]) ikut ditandai deprecated.
      */
+    @Deprecated("Tidak dipakai produksi sejak refactor async; gunakan VelumAsyncConnection.connect()")
+    @Suppress("DEPRECATION")
     fun connect(
         context: Context,
         prefs: Prefs,
@@ -50,7 +56,11 @@ object VelumConnectionContract {
     /**
      * Urutan fallback yang dapat diuji tanpa Android: koneksi utama, lalu port resmi,
      * lalu kandidat host lain. Setiap tahap berhenti bila niat pengguna sudah berubah.
+     *
+     * Warisan jalur sinkron; produksi memakai urutan yang sama di
+     * [VelumAsyncConnection]. Dipertahankan sebagai spesifikasi yang teruji unit.
      */
+    @Deprecated("Jalur sinkron legacy; produksi memakai VelumAsyncConnection")
     internal fun connectWithFallback(
         cancelled: () -> Boolean,
         primary: () -> Boolean,

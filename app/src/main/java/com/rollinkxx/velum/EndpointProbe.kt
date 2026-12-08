@@ -242,6 +242,7 @@ object EndpointProbe {
     }
 
     /** Invalidasi endpoint RTT yang gagal pada percobaan koneksi utama. */
+    @Deprecated("Hanya dipakai VelumConnectionContract.connect yang legacy")
     fun invalidateFailedEndpoint(prefs: Prefs, failed: String?) {
         if (VelumProbePolicy.shouldInvalidateSpeed(prefs.speedEndpoint, failed)) {
             prefs.speedEndpoint = null
