@@ -178,3 +178,12 @@ Tidak ada perubahan pada logika registrasi, kriptografi, pinning, atau manifest.
 [3]: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/service/quicksettings/TileService.java "AOSP TileService (startActivityAndCollapse)"
 [4]: https://developer.android.com/develop/connectivity/vpn "Android VPN developer guide"
 [5]: https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions "GitHub Actions workflow syntax"
+
+## Addendum — 2026-12-08: pin expiration dihapus (PR #65)
+
+Atas keputusan maintainer setelah laporan ini, atribut `expiration="2027-03-31"` pada
+`<pin-set>` **dihapus** (PR #65, `v0.1.15`). Pin kini berlaku tanpa batas (fail-closed);
+risiko residual butir 2 di atas berubah dari "tanggal kedaluwarsa" menjadi "perubahan CA
+sebelum APK baru terpasang". Gate `tools/verify_pin_expiry.sh` menjadi pemeriksa bentuk
+pin, dan `pin-rotation.yml` tetap memverifikasi chain live setiap Senin. Detail ada di
+`SECURITY.md` dan `docs/audits/findings.md` (`RISK-PIN-002`).
