@@ -37,8 +37,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ### Verification
 - `testDebugUnitTest`: 245 tes, 0 gagal, 0 error (sebelumnya 246; 3 tes
   `RotatingTextPicker` terhapus bersama kelasnya, 2 tes regresi ditambahkan).
-- `lintDebug`: 0 error; `assemblePreview` (R8) berhasil.
-- Belum diuji pada perangkat nyata; lihat `docs/audits/2026-12-08-forensic-audit.md`.
+- `lintDebug`: 0 error; `assemblePreview` dan `assembleRelease` (R8) berhasil.
+- CI PR #64: build/tes/lint, CodeQL, dan dokumen sukses; instrumentasi Gradle
+  Managed Device `atd31` (API 31) lulus **5 tes, 0 gagal**.
+- Belum diuji pada perangkat fisik; lihat `docs/audits/2026-12-08-forensic-audit.md`.
 
 ### Known residual risk
 - `BootReceiver` masih menahan `goAsync()` selama rantai fallback (temuan F6). Batas

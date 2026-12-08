@@ -4,7 +4,8 @@
 **Branch yang diaudit:** `main`
 **Commit yang diaudit:** `39069706cf02adbdd808fc61be2d5f4401ccf974` (tag `v0.1.13`)
 **Branch perbaikan:** `fix/audit-forensik-0.1.14`
-**Commit perbaikan:** `7dea6a64002fca1a6a3826e52b6f8201ef1daf04`
+**Commit perbaikan:** `7dea6a64002fca1a6a3826e52b6f8201ef1daf04` (kode) + `9cb24354` (dokumen)
+**Pull request:** [#64](https://github.com/rollinkxx/velum/pull/64)
 **Tanggal:** 2026-12-08
 **Sifat:** delta-audit + audit forensik area yang berubah + diskusi multi-model.
 
@@ -117,7 +118,10 @@ dengan data tersebut.
 | Whitespace diff | `git diff --check` | bersih |
 | CI GitHub Actions (HEAD audit) | run `47358882685` | `verifikasi` dan `assembleRelease (bertanda tangan)` sukses |
 | Instrumentasi (HEAD audit) | run `47847706192` | sukses |
-| CI PR perbaikan | belum dijalankan saat laporan ini ditulis | **NOT VERIFIED** |
+| CI PR #64 — build/tes/lint | run [`48098888690`](https://github.com/rollinkxx/velum/actions/runs/48098888690) | **sukses** |
+| CI PR #64 — instrumentasi (GMD atd31, API 31) | run [`48098888578`](https://github.com/rollinkxx/velum/actions/runs/48098888578) | **sukses: 5 tes, 0 gagal** (`BootReceiverTest` 1, `MainActivityLifecycleTest` 3, `TileServiceTest` 1) |
+| CI PR #64 — CodeQL | run [`48098888570`](https://github.com/rollinkxx/velum/actions/runs/48098888570) | **sukses** |
+| CI PR #64 — dokumen | run [`48098888585`](https://github.com/rollinkxx/velum/actions/runs/48098888585) | **sukses** |
 | Perangkat/emulator | — | **BLOCKED** (tidak ada `/dev/kvm`/`adb`) |
 
 ## 8. Matriks verifikasi
