@@ -7,9 +7,11 @@ Direktori ini menyimpan laporan audit yang terikat pada commit tertentu. Laporan
 | Tanggal | Commit yang diaudit | Scope | Temuan utama | Status |
 |---|---|---|---|---|
 | 2026-09-21 | `45e72840eec5019b5fe0e0a20ed2946a8628929e` | Comprehensive repository audit | `BUG-CI-001`; runtime/device testing gap; residual network and lifecycle risks | `BUG-CI-001` telah diverifikasi di GitHub Actions pada commit remediation `f72669a`; verifikasi device masih pending |
+| 2026-12-08 | `39069706cf02adbdd808fc61be2d5f4401ccf974` | Delta + audit forensik, diskusi multi-model | `BUG-IPV6-001`, `BUG-ENDPOINT-001`, `MNT-DEAD-001..003`, `MNT-REDUNDANT-001`; risiko `POT-BOOT-001` | Perbaikan di commit `7dea6a6` (branch `fix/audit-forensik-0.1.14`); verifikasi CI PR dan perangkat masih pending |
 
 ## Laporan dan ledger
 
+- [Audit forensik delta 2026-12-08](2026-12-08-forensic-audit.md)
 - [Comprehensive audit 2026-09-21](2026-09-21-comprehensive-audit.md)
 - [Audit findings ledger](findings.md)
 

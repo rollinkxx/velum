@@ -18,9 +18,11 @@
 
 ## Current audit baseline
 
+- Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
+  (audited `main` @ `39069706cf02adbdd808fc61be2d5f4401ccf974`, tag `v0.1.13`)
 - Latest comprehensive audit: `docs/audits/2026-09-21-comprehensive-audit.md`
 - Audited branch: `main`
-- Audited commit: `45e72840eec5019b5fe0e0a20ed2946a8628929e`
+- Audited commit: `39069706cf02adbdd808fc61be2d5f4401ccf974`
 - Audit scope covered static code, Android configuration, tests, builds, R8, lint, CI, networking, security, lifecycle, concurrency, and resource risks.
 - Runtime/device testing was not verified because the audit environment had no Android device, emulator, or `adb`.
 - Do not claim runtime, OEM, VPN traffic, signed-release, or device verification without new evidence.
@@ -30,6 +32,9 @@
 - `BUG-CI-001`: lint errors were previously suppressed by `continue-on-error: true` in `.github/workflows/build.yml`. The local remediation removes that suppression; verify the remediation in CI before marking it fully verified.
 - Lifecycle, network-transition, OEM, Doze, Always-on VPN, Lockdown VPN, and device-specific behavior remain test gaps unless a later report changes their status.
 - Certificate pin rotation is an operational requirement; consult the latest audit and `SECURITY.md` before release work.
+- `POT-BOOT-001`: `BootReceiver` can hold `goAsync()` longer than the non-foreground
+  broadcast budget when every fallback fails; deliberately unchanged pending device
+  measurement (TODO 77). See `docs/audits/2026-12-08-forensic-audit.md`.
 - Use `docs/audits/findings.md` as the status ledger. Update status only with evidence and record the relevant commit.
 
 ## Change policy
