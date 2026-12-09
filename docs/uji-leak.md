@@ -16,6 +16,13 @@ dijalankan dari apa yang belum.
 | **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48225754710`](https://github.com/rollinkxx/velum/actions/runs/48225754710), 1 tes/0 gagal (`VpnRouteContractTest` lewat filter kelas); instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446) 5 tes/0 gagal dengan kelas ini dikecualikan. Satu run GMD; bukan matriks perangkat. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
+### KVM
+
+Sandbox agen tidak menyediakan `/dev/kvm`; karena itu lapisan emulator tidak dijalankan
+di sana. Runner GitHub `ubuntu-24.04` menyediakan `/dev/kvm`, dan workflow
+`instrumented.yml`/`leak-emulator.yml` memverifikasinya serta gagal keras bila tidak ada.
+Lapisan SIMULATION tidak membutuhkan KVM.
+
 ## 2. SIMULATION — lab namespace
 
 Topologi:

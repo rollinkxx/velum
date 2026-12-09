@@ -27,6 +27,15 @@
 - Runtime/device testing was not verified because the audit environment had no Android device, emulator, or `adb`.
 - Do not claim runtime, OEM, VPN traffic, signed-release, or device verification without new evidence.
 
+## KVM dan emulator
+
+- Sandbox agen **tidak** menyediakan `/dev/kvm`; uji emulator tidak dijalankan di sandbox.
+- GitHub Actions `ubuntu-24.04` **menyediakan** `/dev/kvm`. Workflow `instrumented.yml`
+  dan `leak-emulator.yml` memverifikasinya dan gagal keras bila tidak ada.
+- Jangan menyatakan "tes emulator tidak bisa dijalankan di CI"; yang benar: tidak bisa
+  dijalankan di sandbox agen, tetapi bisa di GitHub Actions.
+- Lapisan SIMULATION (`tools/leak-lab`) tidak membutuhkan KVM.
+
 ## Leak test infrastructure
 
 - SIMULATION: `tools/leak-lab/run.sh` (Linux netns + WireGuard kernel + nftables + tcpdump); CI `.github/workflows/leak-lab.yml`.
