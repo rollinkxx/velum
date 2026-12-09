@@ -18,6 +18,8 @@
 
 ## Current audit baseline
 
+- Latest UI/UX audit: `docs/audits/2026-12-09-ui-ux-audit.md`
+  (audited `main` @ `5bc456474129abc6968e31bbb45ac555288913d8`, tag `v0.1.15`)
 - Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
   (audited `main` @ `39069706cf02adbdd808fc61be2d5f4401ccf974`, tag `v0.1.13`)
 - Latest comprehensive audit: `docs/audits/2026-09-21-comprehensive-audit.md`

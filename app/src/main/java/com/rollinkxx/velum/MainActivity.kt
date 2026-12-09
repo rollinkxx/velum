@@ -432,6 +432,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // LinearLayout tak punya status visual seperti Button, jadi keadaan
         // nonaktif ditandai dengan peredupan agar tetap terlihat jelas.
         resetRow.alpha = if (busy) 0.45f else 1f
+        testButton.isEnabled = !busy
     }
 
     override fun setStatusText(resId: Int) {
@@ -543,14 +544,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 renderMessage("")
                 statusView.setTextColor(getColor(R.color.ok))
                 statusDot.setBackgroundResource(R.drawable.dot_ok)
-                statusDot.contentDescription = getString(R.string.cd_status_up)
                 toggleButton.setText(R.string.btn_disconnect)
             }
             else -> {
                 statusView.setText(R.string.status_disconnected)
                 statusView.setTextColor(getColor(R.color.fg))
                 statusDot.setBackgroundResource(R.drawable.dot_off)
-                statusDot.contentDescription = getString(R.string.cd_status_down)
                 toggleButton.setText(R.string.btn_connect)
             }
         }

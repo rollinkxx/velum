@@ -506,7 +506,10 @@ class VelumController(context: Context, private val ui: Ui) {
         if (fromButton) {
             buttonTestStatusShown = true
             onUi {
-                ui.setStatusText(R.string.test_on)
+                // Status besar tetap menyatakan PROSES, bukan hasil. Sebelumnya di sini
+                // dipasang test_on ("Aktif — lalu lintas lewat Velum"), sehingga menekan
+                // Uji koneksi saat tunnel putus sempat mengklaim aktif selama uji.
+                ui.setStatusText(R.string.test_running)
                 ui.setMessage("")
             }
         }

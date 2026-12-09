@@ -49,17 +49,28 @@
             android:letterSpacing="0.28"
             android:text="@string/app_tagline"
             android:textAllCaps="true"
-            android:textColor="@color/accent_dim"
+            android:textColor="@color/accent_muted"
             android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- ===== Isi: dipusatkan vertikal di ruang yang tersisa di bawah header ===== -->
-    <LinearLayout
+    <!-- ===== Isi: dipusatkan vertikal di ruang yang tersisa di bawah header =====
+         Dibungkus ScrollView: saat isi muat, tampilan tetap "satu layar" (fillViewport),
+         tetapi saat font scale besar atau layar pendek isi bisa digulir, bukan terpotong.
+         Header sengaja tetap di luar ScrollView agar tidak ikut tergulir. -->
+    <ScrollView
+        android:id="@+id/contentScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:gravity="center_horizontal|center_vertical"
-        android:orientation="vertical">
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal|center_vertical"
+            android:orientation="vertical">
 
         <View
             android:layout_width="52dp"
@@ -88,12 +99,13 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <!-- Dekoratif: status sudah dibacakan oleh TextView di sebelahnya. -->
                 <View
                     android:id="@+id/statusDot"
                     android:layout_width="7dp"
                     android:layout_height="7dp"
                     android:background="@drawable/dot_off"
-                    android:contentDescription="@string/cd_status_down" />
+                    android:importantForAccessibility="no" />
 
                 <TextView
                     android:id="@+id/status"
@@ -102,6 +114,7 @@
                     android:layout_marginStart="7dp"
                     android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
+                    android:accessibilityLiveRegion="polite"
                     android:text="@string/status_disconnected"
                     android:textColor="@color/fg"
                     android:textSize="14sp"
@@ -113,9 +126,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:accessibilityLiveRegion="polite"
                 android:gravity="center"
                 android:lineSpacingMultiplier="1.2"
-                android:maxLines="3"
                 android:textColor="@color/muted"
                 android:textSize="13sp" />
 
@@ -206,7 +219,6 @@
                         android:layout_weight="1.5"
                         android:ellipsize="end"
                         android:gravity="end"
-                        android:maxLines="1"
                         android:text="@string/value_none"
                         android:textColor="@color/fg"
                         android:textSize="13sp" />
@@ -250,7 +262,6 @@
                         android:layout_weight="1.5"
                         android:ellipsize="end"
                         android:gravity="end"
-                        android:maxLines="1"
                         android:text="@string/value_none"
                         android:textColor="@color/fg"
                         android:textSize="13sp" />
@@ -632,5 +643,6 @@
                     app:tint="@color/outline" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 </LinearLayout>

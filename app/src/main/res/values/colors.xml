@@ -13,19 +13,16 @@
     <!-- Aksen amber-emas -->
     <color name="accent">#E8A13D</color>
     <color name="accent_dim">#7A5B2E</color>
+    <!-- Tagline 11sp: 6,39:1 di atas bg_start dan 5,84:1 di atas bg_end (WCAG AA). -->
+    <color name="accent_muted">#B98F4A</color>
     <color name="on_accent">#241A08</color>
 
-    <!-- Judul elegan: gradien gading -> emas, pendar hangat -->
-    <color name="title_start">#FBF3E4</color>
+    <!-- Aksen garis pemisah judul (divider_gold). -->
     <color name="title_end">#E8A13D</color>
-    <color name="title_glow">#3DE8A13D</color>
 
     <!-- Teks -->
     <color name="fg">#E9EEF5</color>
     <color name="muted">#9AA7B8</color>
-
-    <!-- Bayangan lapisan judul (kesan timbul 3D) -->
-    <color name="title_shadow">#660A0D12</color>
 
     <!-- Status -->
     <color name="ok">#3FB27F</color>
