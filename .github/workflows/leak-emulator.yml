@@ -57,11 +57,11 @@ jobs:
           test -r /dev/kvm
           test -w /dev/kvm
 
-      # `leak=true` hanya di workflow ini; di PR biasa tes ini di-skip (bukan PASS).
+      # Hanya kelas ini; workflow instrumentasi biasa mengecualikannya (notClass).
       - name: Jalankan tes VpnService/route dengan WARP nyata
         run: |
           ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.leak=true
+            -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
 
       - name: Unggah laporan instrumentasi
         if: always()

@@ -18,8 +18,9 @@ import org.junit.runner.RunWith
 /**
  * Lapisan EMULATOR + JARINGAN NYATA (Cloudflare WARP).
  *
- * Hanya dijalankan oleh `.github/workflows/leak-emulator.yml` (argumen `leak=true`);
- * di PR biasa tes ini di-skip lewat [assumeTrue], bukan dianggap PASS. Yang diperiksa:
+ * Hanya dijalankan oleh `.github/workflows/leak-emulator.yml` (filter kelas);
+ * workflow instrumentasi biasa mengecualikannya lewat `notClass`, jadi tes ini
+ * tidak pernah muncul sebagai PASS di run biasa. Yang diperiksa:
  * VpnService benar-benar memasang default route IPv4+IPv6 melalui interface tunnel,
  * dan lalu lintas aplikasi keluar sebagai WARP (`warp=on`/`plus`) — bukan mock.
  */
@@ -29,10 +30,6 @@ class VpnRouteContractTest {
 
     @Before
     fun setUp() {
-        assumeTrue(
-            "hanya dijalankan oleh workflow leak-emulator (leak=true)",
-            InstrumentationRegistry.getArguments().getString("leak") == "true"
-        )
         TestSupport.resetAppState(context)
         assumeTrue("izin VPN tidak dapat diberikan di emulator", TestSupport.grantVpnConsent(context))
     }
