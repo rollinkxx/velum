@@ -6,8 +6,6 @@ name: Android tests (infrastructure)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ci/infra-integration]
 
 permissions:
   contents: read
