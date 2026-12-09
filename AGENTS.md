@@ -27,6 +27,13 @@
 - Runtime/device testing was not verified because the audit environment had no Android device, emulator, or `adb`.
 - Do not claim runtime, OEM, VPN traffic, signed-release, or device verification without new evidence.
 
+## Leak test infrastructure
+
+- SIMULATION: `tools/leak-lab/run.sh` (Linux netns + WireGuard kernel + nftables + tcpdump); CI `.github/workflows/leak-lab.yml`.
+- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` (skipped unless `leak=true`).
+- REAL DEVICE: `.github/workflows/leak-real.yml` template (self-hosted `android-device`), status NOT VERIFIED until run.
+- Do not claim PASS for a layer that was not run; see `docs/uji-leak.md`.
+
 ## Known findings and risks
 
 - `BUG-CI-001`: lint errors were previously suppressed by `continue-on-error: true` in `.github/workflows/build.yml`. The local remediation removes that suppression; verify the remediation in CI before marking it fully verified.
