@@ -20,7 +20,7 @@ jobs:
       api-level: 35
       # app-package omitted on purpose: the workflow reads it from the APK,
       # which resolves com.rollinkxx.velum.debug for the debug build.
-      launch-activity: .MainActivity
+      # launch-activity omitted on purpose: read from the APK.
       apk-path: app/build/outputs/apk/debug/app-debug.apk
       build-tasks: ":app:assembleDebug"
       unit-test-tasks: ":app:testDebugUnitTest"
