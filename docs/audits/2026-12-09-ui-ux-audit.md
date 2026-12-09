@@ -124,7 +124,8 @@ Perbedaan yang perlu dikoreksi (ronde 2):
 | `assemblePreview` + `assembleRelease` (R8) | **BUILD SUCCESSFUL** |
 | Parsing XML layout/colors/strings | valid |
 | Kontras tagline | 6,39:1 / 5,84:1 (AA) |
-| Tes instrumentasi baru | dikompilasi; dijalankan di GMD CI |
+| Tes instrumentasi (GMD `atd31`) | run [`48216316676`](https://github.com/rollinkxx/velum/actions/runs/48216316676): **7 tes, 0 gagal**, termasuk `MainActivityLayoutTest` dan `AppExclusionActivityTest` |
+| CI PR #67 build/CodeQL/dokumen | run [`48216316773`](https://github.com/rollinkxx/velum/actions/runs/48216316773) sukses |
 | Perangkat fisik | **belum diverifikasi** |
 
 ## 7. Risiko residual
