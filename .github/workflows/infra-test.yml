@@ -18,7 +18,8 @@ jobs:
     with:
       java-version: "17"
       api-level: 35
-      app-package: com.rollinkxx.velum
+      # app-package omitted on purpose: the workflow reads it from the APK,
+      # which resolves com.rollinkxx.velum.debug for the debug build.
       launch-activity: .MainActivity
       apk-path: app/build/outputs/apk/debug/app-debug.apk
       build-tasks: ":app:assembleDebug"
