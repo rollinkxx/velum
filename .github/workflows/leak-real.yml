@@ -1,0 +1,31 @@
+name: leak-real
+
+# Lapisan REAL DEVICE sengaja manual dan self-hosted: tidak ada perangkat di
+# runner GitHub-hosted. Workflow ini TIDAK diklaim lulus sampai dijalankan pada
+# runner berlabel `android-device` dengan ponsel/emulator fisik terpasang.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-device:
+    name: REAL DEVICE (self-hosted, android-device)
+    runs-on: [self-hosted, android-device]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pastikan ada perangkat
+        run: |
+          adb devices
+          adb devices | grep -w device
+
+      - name: Rekam identitas dan route perangkat
+        run: |
+          adb shell getprop ro.product.model
+          adb shell getprop ro.build.version.release
+          adb shell ip route || true
+          adb shell ip -6 route || true
+          adb shell dumpsys connectivity | grep -iE "vpn|dns" || true

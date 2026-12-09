@@ -65,7 +65,8 @@ jobs:
           ls -l /dev/kvm
 
       - name: Jalankan tes instrumentasi
-        run: ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest
+        run: |
+          ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest             -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest
 
       - name: Unggah laporan instrumentasi
         if: always()

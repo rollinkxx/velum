@@ -1,0 +1,74 @@
+name: leak-emulator
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
+  # Verifikasi awal dari branch: workflow_dispatch baru tersedia setelah file
+  # ini ada di branch default. Perubahan tes/workflow memicu run yang sama.
+  push:
+    branches: ["**"]
+    paths:
+      - "app/src/androidTest/**"
+      - ".github/workflows/leak-emulator.yml"
+
+concurrency:
+  group: leak-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    name: EMULATOR + REAL NETWORK (Cloudflare WARP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verifikasi checksum tunnel WireGuard
+        run: sha256sum --check third_party/wireguard-tunnel/SHA256SUMS
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-37.2 build-tools;36.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Verifikasi KVM
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::/dev/kvm tidak tersedia; emulator tidak dapat dijalankan"
+            exit 1
+          fi
+          ls -l /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
+          test -r /dev/kvm
+          test -w /dev/kvm
+
+      # Hanya kelas ini; workflow instrumentasi biasa mengecualikannya (notClass).
+      - name: Jalankan tes VpnService/route dengan WARP nyata
+        run: |
+          ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
+
+      - name: Unggah laporan instrumentasi
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: leak-emulator-reports
+          path: |
+            app/build/reports/androidTests/managedDevice/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn

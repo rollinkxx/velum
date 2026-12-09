@@ -1,0 +1,57 @@
+name: leak-lab
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "tools/leak-lab/**"
+      - ".github/workflows/leak-lab.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "tools/leak-lab/**"
+      - ".github/workflows/leak-lab.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: leak-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    name: SIMULATION (netns + WireGuard + nftables + tcpdump)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pasang perkakas jaringan
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            iproute2 wireguard-tools nftables tcpdump curl python3 iputils-ping util-linux
+          sudo modprobe wireguard 2>/dev/null || true
+
+      # Lapisan ini tidak memakai emulator/KVM: netns + WireGuard kernel nyata.
+      - name: Jalankan lab kebocoran (SIMULATION)
+        run: sudo -E tools/leak-lab/run.sh
+
+      - name: Unggah bukti (pcap, log, ringkasan)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: leak-lab-simulation-evidence
+          path: build/leak-lab/
+          if-no-files-found: error
+
+      - name: Tulis ringkasan ke job summary
+        if: always()
+        run: |
+          if [ -f build/leak-lab/summary.md ]; then
+            cat build/leak-lab/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Tidak ada summary.md (lab gagal sebelum menulis hasil)." >> "$GITHUB_STEP_SUMMARY"
+          fi
