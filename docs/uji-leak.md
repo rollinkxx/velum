@@ -12,8 +12,8 @@ dijalankan dari apa yang belum.
 
 | Lapisan | Di mana | Apa yang dibuktikan | Status |
 |---|---|---|---|
-| **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48222365188`](https://github.com/rollinkxx/velum/actions/runs/48222365188) (kernel `7.0.0-1020-azure`). |
-| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48222841327`](https://github.com/rollinkxx/velum/actions/runs/48222841327), 6 tes/0 gagal, `VpnRouteContractTest` dijalankan lewat filter kelas. Satu run GMD; bukan matriks perangkat. |
+| **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384) (kernel `7.0.0-1020-azure`). |
+| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48225754710`](https://github.com/rollinkxx/velum/actions/runs/48225754710), 1 tes/0 gagal (`VpnRouteContractTest` lewat filter kelas); instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446) 5 tes/0 gagal dengan kelas ini dikecualikan. Satu run GMD; bukan matriks perangkat. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
 ## 2. SIMULATION — lab namespace
@@ -82,9 +82,11 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt`.
   - `VelumApi.fetchTrace()` harus `warp=on`/`plus`.
 - Ini memakai Cloudflare WARP **nyata**; bila registrasi/jaringan gagal, tes
   gagal (tidak dipalsukan menjadi PASS).
-- Bukti run: [`48222841327`](https://github.com/rollinkxx/velum/actions/runs/48222841327),
+- Bukti run: [`48225754710`](https://github.com/rollinkxx/velum/actions/runs/48225754710),
   artifact `leak-emulator-reports`; XML `TEST-atd31.xml` mencatat
-  `VpnRouteContractTest.vpnRoutesAndRealWarpTrace` **PASS** (6 tes, 0 gagal).
+  `VpnRouteContractTest.vpnRoutesAndRealWarpTrace` **PASS** (1 tes, 0 gagal).
+  Run instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446)
+  menjalankan 5 tes dan **tidak** memuat kelas ini.
 - DNS leak dan kill switch **tidak** diklaim di lapisan ini; keduanya ada di
   lapisan SIMULATION.
 
@@ -109,7 +111,7 @@ di luar GitHub Actions, biayanya harus dilaporkan dan disetujui lebih dulu.
 ## 6. Regresi
 
 - `leak-lab.yml`: berjalan pada PR/push yang menyentuh `tools/leak-lab/**`;
-  run terverifikasi: [`48222365188`](https://github.com/rollinkxx/velum/actions/runs/48222365188)
+  run terverifikasi: [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384)
   (artifact `leak-lab-simulation-evidence`, 14/14 PASS).
 - `leak-emulator.yml`: harian + manual; bukan gate PR karena bergantung pada
   Cloudflare.
