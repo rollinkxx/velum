@@ -2,6 +2,7 @@ package com.rollinkxx.velum
 
 import android.content.Intent
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.widget.Button
 import android.widget.CheckBox
@@ -18,9 +19,11 @@ import kotlin.math.roundToInt
  * Memilih aplikasi yang **dikecualikan** dari tunnel (split tunneling): aplikasi
  * yang dicentang memakai jalur internet langsung, sisanya tetap lewat Velum.
  *
- * Sengaja tanpa RecyclerView/daftar berkinerja tinggi: layar ini dibuka jarang
- * dan daftarnya pendek (hanya aplikasi yang bisa diluncurkan), sehingga
- * LinearLayout seadanya menjaga ukuran APK tetap kecil.
+ * Sengaja tanpa RecyclerView: layar ini dibuka jarang dan daftarnya pendek,
+ * sehingga LinearLayout seadanya menjaga ukuran APK tetap kecil. Namun pembacaan
+ * PackageManager (query + label + ikon) TIDAK boleh di main thread: pada perangkat
+ * dengan 100+ aplikasi itu cukup lama untuk membuat layar membeku. Karena itu
+ * daftar dimuat di [worker] lalu dipasang di main thread.
  *
  * Yang bisa dibaca daftarnya dibatasi oleh `<queries>` di manifest (aplikasi
  * peluncur), sehingga tidak perlu izin `QUERY_ALL_PACKAGES` yang dibatasi.
@@ -29,10 +32,14 @@ class AppExclusionActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var list: LinearLayout
+    private lateinit var saveButton: Button
     private val boxes = LinkedHashMap<String, CheckBox>()
 
-    /** Menyambungkan ulang tunnel di latar setelah daftar pengecualian berubah. */
+    /** Memuat daftar aplikasi dan menyambungkan ulang tunnel setelah daftar berubah. */
     private val worker = Executors.newSingleThreadExecutor()
+
+    /** False selama daftar belum terpasang; tombol Simpan ditahan agar tidak menyimpan daftar kosong. */
+    private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,36 +55,60 @@ class AppExclusionActivity : AppCompatActivity() {
             return
         }
         list = findViewById(R.id.appList)
+        saveButton = findViewById(R.id.save)
+        saveButton.isEnabled = false
+        list.addView(emptyTextView(getString(R.string.excluded_loading)))
+        loadApps()
 
-        val excluded = prefs.excludedApps
-        val apps = launcherApps()
-        if (apps.isEmpty()) {
-            // Perangkat tanpa aplikasi peluncur yang terbaca (mis. profil kerja
-            // terbatas): jelaskan keadaan kosong, jangan biarkan layar menggantung.
-            list.addView(TextView(this).apply {
-                setText(R.string.excluded_empty)
-                setTextColor(resources.getColor(R.color.muted, theme))
-                textSize = 13f
-                setPadding(0, dp(12), 0, dp(12))
-            })
-        }
-        // Yang dikecualikan dinaikkan ke atas di bawah labelnya sendiri, supaya
-        // pilihan pengguna tidak tenggelam di antara puluhan aplikasi lain.
-        val (dikecualikan, lainnya) = apps.partition { it.packageName in excluded }
-        if (dikecualikan.isNotEmpty()) {
-            addSectionHeader(getString(R.string.excluded_section_on), true)
-            for (app in dikecualikan) addAppRow(app, excluded)
-            addSectionHeader(getString(R.string.excluded_section_off), false)
-            for (app in lainnya) addAppRow(app, excluded)
-        } else {
-            for (app in lainnya) addAppRow(app, excluded)
-        }
-        findViewById<Button>(R.id.save).setOnClickListener { save() }
+        saveButton.setOnClickListener { save() }
         // Tombol kembali di bilah atas: memakai dispatcher yang sama dengan gestur
         // sistem, sehingga ikut tampil mulus pada animasi predictive back.
         findViewById<ImageButton>(R.id.back).setOnClickListener {
             onBackPressedDispatcher.onBackPressed()
         }
+    }
+
+    /**
+     * Memuat aplikasi peluncur di latar. `loadLabel`/`loadIcon` adalah IPC ke
+     * PackageManager; menjalankannya untuk semua aplikasi di main thread membuat
+     * layar ini membeku pada perangkat dengan banyak aplikasi.
+     */
+    private fun loadApps() {
+        val excluded = prefs.excludedApps
+        worker.execute {
+            val apps = runCatching { launcherApps() }.getOrDefault(emptyList())
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                list.removeAllViews()
+                boxes.clear()
+                if (apps.isEmpty()) {
+                    // Perangkat tanpa aplikasi peluncur yang terbaca (mis. profil kerja
+                    // terbatas): jelaskan keadaan kosong, jangan biarkan layar menggantung.
+                    list.addView(emptyTextView(getString(R.string.excluded_empty)))
+                } else {
+                    // Yang dikecualikan dinaikkan ke atas di bawah labelnya sendiri, supaya
+                    // pilihan pengguna tidak tenggelam di antara puluhan aplikasi lain.
+                    val (dikecualikan, lainnya) = apps.partition { it.packageName in excluded }
+                    if (dikecualikan.isNotEmpty()) {
+                        addSectionHeader(getString(R.string.excluded_section_on), true)
+                        for (app in dikecualikan) addAppRow(app, excluded)
+                        addSectionHeader(getString(R.string.excluded_section_off), false)
+                        for (app in lainnya) addAppRow(app, excluded)
+                    } else {
+                        for (app in lainnya) addAppRow(app, excluded)
+                    }
+                }
+                loaded = true
+                saveButton.isEnabled = true
+            }
+        }
+    }
+
+    private fun emptyTextView(text: String): TextView = TextView(this).apply {
+        setText(text)
+        setTextColor(resources.getColor(R.color.muted, theme))
+        textSize = 13f
+        setPadding(0, dp(12), 0, dp(12))
     }
 
     /**
@@ -102,7 +133,7 @@ class AppExclusionActivity : AppCompatActivity() {
         })
     }
 
-    /** Satu baris aplikasi; yang dikecualikan dibedakan warna dan ketebalannya. */
+    /** Satu baris aplikasi; yang dikecualikan dibedakan warna, ketebalan, dan ikon. */
     private fun addAppRow(app: AppInfo, excluded: Set<String>) {
         val picked = app.packageName in excluded
         val box = CheckBox(this).apply {
@@ -111,6 +142,12 @@ class AppExclusionActivity : AppCompatActivity() {
             setTextColor(resources.getColor(if (picked) R.color.accent else R.color.fg, theme))
             if (picked) setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
             setPadding(0, dp(12), 0, dp(12))
+        }
+        app.icon?.let { icon ->
+            val sized = icon.mutate()
+            sized.setBounds(0, 0, dp(28), dp(28))
+            box.setCompoundDrawablesRelative(sized, null, null, null)
+            box.compoundDrawablePadding = dp(12)
         }
         boxes[app.packageName] = box
         list.addView(box)
@@ -128,6 +165,7 @@ class AppExclusionActivity : AppCompatActivity() {
      * diminta mati.
      */
     private fun save() {
+        if (!loaded) return
         val before = prefs.excludedApps
         // Package visibility Android tidak selalu menampilkan semua package yang pernah
         // disimpan. Hanya package yang terlihat boleh diubah oleh checkbox; pilihan lama
@@ -178,13 +216,23 @@ class AppExclusionActivity : AppCompatActivity() {
         @Suppress("DEPRECATION")
         val resolved = pm.queryIntentActivities(intent, 0)
         return resolved
-            .map { AppInfo(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+            .map {
+                AppInfo(
+                    packageName = it.activityInfo.packageName,
+                    label = it.loadLabel(pm).toString(),
+                    icon = runCatching { it.loadIcon(pm) }.getOrNull()
+                )
+            }
             .filter { it.packageName != packageName }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
     }
 
-    private data class AppInfo(val packageName: String, val label: String)
+    private data class AppInfo(
+        val packageName: String,
+        val label: String,
+        val icon: Drawable? = null
+    )
 
     private companion object {
         const val TAG = "Velum"

@@ -35,7 +35,11 @@ object VelumInsets {
                     view.paddingBottom
                 ).also { view.tag = it }
             }
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            // systemBars() TIDAK mencakup displayCutout: di lanskap/perangkat berponi
+            // konten bisa masuk area cutout bila hanya systemBars yang dipakai.
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
             val p = VelumInsetsPolicy.padded(initial, bars.left, bars.top, bars.right, bars.bottom)
             view.setPadding(p[0], p[1], p[2], p[3])
             insets

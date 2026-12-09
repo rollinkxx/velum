@@ -3,6 +3,54 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.16] - 2026-12-09
+
+### Fixed
+- **Status besar tidak lagi mengklaim "Aktif" saat uji manual dimulai (UI-UX-001):**
+  menekan "Uji koneksi" saat tunnel putus menampilkan "Aktif — lalu lintas lewat Velum"
+  di baris status selama uji (hingga ±15 dtk). Sekarang baris status menampilkan
+  "Menguji…"; hasil tetap di baris "Uji terakhir".
+- **Ubin pengaturan cepat menutup panel QS (UI-UX-002):** untuk API < 34 dipakai
+  `startActivityAndCollapse(Intent)` (sebelumnya `startActivity`), sehingga aplikasi
+  tidak lagi terbuka di belakang panel pengaturan cepat.
+- **Kontras tagline (UI-UX-003):** warna 11sp `accent_dim` (#7A5B2E, 3,03:1) diganti
+  `accent_muted` (#B98F4A, 6,39:1) — memenuhi WCAG AA untuk teks kecil.
+- **Layar utama bisa digulir saat font besar/layar pendek (UI-UX-004):** isi dibungkus
+  `ScrollView` + `fillViewport`; tampilan tetap satu layar saat muat, tetapi baris bawah
+  tidak lagi terpotong pada font 200%.
+- **Pesan panjang tidak lagi terpotong (UI-UX-005):** batas `maxLines=3` tanpa ellipsize
+  dihapus; petunjuk "belum ada data" (±180 karakter) kini tampil utuh dan bisa digulir.
+- **Aksesibilitas status (UI-UX-006):** titik status dekoratif tidak lagi menjadi fokus
+  TalkBack ganda; `status` dan `message` diberi `accessibilityLiveRegion=polite`.
+- **Cutout layar (UI-UX-007):** inset kini menyertakan `displayCutout()`.
+- **Daftar pengecualian tidak lagi membeku (UI-UX-008):** query/label/ikon aplikasi
+  dimuat di worker; teks "Memuat aplikasi…" ditampilkan, tombol Simpan ditahan sampai
+  daftar siap, dan setiap baris kini menampilkan ikon aplikasi.
+- **Tombol "Uji koneksi" tidak lagi bisa ditekan tanpa respons saat busy (UI-UX-009):**
+  tombol dinonaktifkan bersama tombol utama.
+- **Endpoint IPv6/hasil uji tidak terpotong (UI-UX-010):** `maxLines=1` dihapus
+  (memakai 2 baris dari style).
+
+### Changed
+- Hapus resource mati: `notif_channel`, `notif_connected`, `cd_status_up`,
+  `cd_status_down`, `title_start`, `title_glow`, `title_shadow` (UI-UX-018).
+- Tes instrumentasi baru: `MainActivityLayoutTest` (font 200% → isi bisa digulir) dan
+  `AppExclusionActivityTest` (daftar dimuat di latar, Simpan aktif setelah selesai).
+
+### Verification
+- `testDebugUnitTest`: 245 tes, 0 gagal; `lintDebug`: 0 error, 33 warning;
+  `assemblePreview` dan `assembleRelease` (R8) sukses.
+- CI PR dan instrumentasi GMD dijalankan setelah PR dibuka.
+- Belum diverifikasi visual di perangkat fisik; lihat
+  `docs/audits/2026-12-09-ui-ux-audit.md`.
+
+### Known residual risk
+- Tata letak ScrollView dan ikon daftar belum dilihat di perangkat fisik; verifikasi
+  utama ada di tes instrumentasi GMD dan laporan maintainer.
+- Ditunda dengan sadar: posisi baris "Daftar ulang", pencarian aplikasi, waktu permintaan
+  izin notifikasi, `enableOnBackInvokedCallback`, subtitle ubin, batas lebar tablet, dan
+  konsistensi placeholder.
+
 ## [0.1.15] - 2026-12-08
 
 ### Changed

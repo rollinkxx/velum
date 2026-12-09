@@ -17,8 +17,6 @@
     <string name="btn_cancel">Batal</string>
     <string name="reset_confirm_title">Daftar ulang perangkat?</string>
     <string name="reset_confirm_body">Registrasi perangkat ini dihapus dari server lalu didaftarkan ulang. Sambungan diputus dan Velum tidak akan tersambung otomatis saat boot sampai Anda menekan Sambungkan lagi.</string>
-    <string name="cd_status_up">Status: tersambung</string>
-    <string name="cd_status_down">Status: terputus</string>
     <string name="btn_vpn_settings">Selalu aktif</string>
     <string name="btn_copy_diag">Salin diagnostik</string>
     <string name="btn_exclusions">Kecualikan aplikasi</string>
@@ -47,13 +45,12 @@
     <string name="excluded_saved_restarting">Daftar pengecualian disimpan · menyambungkan ulang…</string>
     <string name="excluded_hint">Aplikasi yang dicentang dilewati dari tunnel dan memakai jalur internet langsung. Velum sendiri tidak ditawarkan agar pemeriksaan statusnya tetap bermakna. Bila sedang tersambung, tunnel disambungkan ulang sebentar agar perubahan langsung berlaku.</string>
     <string name="excluded_empty">Tidak ada aplikasi yang bisa ditampilkan.</string>
+    <string name="excluded_loading">Memuat aplikasi…</string>
     <string name="excluded_section_on">Dikecualikan dari tunnel</string>
     <string name="excluded_section_off">Aplikasi lain</string>
     <string name="tile_label">Velum</string>
     <string name="diag_copied">Ringkasan disalin (tanpa kunci &amp; alamat IP Anda)</string>
     <string name="err_no_settings">Pengaturan VPN tidak tersedia di perangkat ini</string>
-    <string name="notif_channel">Status koneksi</string>
-    <string name="notif_connected">Tersambung — lalu lintas lewat Velum</string>
     <string name="test_waiting">Menunggu data…</string>
     <string name="test_searching">Mencari endpoint lain…</string>
     <string name="test_running">Menguji…</string>
