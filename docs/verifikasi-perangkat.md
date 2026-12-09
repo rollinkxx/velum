@@ -42,7 +42,7 @@ percobaan ke-4 diuji ulang di perangkat, pada APK 12.805.481 (run 34769929069,
 berisi PR #20). H6a/H6b `LULUS` pada 2026-09-14 pada APK yang sama: rekaman boot
 tercipta (`0,8 detik · berhasil`) dan selamat dari `prefs.clear()`. Dengan ini
 keempat commit kode PR #20 telah teruji perangkat semuanya.
-Kelompok A–G (29 uji) masih menunggu perangkat.
+Kelompok A–G (30 uji; B1–B6) masih menunggu perangkat. Checklist ringkas siap diisi: [`checklist-uji-a-g.md`](checklist-uji-a-g.md).
 
 | Kelompok | Uji | Tingkat | Menutup utang di |
 |---|---|---|---|

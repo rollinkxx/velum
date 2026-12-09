@@ -3,6 +3,8 @@
 Checklist pengujian di perangkat Android nyata. **Dibutuhkan** karena repo ini tidak punya
 emulator — tidak di lingkungan agen, tidak di CI (AGENTS.md §11.2, §12).
 
+Ringkasan 30 uji A–G dalam satu lembar (siap diisi): [`checklist-uji-a-g.md`](checklist-uji-a-g.md).
+
 Disusun untuk keadaan maintainer yang sebenarnya: **Android 14, tanpa adb, tanpa komputer**
 (dinyatakan 2026-09-13). Karena itu **setiap uji di sini bisa dilakukan dari layar
 perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys`.
