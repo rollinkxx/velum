@@ -13,7 +13,7 @@ dijalankan dari apa yang belum.
 | Lapisan | Di mana | Apa yang dibuktikan | Status |
 |---|---|---|---|
 | **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48222365188`](https://github.com/rollinkxx/velum/actions/runs/48222365188) (kernel `7.0.0-1020-azure`). |
-| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48222841327`](https://github.com/rollinkxx/velum/actions/runs/48222841327), 6 tes/0 gagal, `VpnRouteContractTest` dijalankan dengan `leak=true`. Satu run GMD; bukan matriks perangkat. |
+| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48222841327`](https://github.com/rollinkxx/velum/actions/runs/48222841327), 6 tes/0 gagal, `VpnRouteContractTest` dijalankan lewat filter kelas. Satu run GMD; bukan matriks perangkat. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
 ## 2. SIMULATION — lab namespace
@@ -73,8 +73,9 @@ VpnService/OEM. Itu tugas lapisan emulator/perangkat.
 Workflow: `.github/workflows/leak-emulator.yml` (manual + harian 03:00 UTC).
 Tes: `app/src/androidTest/.../VpnRouteContractTest.kt`.
 
-- `leak=true` hanya diberikan oleh workflow ini; di PR biasa tes **di-skip**
-  (bukan PASS).
+- Workflow ini menjalankan **hanya kelas** `VpnRouteContractTest`
+  (`class=...`); workflow instrumentasi biasa mengecualikannya (`notClass=...`),
+  jadi tes tidak pernah muncul sebagai PASS di run biasa.
 - Tes menyalakan VPN lewat UI, menunggu `Tunnel.State.UP` (90 dtk), lalu:
   - `ip route show table all` harus memuat default IPv4 via `tun*`/`wg*`;
   - `ip -6 route show table all` harus memuat default IPv6 via `tun*`/`wg*`;
@@ -112,9 +113,9 @@ di luar GitHub Actions, biayanya harus dilaporkan dan disetujui lebih dulu.
   (artifact `leak-lab-simulation-evidence`, 14/14 PASS).
 - `leak-emulator.yml`: harian + manual; bukan gate PR karena bergantung pada
   Cloudflare.
-- `VpnRouteContractTest` di PR biasa hanya **skipped**; tidak menambah klaim
-  PASS palsu. Status PASS di atas berasal dari run `leak-emulator` yang
-  benar-benar menjalankannya.
+- `VpnRouteContractTest` **dikecualikan** dari instrumentasi biasa (`notClass`),
+  bukan di-skip dan bukan PASS. Status PASS berasal dari run `leak-emulator`
+  yang benar-benar menjalankannya.
 
 ## 7. Perbaikan kode aplikasi
 

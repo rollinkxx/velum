@@ -14,6 +14,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 
 /**
  * Lapisan EMULATOR + JARINGAN NYATA (Cloudflare WARP).
@@ -61,7 +63,9 @@ class VpnRouteContractTest {
                 Regex("default.*dev (tun|wg)[0-9]*").containsMatchIn(v6)
             )
 
-            val trace = VelumApi.fetchTrace()
+            // Sengaja memakai IP literal: tes ini tidak boleh gagal karena DNS
+            // emulator, dan 1.1.1.1/cdn-cgi/trace tetap membuktikan egress WARP.
+            val trace = VelumFormat.parseTrace(traceText())
             assertTrue(
                 "lalu lintas aplikasi tidak lewat WARP (warp=${trace.warp}, colo=${trace.colo})",
                 VelumFormat.isWarpActive(trace)
@@ -72,5 +76,13 @@ class VpnRouteContractTest {
     private fun shell(command: String): String {
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+    }
+
+    private fun traceText(): String {
+        val conn = URL("https://1.1.1.1/cdn-cgi/trace").openConnection() as HttpsURLConnection
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 15_000
+        conn.requestMethod = "GET"
+        return conn.inputStream.bufferedReader().use { it.readText() }
     }
 }
