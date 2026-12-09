@@ -51,6 +51,15 @@ class VpnRouteContractTest {
                 "tunnel tidak UP dalam 90 detik (registrasi/WARP gagal?)",
                 TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
             )
+            // UP hanya berarti antarmuka TUN dibuat; trace baru bisa lewat setelah
+            // handshake WireGuard. Tanpa ini tes bisa gagal ConnectException padahal
+            // route sudah benar (terjadi di run main 48229378375).
+            assertTrue(
+                "handshake WireGuard tidak terjadi dalam 60 detik",
+                TestSupport.waitFor(60_000) {
+                    (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
+                }
+            )
 
             val v4 = shell("ip route show table all")
             val v6 = shell("ip -6 route show table all")
@@ -79,10 +88,19 @@ class VpnRouteContractTest {
     }
 
     private fun traceText(): String {
-        val conn = URL("https://1.1.1.1/cdn-cgi/trace").openConnection() as HttpsURLConnection
-        conn.connectTimeout = 15_000
-        conn.readTimeout = 15_000
-        conn.requestMethod = "GET"
-        return conn.inputStream.bufferedReader().use { it.readText() }
+        var last: Exception? = null
+        repeat(5) {
+            try {
+                val conn = URL("https://1.1.1.1/cdn-cgi/trace").openConnection() as HttpsURLConnection
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 15_000
+                conn.requestMethod = "GET"
+                return conn.inputStream.bufferedReader().use { it.readText() }
+            } catch (e: Exception) {
+                last = e
+                Thread.sleep(2_000)
+            }
+        }
+        throw last ?: IllegalStateException("trace WARP tidak tersedia")
     }
 }

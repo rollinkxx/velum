@@ -13,7 +13,7 @@ dijalankan dari apa yang belum.
 | Lapisan | Di mana | Apa yang dibuktikan | Status |
 |---|---|---|---|
 | **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384) (kernel `7.0.0-1020-azure`). |
-| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48225754710`](https://github.com/rollinkxx/velum/actions/runs/48225754710), 1 tes/0 gagal (`VpnRouteContractTest` lewat filter kelas); instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446) 5 tes/0 gagal dengan kelas ini dikecualikan. Satu run GMD; bukan matriks perangkat. |
+| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** pada [`48225754710`](https://github.com/rollinkxx/velum/actions/runs/48225754710), tetapi run main [`48229378375`](https://github.com/rollinkxx/velum/actions/runs/48229378375) **FAIL** (`ConnectException` ke `1.1.1.1:443`) karena tes tidak menunggu handshake WireGuard. Perbaikan: tunggu `latestHandshakeMs > 0` lalu retry trace; status final menunggu run baru. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
 ### KVM
@@ -89,6 +89,8 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt`.
   - `VelumApi.fetchTrace()` harus `warp=on`/`plus`.
 - Ini memakai Cloudflare WARP **nyata**; bila registrasi/jaringan gagal, tes
   gagal (tidak dipalsukan menjadi PASS).
+- Tes menunggu handshake WireGuard (`latestHandshakeMs > 0`) sebelum trace, lalu
+  mencoba trace hingga 5 kali; `Tunnel.State.UP` saja tidak cukup.
 - Bukti run: [`48225754710`](https://github.com/rollinkxx/velum/actions/runs/48225754710),
   artifact `leak-emulator-reports`; XML `TEST-atd31.xml` mencatat
   `VpnRouteContractTest.vpnRoutesAndRealWarpTrace` **PASS** (1 tes, 0 gagal).
