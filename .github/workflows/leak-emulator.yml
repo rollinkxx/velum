@@ -4,6 +4,13 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "0 3 * * *"
+  # Verifikasi awal dari branch: workflow_dispatch baru tersedia setelah file
+  # ini ada di branch default. Perubahan tes/workflow memicu run yang sama.
+  push:
+    branches: ["**"]
+    paths:
+      - "app/src/androidTest/**"
+      - ".github/workflows/leak-emulator.yml"
 
 concurrency:
   group: leak-emulator-${{ github.ref }}
