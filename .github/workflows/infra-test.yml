@@ -24,7 +24,7 @@ jobs:
       contents: read
       checks: write
       security-events: write
-    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@ci/marketplace-action-hardening
+    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@edf495d58a4c4bb96d63428a077ab89c49693481
     with:
       java-version: "17"
       api-level: 35
