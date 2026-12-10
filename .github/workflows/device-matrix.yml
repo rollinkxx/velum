@@ -1,6 +1,14 @@
 name: Android device compatibility matrix
 
 on:
+  push:
+    branches: ["**"]
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/device-matrix.yml"
   pull_request:
     branches: ["main"]
     paths:
