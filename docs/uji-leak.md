@@ -13,7 +13,7 @@ dijalankan dari apa yang belum.
 | Lapisan | Di mana | Apa yang dibuktikan | Status |
 |---|---|---|---|
 | **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384) (kernel `7.0.0-1020-azure`). |
-| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android memasang default route IPv4+IPv6, resolver VPN sesuai konfigurasi WARP, IPv4 trace WARP, dan koneksi HTTPS yang dipaksa melalui alamat IPv6 Cloudflare juga menunjukkan WARP. | **NOT VERIFIED untuk revisi saat ini** — run [`48548944439`](https://github.com/rollinkxx/velum/actions/runs/48548944439) berakhir **cancelled** pada commit `e1d80672`; tidak ada hasil akhir yang dapat dipakai sebagai PASS. Run [`48231889724`](https://github.com/rollinkxx/velum/actions/runs/48231889724) adalah bukti historis untuk versi tes sebelumnya, sebelum pemeriksaan DNS canary dan IPv6 yang sekarang. Run main [`48229378375`](https://github.com/rollinkxx/velum/actions/runs/48229378375) sebelumnya **FAIL** (`ConnectException` ke `1.1.1.1:443`) karena tes tidak menunggu handshake; perbaikannya sudah ada, tetapi perlu dijalankan ulang pada HEAD PR. Instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446) 5 tes/0 gagal dengan kelas ini dikecualikan. |
+| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (AVD API 31, KVM) + `VpnRouteContractTest` | Route IPv4/IPv6 dan resolver DNS WARP; egress WARP nyata; disconnect dan pemeriksaan route; pemulihan jalur `BootReceiver` dengan handshake WARP; Always-on/lockdown Android dengan probe dari UID androidTest terpisah. | **NOT VERIFIED pada revisi terbaru** sampai workflow commit saat ini lulus. Hasil run sebelumnya tidak membuktikan skenario disconnect, boot receiver, atau lockdown baru. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
 ### KVM
@@ -141,3 +141,12 @@ Lab ini **tidak** menemukan kebocoran pada kode aplikasi karena ia menguji
 konfigurasi referensi, bukan aplikasi. Bila lapisan emulator menemukan route
 yang hilang, perbaikannya harus disertai bukti dari workflow tersebut; jangan
 mengubah arsitektur aplikasi tanpa alasan teknis.
+
+
+## Cakupan tambahan pada revisi PR #71
+
+- Disconnect dijalankan melalui UI aplikasi. Tes menunggu keadaan tunnel DOWN, memo `wasUp=false`, monitor reconnect berhenti, default route IPv4/IPv6 tidak lagi menunjuk interface tunnel, dan active network tidak lagi bertipe VPN.
+- Boot recovery mengirim broadcast `BOOT_COMPLETED` melalui adb shell setelah kredensial WARP tersimpan. Tes menunggu rekaman `BOOT_OK` dan handshake baru. Ini menguji penerima broadcast dan pemulihan koneksi, **bukan reboot fisik penuh**.
+- Workflow memasang APK androidTest lalu menjadikannya Device Owner pada AVD sementara. Helper service dalam APK androidTest memiliki UID terpisah dari aplikasi Velum, mengatur Always-on + lockdown melalui Android `DevicePolicyManager`, dan melakukan probe TCP. Koneksi harus berhasil ketika VPN aktif lalu terblokir setelah komponen VpnService dinonaktifkan.
+- Helper Device Owner hanya berada di source set `androidTest`; APK produksi tidak ditambah komponen admin atau service pengujian.
+- Handover jaringan Wi-Fi/seluler yang benar-benar berpindah, flapping berulang, Doze, reboot penuh, dan kompatibilitas OEM tetap **NOT VERIFIED**. Tes keputusan dan simulasi Linux tidak menggantikan pengujian itu.

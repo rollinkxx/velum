@@ -48,6 +48,26 @@ class VelumRecoveryDecisionTest {
     }
 
     @Test
+    fun networkChangeWhileTunnelIsUpSchedulesTunnelBounce() {
+        assertTrue(should(VelumRecoveryDecision.Trigger.NETWORK, tunnelUp = true))
+    }
+
+    @Test
+    fun networkChangeDoesNotRecoverWhenUserIntentIsOff() {
+        assertFalse(should(VelumRecoveryDecision.Trigger.NETWORK, wasUp = false))
+    }
+
+    @Test
+    fun networkChangeDoesNotRecoverWithoutRegistration() {
+        assertFalse(should(VelumRecoveryDecision.Trigger.NETWORK, registered = false))
+    }
+
+    @Test
+    fun networkChangeDoesNotRecoverForStaleIntent() {
+        assertFalse(should(VelumRecoveryDecision.Trigger.NETWORK, intentStale = true))
+    }
+
+    @Test
     fun pekerjaanRecoveryYangSedangBerjalanTidakDigandakan() {
         assertFalse(should(VelumRecoveryDecision.Trigger.NETWORK, bouncing = true))
     }

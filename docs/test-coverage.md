@@ -16,7 +16,8 @@ Coverage diaktifkan hanya pada build type `debug`; varian `release` dan `preview
 
 - Coverage menunjukkan baris/cabang yang dieksekusi, bukan bahwa perilaku atau assertion sudah benar.
 - Unit dan instrumented coverage sengaja dilaporkan terpisah; jangan menjumlahkan persentasenya secara manual.
-- `VpnRouteContractTest` dikecualikan dari instrumented coverage ini karena tes tersebut dijalankan terpisah terhadap jaringan WARP nyata oleh `leak-emulator.yml`.
+- `VpnRouteContractTest` dikecualikan dari instrumented coverage ini karena dijalankan terpisah pada AVD API 31 dengan WARP nyata, termasuk IPv4/IPv6, DNS, disconnect, receiver boot, dan lockdown Android.
+- `VelumRecoveryClaimTest` menguji eksklusivitas claim ketika 24 callback jaringan berlomba; `VelumRecoveryDecisionTest` juga menguji pemicu network-bounce dan guard intent/registrasi.
 - Belum ada ambang persentase yang memblokir merge. Ambang hanya boleh ditetapkan setelah baseline beberapa run stabil dan berkas yang dihasilkan ditinjau.
 - Tes fisik/OEM tetap `NOT VERIFIED` sampai workflow `leak-real.yml` dijalankan pada runner yang memiliki perangkat.
 
