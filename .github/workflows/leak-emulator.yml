@@ -7,6 +7,7 @@ on:
     paths:
       - "app/src/androidTest/**"
       - ".github/workflows/leak-emulator.yml"
+      - "tools/leak-emulator-post.sh"
   schedule:
     - cron: "0 3 * * *"
   # Hanya main: PR sudah ditangani pull_request; push semua branch membuat
@@ -16,6 +17,7 @@ on:
     paths:
       - "app/src/androidTest/**"
       - ".github/workflows/leak-emulator.yml"
+      - "tools/leak-emulator-post.sh"
 
 concurrency:
   # Push and pull_request runs for the same branch must share one slot.

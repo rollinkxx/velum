@@ -1,5 +1,6 @@
 package com.rollinkxx.velum
 
+import android.os.Build
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -12,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.wireguard.android.backend.Tunnel
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -30,6 +32,7 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
 import android.util.Log
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SNIHostName
@@ -57,8 +60,11 @@ class VpnRouteContractTest {
 
     @After
     fun tearDown() {
-        runCatching { VelumTunnel.down(context) }
+        clearAlwaysOnLockdown()
+        val prefs = runCatching { Prefs.of(context) }.getOrNull()
+        if (prefs != null) runCatching { VelumTunnel.cancelIntent(prefs) }
         runCatching { ReconnectMonitor.stop(context) }
+        runCatching { VelumTunnel.down(context) }
         TestSupport.resetAppState(context)
     }
 
@@ -137,6 +143,155 @@ class VpnRouteContractTest {
             // The pcap and canary log are retained together for independent review.
             sendDnsCanaryThroughVpn()
         }
+    }
+
+    @Test
+    fun disconnectRemovesVpnRoutesAndBootReceiverCanRestoreRegisteredTunnel() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            connectWithUi(scenario)
+            val prefs = Prefs.of(context)
+            assertTrue("successful connection must persist wasUp", prefs.wasUp)
+            assertTrue("WARP registration must be present", prefs.isRegistered)
+            disconnectWithUi(scenario)
+            assertNoVpnRouteOrTransport()
+
+            // Re-arm persisted intent to model state after reboot. adb shell sends
+            // the protected broadcast so Android supplies a real PendingResult to goAsync().
+            assertTrue("could not persist boot intent", prefs.setWasUpDurable(true))
+            val receiver = context.packageName + "/com.rollinkxx.velum.BootReceiver"
+            val output = shell("am broadcast -a android.intent.action.BOOT_COMPLETED -n " + receiver)
+            assertFalse("BOOT_COMPLETED broadcast failed: " + output, output.contains("Error", true))
+            assertTrue(
+                "BootReceiver did not record BOOT_OK after a real WARP reconnect",
+                TestSupport.waitFor(180_000) {
+                    val boot = VelumDiagnostics.decodeBoot(prefs.bootRecord)
+                    boot?.outcome == VelumDiagnostics.BOOT_OK &&
+                        VelumTunnel.state == Tunnel.State.UP &&
+                        (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
+                }
+            )
+            assertEquals(VelumDiagnostics.BOOT_OK, VelumDiagnostics.decodeBoot(prefs.bootRecord)?.outcome)
+            assertTrue("reconnect monitor must be active after boot recovery", ReconnectMonitor.isActive)
+        }
+    }
+
+    @Test
+    fun alwaysOnLockdownBlocksSeparateTestAppUidWhenVpnServiceIsUnavailable() {
+        assumeTrue("Always-on/lockdown test requires Android API 29+", Build.VERSION.SDK_INT >= 29)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            connectWithUi(scenario)
+            val dpcPackage = InstrumentationRegistry.getInstrumentation().context.packageName
+            assertFalse("androidTest package must differ from VPN app package", dpcPackage == context.packageName)
+            val dpcService = dpcPackage + "/com.rollinkxx.velum.VelumTestDeviceAdminService"
+            val configNonce = UUID.randomUUID().toString().replace("-", "")
+            shell(
+                "am startservice -n '" + dpcService + "' " +
+                    "-a com.rollinkxx.velum.TEST_CONFIGURE_LOCKDOWN " +
+                    "--es vpnPackage " + context.packageName + " --es nonce " + configNonce
+            )
+            assertTrue(
+                "test Device Owner could not configure Always-on + lockdown",
+                TestSupport.waitFor(15_000) {
+                    shell("logcat -d -s VelumTestDpc:V")
+                        .contains("LOCKDOWN_CONFIGURED[" + configNonce + "]=true")
+                }
+            )
+            assertTrue(
+                "Velum VpnService did not observe Always-on and lockdown enabled",
+                TestSupport.waitFor(15_000) {
+                    val state = VelumTunnel.alwaysOnState()
+                    state?.alwaysOn == true && state.lockdown
+                }
+            )
+            assertEquals(
+                "separate androidTest UID should reach network through active VPN",
+                "CONNECTED",
+                dpcNetworkProbe(dpcService, "before-" + configNonce)
+            )
+            val vpnServiceComponent =
+                context.packageName + "/com.wireguard.android.backend.GoBackend\$VpnService"
+            val disableOutput = shell("pm disable-user --user 0 '" + vpnServiceComponent + "'")
+            assertFalse("could not disable VPN service component: " + disableOutput, disableOutput.contains("Error", true))
+            assertTrue(
+                "lockdown did not block separate androidTest UID after VpnService stopped",
+                TestSupport.waitFor(20_000) {
+                    dpcNetworkProbe(dpcService, "after-" + configNonce).startsWith("BLOCKED:")
+                }
+            )
+        }
+    }
+
+    private fun connectWithUi(scenario: ActivityScenario<MainActivity>) {
+        scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+        assertTrue("tunnel did not reach UP within 90 seconds",
+            TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP })
+        assertTrue("WireGuard handshake did not complete within 120 seconds",
+            TestSupport.waitFor(120_000) {
+                (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
+            })
+    }
+
+    private fun disconnectWithUi(scenario: ActivityScenario<MainActivity>) {
+        val enabled = AtomicReference(false)
+        assertTrue("disconnect control did not become enabled", TestSupport.waitFor(30_000) {
+            scenario.onActivity { enabled.set(it.findViewById<Button>(R.id.toggle).isEnabled) }
+            enabled.get()
+        })
+        scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+        assertTrue("disconnect did not clear tunnel, persisted intent and reconnect monitor",
+            TestSupport.waitFor(30_000) {
+                VelumTunnel.state == Tunnel.State.DOWN && !Prefs.of(context).wasUp &&
+                    !ReconnectMonitor.isActive
+            })
+    }
+
+    private fun assertNoVpnRouteOrTransport() {
+        val v4 = shell("ip route show table all")
+        val v6 = shell("ip -6 route show table all")
+        assertFalse("IPv4 default route still points through VPN: " + v4,
+            Regex("default.*dev (tun|wg)[0-9]*").containsMatchIn(v4))
+        assertFalse("IPv6 default route still points through VPN: " + v6,
+            Regex("default.*dev (tun|wg)[0-9]*").containsMatchIn(v6))
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val active = connectivity.activeNetwork
+        val capabilities = active?.let(connectivity::getNetworkCapabilities)
+        assertFalse("active network still reports VPN transport after disconnect",
+            capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true)
+    }
+
+    private fun dpcNetworkProbe(component: String, nonce: String): String {
+        shell("am startservice -n '" + component + "' " +
+            "-a com.rollinkxx.velum.TEST_PROBE_NETWORK --es nonce " + nonce)
+        var result: String? = null
+        assertTrue("Device Owner network probe did not finish for " + nonce, TestSupport.waitFor(12_000) {
+            result = shell("logcat -d -s VelumTestDpc:V")
+                .lineSequence()
+                .lastOrNull { it.contains("LOCKDOWN_PROBE[" + nonce + "]=") }
+                ?.substringAfter("LOCKDOWN_PROBE[" + nonce + "]=")?.trim()
+            result != null
+        })
+        return result.orEmpty()
+    }
+
+    private fun clearAlwaysOnLockdown() {
+        val dpcPackage = InstrumentationRegistry.getInstrumentation().context.packageName
+        val dpcService = dpcPackage + "/com.rollinkxx.velum.VelumTestDeviceAdminService"
+        val nonce = UUID.randomUUID().toString().replace("-", "")
+        runCatching {
+            shell("am startservice -n '" + dpcService + "' " +
+                "-a com.rollinkxx.velum.TEST_CLEAR_LOCKDOWN --es nonce " + nonce)
+            TestSupport.waitFor(10_000) {
+                shell("logcat -d -s VelumTestDpc:V").contains("LOCKDOWN_CLEARED[" + nonce + "]=true")
+            }
+        }
+        val vpnServiceComponent =
+            context.packageName + "/com.wireguard.android.backend.GoBackend\$VpnService"
+        runCatching { shell("pm enable --user 0 '" + vpnServiceComponent + "'") }
+    }
+
+    private fun shell(command: String): String {
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
     }
 
     /**

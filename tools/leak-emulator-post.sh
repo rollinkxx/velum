@@ -9,6 +9,24 @@ ADB="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/platform-t
 [ -x "$ADB" ] || ADB=adb
 mkdir -p build/leak-emulator
 
+# Provision the test APK as Device Owner on this disposable emulator for lockdown tests.
+./gradlew --no-daemon --stacktrace :app:installDebug :app:installDebugAndroidTest || exit $?
+instrumentation_line="$("$ADB" shell pm list instrumentation | tr -d '\r' | grep 'target=com.rollinkxx.velum.debug)' | head -n 1 || true)"
+test_package="$(printf '%s\n' "$instrumentation_line" | sed -n 's/^instrumentation:\([^/]*\)\/.*/\1/p')"
+if [ -z "$test_package" ]; then
+  echo "::error::Android instrumentation package was not found after install"
+  "$ADB" shell pm list instrumentation
+  exit 1
+fi
+admin_component="$test_package/com.rollinkxx.velum.VelumTestDeviceAdminReceiver"
+owner_output="$("$ADB" shell dpm set-device-owner --user 0 "$admin_component" 2>&1 || true)"
+printf '%s\n' "$owner_output"
+if ! printf '%s' "$owner_output" | grep -qi 'success'; then
+  echo "::error::Could not provision test-only Device Owner on disposable emulator"
+  exit 1
+fi
+echo "Provisioned test Device Owner: $admin_component"
+
 ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
 test_rc=$?
