@@ -1,0 +1,86 @@
+name: test-coverage
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "app/src/**"
+      - "app/build.gradle.kts"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/coverage.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: JaCoCo unit + instrumented coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Generate JVM unit-test coverage
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :app:createDebugUnitTestCoverageReport
+
+      - name: Upload JVM unit-test coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: velum-unit-coverage
+          path: app/build/reports/coverage/test/debug/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Generate Android instrumented-test coverage
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 31
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            ./gradlew --no-daemon --stacktrace \
+              -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest \
+              :app:createDebugAndroidTestCoverageReport
+
+      - name: Upload Android instrumented-test coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: velum-android-coverage
+          path: app/build/reports/coverage/androidTest/debug/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Coverage scope summary
+        if: always()
+        run: |
+          {
+            echo "## Velum JaCoCo coverage"
+            echo "- JVM/Robolectric unit coverage: `app/build/reports/coverage/test/debug/`"
+            echo "- Android instrumented coverage: `app/build/reports/coverage/androidTest/debug/`"
+            echo "- This workflow measures executed code, not correctness."
+            echo "- VpnRouteContractTest remains in the separate real-network leak workflow."
+          } >> "$GITHUB_STEP_SUMMARY"

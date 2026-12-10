@@ -75,6 +75,10 @@ android {
 
         debug {
             applicationIdSuffix = ".debug"
+            // Collect JaCoCo data for JVM/Robolectric and emulator tests only.
+            // Release and preview artifacts remain unchanged.
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
         }
     }
 
