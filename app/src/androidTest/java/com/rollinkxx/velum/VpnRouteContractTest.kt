@@ -222,6 +222,7 @@ class VpnRouteContractTest {
     }
 
     private fun connectWithUi(scenario: ActivityScenario<MainActivity>) {
+        Log.i("VelumLeakTest", "STEP=connect_ui_start")
         scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
         assertTrue("tunnel did not reach UP within 90 seconds",
             TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP })
