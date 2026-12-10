@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   android:
-    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@main
+    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@6ed22e9077c165e904a3cf43fd62e695b6fdd795
     with:
       java-version: "17"
       api-level: 35
