@@ -150,3 +150,6 @@ mengubah arsitektur aplikasi tanpa alasan teknis.
 - Workflow memasang APK androidTest lalu menjadikannya Device Owner pada AVD sementara. Helper service dalam APK androidTest memiliki UID terpisah dari aplikasi Velum, mengatur Always-on + lockdown melalui Android `DevicePolicyManager`, dan melakukan probe TCP. Koneksi harus berhasil ketika VPN aktif lalu terblokir setelah komponen VpnService dinonaktifkan.
 - Helper Device Owner hanya berada di source set `androidTest`; APK produksi tidak ditambah komponen admin atau service pengujian.
 - Handover jaringan Wi-Fi/seluler yang benar-benar berpindah, flapping berulang, Doze, reboot penuh, dan kompatibilitas OEM tetap **NOT VERIFIED**. Tes keputusan dan simulasi Linux tidak menggantikan pengujian itu.
+
+
+Catatan implementasi UID: probe lockdown dijalankan oleh `VelumTestDeviceAdminService` pada proses APK androidTest, bukan dari proses instrumentasi aplikasi target. Dengan demikian, probe memakai UID aplikasi uji yang terpisah dari paket Velum dan tidak memperoleh pengecualian paket VPN.
