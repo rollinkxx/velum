@@ -1,0 +1,42 @@
+# Calls the shared pipeline from rollinkxx/android-testing-infrastructure.
+# instrumented.yml keeps using Gradle Managed Device; this workflow proves the
+# same suite also runs on a reactivecircus AVD. Wajib hijau sebelum merge dan
+# sebelum publish-release (lihat AGENTS.md).
+name: Android tests (infrastructure)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: infra-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    permissions:
+      contents: read
+      checks: write
+      security-events: write
+    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@edf495d58a4c4bb96d63428a077ab89c49693481
+    with:
+      java-version: "17"
+      api-level: 35
+      # app-package omitted on purpose: the workflow reads it from the APK,
+      # which resolves com.rollinkxx.velum.debug for the debug build.
+      # launch-activity omitted on purpose: read from the APK.
+      apk-path: app/build/outputs/apk/debug/app-debug.apk
+      build-tasks: ":app:assembleDebug"
+      unit-test-tasks: ":app:testDebugUnitTest"
+      lint-tasks: ":app:lintDebug"
+      instrumented-tasks: ":app:connectedDebugAndroidTest"
+      instrumented-args: "-Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest"
+      run-workflow-security-scan: true
+      run-workflow-lint: true
+      artifact-prefix: velum

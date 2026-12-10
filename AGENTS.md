@@ -45,6 +45,19 @@
 - REAL DEVICE: `.github/workflows/leak-real.yml` template (self-hosted `android-device`), status NOT VERIFIED until run.
 - Do not claim PASS for a layer that was not run; see `docs/uji-leak.md`.
 
+## Gate pengujian sebelum merge dan rilis
+
+- Wajib menjalankan reusable workflow
+  `rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml`
+  (dipanggil `.github/workflows/infra-test.yml`) dan memastikan job
+  `android / Build, lint, unit and instrumented tests` **sukses** pada commit
+  yang akan di-merge/dirilis.
+- Workflow ini berjalan pada PR ke `main`, push ke `main`, dan manual.
+  `publish-release.yml` menolak rilis bila tidak ada run gate sukses untuk
+  commit tag.
+- Jangan memakai pengujian lokal sebagai bukti merge/rilis; gunakan runner
+  GitHub Actions.
+
 ## Known findings and risks
 
 - `BUG-CI-001`: lint errors were previously suppressed by `continue-on-error: true` in `.github/workflows/build.yml`. The local remediation removes that suppression; verify the remediation in CI before marking it fully verified.

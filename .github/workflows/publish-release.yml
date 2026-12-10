@@ -88,6 +88,19 @@ jobs:
           fi
           echo "TAG_SHA=$sha" >> "$GITHUB_ENV"
 
+      # Gate wajib: reusable workflow Android tests harus sukses pada commit tag.
+      # Tanpa ini, rilis ditolak walau build/APK valid.
+      - name: Wajibkan gate Android tests (reusable workflow)
+        run: |
+          set -euo pipefail
+          run_id=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.name == "Android tests (infrastructure)")] | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$run_id" ]; then
+            echo "::error::tidak ada run 'Android tests (infrastructure)' sukses untuk $TAG_SHA; jalankan reusable workflow dulu"
+            exit 1
+          fi
+          echo "gate Android tests: run $run_id"
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
