@@ -129,9 +129,10 @@ class VpnRouteContractTest {
                 VelumFormat.isWarpActive(ipv6Trace)
             )
 
-            // A unique DNS canary is sent from the app while VPN is active. The
-            // host-side tcpdump in leak-emulator.yml checks that this name never
-            // appears in cleartext UDP/53 leaving the GitHub runner.
+            // A unique DNS canary is sent by the app while VPN is active. The
+            // host-side tcpdump in leak-emulator.yml checks that the exact query
+            // name never appears in cleartext UDP/53 leaving the GitHub runner.
+            // The pcap and canary log are retained together for independent review.
             sendDnsCanaryThroughVpn()
         }
     }
