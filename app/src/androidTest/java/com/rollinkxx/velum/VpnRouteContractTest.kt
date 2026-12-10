@@ -230,6 +230,7 @@ class VpnRouteContractTest {
             TestSupport.waitFor(120_000) {
                 (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
             })
+        Log.i("VelumLeakTest", "STEP=handshake_complete")
     }
 
     private fun disconnectWithUi(scenario: ActivityScenario<MainActivity>) {
