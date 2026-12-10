@@ -2,6 +2,11 @@ name: leak-emulator
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "app/src/androidTest/**"
+      - ".github/workflows/leak-emulator.yml"
   schedule:
     - cron: "0 3 * * *"
   # Verifikasi awal dari branch: workflow_dispatch baru tersedia setelah file
