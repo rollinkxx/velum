@@ -27,6 +27,9 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
 import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import android.util.Log
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SNIHostName
@@ -118,10 +121,9 @@ class VpnRouteContractTest {
 
             // Resolusi nama harus berhasil dan koneksi dipaksa memakai alamat IPv6
             // yang dipilih. TLS tetap memvalidasi hostname Cloudflare melalui SNI.
-            val ipv6Address = java.net.InetAddress.getAllByName("www.cloudflare.com")
-                .filterIsInstance<Inet6Address>()
-                .firstOrNull()
-                ?: throw AssertionError("www.cloudflare.com tidak memiliki AAAA yang dapat dipakai")
+            Log.i("VelumLeakTest", "STEP=resolve_cloudflare_aaaa_start")
+            val ipv6Address = resolveCloudflareIpv6()
+            Log.i("VelumLeakTest", "STEP=resolve_cloudflare_aaaa_complete address=${ipv6Address.hostAddress}")
             val ipv6Trace = VelumFormat.parseTrace(traceTextOverIpv6(ipv6Address))
             assertTrue(
                 "egress IPv6 tidak menunjukkan WARP (address=" + ipv6Address.hostAddress +
@@ -134,6 +136,28 @@ class VpnRouteContractTest {
             // name never appears in cleartext UDP/53 leaving the GitHub runner.
             // The pcap and canary log are retained together for independent review.
             sendDnsCanaryThroughVpn()
+        }
+    }
+
+    /**
+     * Android's synchronous InetAddress resolver has no caller-supplied timeout.
+     * Bound this network-dependent test so a broken VPN DNS path cannot hang CI.
+     */
+    private fun resolveCloudflareIpv6(): Inet6Address {
+        val executor = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "velum-test-dns").apply { isDaemon = true }
+        }
+        try {
+            return executor.submit<Inet6Address> {
+                InetAddress.getAllByName("www.cloudflare.com")
+                    .filterIsInstance<Inet6Address>()
+                    .firstOrNull()
+                    ?: throw AssertionError("www.cloudflare.com tidak memiliki AAAA yang dapat dipakai")
+            }.get(20, TimeUnit.SECONDS)
+        } catch (e: TimeoutException) {
+            throw AssertionError("DNS AAAA www.cloudflare.com tidak merespons dalam 20 detik", e)
+        } finally {
+            executor.shutdownNow()
         }
     }
 
