@@ -1,11 +1,19 @@
 # Calls the shared pipeline from rollinkxx/android-testing-infrastructure.
 # instrumented.yml keeps using Gradle Managed Device; this workflow proves the
-# same suite also runs on a reactivecircus AVD. Dispatch only, so no duplicate
-# runs on every push.
+# same suite also runs on a reactivecircus AVD. Wajib hijau sebelum merge dan
+# sebelum publish-release (lihat AGENTS.md).
 name: Android tests (infrastructure)
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: infra-test-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
