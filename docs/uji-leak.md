@@ -87,9 +87,10 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt`.
   - `ip route show table all` harus memuat default IPv4 via `tun*`/`wg*`;
   - `ip -6 route show table all` harus memuat default IPv6 via `tun*`/`wg*`;
   - active network harus bertipe VPN dan `LinkProperties` harus memuat DNS WARP `1.1.1.1` serta `1.0.0.1`;
+  - kueri DNS canary UDP ke `1.1.1.1:53` harus menerima respons dan nama canary tidak boleh terlihat sebagai cleartext UDP/53 pada egress host runner (pcap);
   - `VelumApi.fetchTrace()` melalui IPv4 harus `warp=on`/`plus`;
   - nama Cloudflare di-resolve, kemudian koneksi TLS dibuat ke AAAA IPv6 tertentu (bukan Happy Eyeballs); trace IPv6 juga harus `warp=on`/`plus`.
-- **Batas bukti DNS:** verifikasi `LinkProperties` membuktikan resolver yang dikonfigurasi VPN, bukan packet capture. DNS packet leak ke ISP masih memerlukan observasi paket di sisi jaringan luar dan tidak diklaim lulus oleh tes ini.
+- **Batas bukti DNS:** packet capture ini menguji satu kueri canary unik yang dibuat oleh aplikasi ke resolver `1.1.1.1:53`; nama itu tidak boleh muncul pada paket DNS cleartext yang keluar dari runner. Ini bukti untuk kueri canary pada emulator/runner tersebut, bukan jaminan universal untuk semua aplikasi, semua resolver, atau semua perangkat fisik/OEM.
 - Ini memakai Cloudflare WARP **nyata**; bila registrasi/jaringan gagal, tes
   gagal (tidak dipalsukan menjadi PASS).
 - Tes menunggu handshake WireGuard (`latestHandshakeMs > 0`) sebelum trace, lalu

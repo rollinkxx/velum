@@ -57,11 +57,45 @@ jobs:
           test -r /dev/kvm
           test -w /dev/kvm
 
+      - name: Pasang tcpdump dan mulai capture DNS egress
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tcpdump
+          mkdir -p build/leak-emulator
+          sudo sh -c 'exec tcpdump -i any -Q out -nn "udp dst port 53 and dst host 1.1.1.1" -U -w "$1"' _ "$GITHUB_WORKSPACE/build/leak-emulator/dns-egress.pcap" >/tmp/velum-tcpdump.log 2>&1 &
+          echo $! > "$RUNNER_TEMP/velum-tcpdump.pid"
+          sleep 2
+          sudo kill -0 "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")"
+
       # Hanya kelas ini; workflow instrumentasi biasa mengecualikannya (notClass).
       - name: Jalankan tes VpnService/route dengan WARP nyata
         run: |
-          ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
+          if ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest; then
+            test_rc=0
+          else
+            test_rc=$?
+          fi
+
+          # Stop host capture and correlate the app-generated canary against the
+          # packet payload. The exact canary must not appear on cleartext UDP/53.
+          if [ -f "$RUNNER_TEMP/velum-tcpdump.pid" ]; then
+            sudo kill "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")" 2>/dev/null || true
+          fi
+          sleep 1
+          adb logcat -d -s VelumLeakTest:I > build/leak-emulator/dns-canary.log || true
+          canary="$(sed -n 's/.*DNS_CANARY=//p' build/leak-emulator/dns-canary.log | tail -1 | tr -d '\r')"
+          if [ -z "$canary" ]; then
+            echo "::error::DNS canary tidak ditemukan dalam log instrumentasi"
+            exit 1
+          fi
+          sudo tcpdump -nn -A -r build/leak-emulator/dns-egress.pcap > build/leak-emulator/dns-egress.txt 2>/dev/null || true
+          if grep -Fq "$canary" build/leak-emulator/dns-egress.txt; then
+            echo "::error::DNS canary terlihat sebagai cleartext UDP/53 di egress host: $canary"
+            exit 1
+          fi
+          echo "DNS canary tidak terlihat sebagai cleartext UDP/53 pada egress runner: $canary"
+          exit "$test_rc"
 
       - name: Unggah laporan instrumentasi
         if: always()
@@ -71,4 +105,5 @@ jobs:
           path: |
             app/build/reports/androidTests/managedDevice/
             app/build/outputs/androidTest-results/
+            build/leak-emulator/
           if-no-files-found: warn

@@ -16,10 +16,17 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
+import java.util.UUID
+import android.util.Log
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLSocket
@@ -120,12 +127,64 @@ class VpnRouteContractTest {
                     ", warp=" + ipv6Trace.warp + ", colo=" + ipv6Trace.colo + ")",
                 VelumFormat.isWarpActive(ipv6Trace)
             )
+
+            // A unique DNS canary is sent from the app while VPN is active. The
+            // host-side tcpdump in leak-emulator.yml checks that this name never
+            // appears in cleartext UDP/53 leaving the GitHub runner.
+            sendDnsCanaryThroughVpn()
         }
     }
 
     private fun shell(command: String): String {
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+    }
+
+
+    private fun sendDnsCanaryThroughVpn() {
+        val canary = "velum-${UUID.randomUUID().toString().replace("-", "")}.invalid"
+        val id = java.security.SecureRandom().nextInt(0x1_0000)
+        val query = buildDnsQuery(id, canary)
+        Log.i("VelumLeakTest", "DNS_CANARY=$canary")
+
+        DatagramSocket().use { socket ->
+            socket.soTimeout = 10_000
+            val resolver = InetAddress.getByName("1.1.1.1")
+            socket.send(DatagramPacket(query, query.size, resolver, 53))
+
+            val buffer = ByteArray(2048)
+            val response = DatagramPacket(buffer, buffer.size)
+            socket.receive(response)
+            assertTrue("respons DNS terlalu pendek", response.length >= 12)
+            val responseId = ((response.data[response.offset].toInt() and 0xff) shl 8) or
+                (response.data[response.offset + 1].toInt() and 0xff)
+            assertEquals("DNS response ID tidak sesuai", id, responseId)
+            val flags = ((response.data[response.offset + 2].toInt() and 0xff) shl 8) or
+                (response.data[response.offset + 3].toInt() and 0xff)
+            assertTrue("paket yang diterima bukan DNS response", flags and 0x8000 != 0)
+        }
+    }
+
+    private fun buildDnsQuery(id: Int, name: String): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            out.writeShort(id)
+            out.writeShort(0x0100) // standard query, recursion desired
+            out.writeShort(1) // QDCOUNT
+            out.writeShort(0) // ANCOUNT
+            out.writeShort(0) // NSCOUNT
+            out.writeShort(0) // ARCOUNT
+            name.split('.').forEach { label ->
+                val encoded = label.toByteArray(Charsets.US_ASCII)
+                require(encoded.isNotEmpty() && encoded.size <= 63)
+                out.writeByte(encoded.size)
+                out.write(encoded)
+            }
+            out.writeByte(0)
+            out.writeShort(1) // QTYPE=A
+            out.writeShort(1) // QCLASS=IN
+        }
+        return bytes.toByteArray()
     }
 
     /**
