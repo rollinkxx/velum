@@ -128,6 +128,15 @@ android {
     }
 
     testOptions {
+        // Robolectric fetches android-all outside Gradle's dependency resolver.
+        // Use Google's Maven Central mirror to avoid intermittent 429 responses.
+        unitTests.all {
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2/",
+            )
+            it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+        }
         managedDevices {
             localDevices {
                 create("atd31") {
