@@ -1,6 +1,14 @@
 name: Android device compatibility matrix
 
 on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/device-matrix.yml"
   workflow_dispatch:
   schedule:
     - cron: "0 6 * * 1"
@@ -23,6 +31,8 @@ jobs:
         api-level: [24, 29, 35]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Verify WireGuard tunnel source checksum
         run: sha256sum --check third_party/wireguard-tunnel/SHA256SUMS
