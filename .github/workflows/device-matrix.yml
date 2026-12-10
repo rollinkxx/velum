@@ -47,6 +47,14 @@ jobs:
 
       - name: Verify KVM
         run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::/dev/kvm is missing; refusing to run an unaccelerated emulator."
+            exit 1
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::warning::runner user cannot access /dev/kvm; fixing ephemeral runner permissions"
+            sudo chmod 666 /dev/kvm
+          fi
           test -r /dev/kvm
           test -w /dev/kvm
           ls -l /dev/kvm
