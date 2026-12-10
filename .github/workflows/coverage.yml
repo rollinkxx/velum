@@ -76,10 +76,8 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            ./gradlew --no-daemon --stacktrace \
-              -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest \
-              :app:createDebugAndroidTestCoverageReport
+          script: >-
+            ./gradlew --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest :app:createDebugAndroidTestCoverageReport
 
       - name: Upload Android instrumented-test coverage
         if: always()
