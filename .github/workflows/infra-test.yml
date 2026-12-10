@@ -37,4 +37,5 @@ jobs:
       lint-tasks: ":app:lintDebug"
       instrumented-tasks: ":app:connectedDebugAndroidTest"
       instrumented-args: "-Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest"
+      run-workflow-security-scan: true
       artifact-prefix: velum
