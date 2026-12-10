@@ -36,6 +36,8 @@ jobs:
       - uses: actions/checkout@v7
 
       # AAR lokal adalah bagian dari supply chain aplikasi. Verifikasi checksum
+        with:
+          persist-credentials: false
       # sebelum Gradle dijalankan agar artifact yang berubah atau korup tidak pernah
       # masuk ke APK. Path pada SHA256SUMS sengaja relatif supaya portable di CI.
       - name: Verifikasi checksum tunnel WireGuard
@@ -223,6 +225,8 @@ jobs:
     if: vars.ENABLE_RELEASE_SIGNING == 'true' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
         with:
           fetch-depth: 0
 
