@@ -9,10 +9,10 @@ on:
       - ".github/workflows/leak-emulator.yml"
   schedule:
     - cron: "0 3 * * *"
-  # Verifikasi awal dari branch: workflow_dispatch baru tersedia setelah file
-  # ini ada di branch default. Perubahan tes/workflow memicu run yang sama.
+  # Hanya main: PR sudah ditangani pull_request; push semua branch membuat
+  # dua run untuk commit yang sama dan menyisakan check cancelled.
   push:
-    branches: ["**"]
+    branches: ["main"]
     paths:
       - "app/src/androidTest/**"
       - ".github/workflows/leak-emulator.yml"

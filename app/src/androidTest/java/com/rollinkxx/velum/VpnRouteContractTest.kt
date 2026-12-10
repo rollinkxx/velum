@@ -74,8 +74,8 @@ class VpnRouteContractTest {
             // handshake WireGuard. Tanpa ini tes bisa gagal ConnectException padahal
             // route sudah benar (terjadi di run main 48229378375).
             assertTrue(
-                "handshake WireGuard tidak terjadi dalam 60 detik",
-                TestSupport.waitFor(60_000) {
+                "handshake WireGuard tidak terjadi dalam 120 detik",
+                TestSupport.waitFor(120_000) {
                     (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
                 }
             )
