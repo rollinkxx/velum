@@ -18,7 +18,8 @@ on:
       - ".github/workflows/leak-emulator.yml"
 
 concurrency:
-  group: leak-emulator-${{ github.ref }}
+  # Push and pull_request runs for the same branch must share one slot.
+  group: leak-emulator-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
