@@ -21,6 +21,13 @@ class MainActivityLifecycleTest {
     @Before
     fun setUp() {
         TestSupport.resetAppState(context)
+        // API 33+: dialog POST_NOTIFICATIONS dari onCreate mem-pause Activity dan
+        // membuat recreate() menunggu RESUMED tanpa batas. Ini prasyarat lingkungan,
+        // bukan perubahan perilaku aplikasi.
+        assumeTrue(
+            "Izin notifikasi tidak dapat diberikan di emulator",
+            TestSupport.grantNotificationPermission(context)
+        )
     }
 
     @After
