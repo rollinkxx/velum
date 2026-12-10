@@ -62,8 +62,16 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tcpdump
           mkdir -p build/leak-emulator
-          sudo sh -c 'echo $ > "$1"; exec tcpdump -i any -Q out -nn "udp dst port 53 and dst host 1.1.1.1" -U -w "$2"' _ "$RUNNER_TEMP/velum-tcpdump.pid" "$GITHUB_WORKSPACE/build/leak-emulator/dns-egress.pcap" >/tmp/velum-tcpdump.log 2>&1 &
-          sleep 2
+          sudo tcpdump -i any -Q out -nn "udp dst port 53 and dst host 1.1.1.1" -U -w "$GITHUB_WORKSPACE/build/leak-emulator/dns-egress.pcap" >/tmp/velum-tcpdump.log 2>&1 &
+          for attempt in $(seq 1 10); do
+            pid="$(sudo pgrep -n -f 'tcpdump -i any -Q out')"
+            if [ -n "$pid" ]; then
+              echo "$pid" > "$RUNNER_TEMP/velum-tcpdump.pid"
+              break
+            fi
+            sleep 1
+          done
+          test -s "$RUNNER_TEMP/velum-tcpdump.pid"
           sudo kill -0 "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")"
 
       # Hanya kelas ini; workflow instrumentasi biasa mengecualikannya (notClass).
