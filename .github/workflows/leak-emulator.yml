@@ -64,14 +64,18 @@ jobs:
           mkdir -p build/leak-emulator
           sudo tcpdump -i any -Q out -nn "udp dst port 53 and dst host 1.1.1.1" -U -w "$GITHUB_WORKSPACE/build/leak-emulator/dns-egress.pcap" >/tmp/velum-tcpdump.log 2>&1 &
           for attempt in $(seq 1 10); do
-            pid="$(sudo pgrep -n -f 'tcpdump -i any -Q out')"
-            if [ -n "$pid" ]; then
+            pid="$(sudo pgrep -n -x tcpdump || true)"
+            if [ -n "$pid" ] && sudo kill -0 "$pid" 2>/dev/null; then
               echo "$pid" > "$RUNNER_TEMP/velum-tcpdump.pid"
               break
             fi
             sleep 1
           done
-          test -s "$RUNNER_TEMP/velum-tcpdump.pid"
+          if [ ! -s "$RUNNER_TEMP/velum-tcpdump.pid" ]; then
+            echo "::error::tcpdump did not remain running; startup log follows"
+            cat /tmp/velum-tcpdump.log
+            exit 1
+          fi
           sudo kill -0 "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")"
 
       # Hanya kelas ini; workflow instrumentasi biasa mengecualikannya (notClass).
