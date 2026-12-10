@@ -13,7 +13,7 @@ dijalankan dari apa yang belum.
 | Lapisan | Di mana | Apa yang dibuktikan | Status |
 |---|---|---|---|
 | **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384) (kernel `7.0.0-1020-azure`). |
-| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48231889724`](https://github.com/rollinkxx/velum/actions/runs/48231889724), 1 tes/0 gagal, setelah tes menunggu handshake WireGuard. Run main [`48229378375`](https://github.com/rollinkxx/velum/actions/runs/48229378375) sebelumnya **FAIL** (`ConnectException` ke `1.1.1.1:443`) karena tes tidak menunggu handshake; itu sudah diperbaiki. Instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446) 5 tes/0 gagal dengan kelas ini dikecualikan. Satu run GMD; bukan matriks perangkat. |
+| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android memasang default route IPv4+IPv6, resolver VPN sesuai konfigurasi WARP, IPv4 trace WARP, dan koneksi HTTPS yang dipaksa melalui alamat IPv6 Cloudflare juga menunjukkan WARP. | **PASS** — CI [`48231889724`](https://github.com/rollinkxx/velum/actions/runs/48231889724), 1 tes/0 gagal, setelah tes menunggu handshake WireGuard. Run main [`48229378375`](https://github.com/rollinkxx/velum/actions/runs/48229378375) sebelumnya **FAIL** (`ConnectException` ke `1.1.1.1:443`) karena tes tidak menunggu handshake; itu sudah diperbaiki. Instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446) 5 tes/0 gagal dengan kelas ini dikecualikan. Satu run GMD; bukan matriks perangkat. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
 ### KVM
@@ -86,7 +86,10 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt`.
 - Tes menyalakan VPN lewat UI, menunggu `Tunnel.State.UP` (90 dtk), lalu:
   - `ip route show table all` harus memuat default IPv4 via `tun*`/`wg*`;
   - `ip -6 route show table all` harus memuat default IPv6 via `tun*`/`wg*`;
-  - `VelumApi.fetchTrace()` harus `warp=on`/`plus`.
+  - active network harus bertipe VPN dan `LinkProperties` harus memuat DNS WARP `1.1.1.1` serta `1.0.0.1`;
+  - `VelumApi.fetchTrace()` melalui IPv4 harus `warp=on`/`plus`;
+  - nama Cloudflare di-resolve, kemudian koneksi TLS dibuat ke AAAA IPv6 tertentu (bukan Happy Eyeballs); trace IPv6 juga harus `warp=on`/`plus`.
+- **Batas bukti DNS:** verifikasi `LinkProperties` membuktikan resolver yang dikonfigurasi VPN, bukan packet capture. DNS packet leak ke ISP masih memerlukan observasi paket di sisi jaringan luar dan tidak diklaim lulus oleh tes ini.
 - Ini memakai Cloudflare WARP **nyata**; bila registrasi/jaringan gagal, tes
   gagal (tidak dipalsukan menjadi PASS).
 - Tes menunggu handshake WireGuard (`latestHandshakeMs > 0`) sebelum trace, lalu

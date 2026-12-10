@@ -1,6 +1,8 @@
 package com.rollinkxx.velum
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.ParcelFileDescriptor
 import android.widget.Button
 import androidx.test.core.app.ActivityScenario
@@ -14,8 +16,14 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.net.Inet6Address
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SNIHostName
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 /**
  * Lapisan EMULATOR + JARINGAN NYATA (Cloudflare WARP).
@@ -76,8 +84,41 @@ class VpnRouteContractTest {
             // emulator, dan 1.1.1.1/cdn-cgi/trace tetap membuktikan egress WARP.
             val trace = VelumFormat.parseTrace(traceText())
             assertTrue(
-                "lalu lintas aplikasi tidak lewat WARP (warp=${trace.warp}, colo=${trace.colo})",
+                "lalu lintas IPv4 aplikasi tidak lewat WARP (warp=" + trace.warp + ", colo=" + trace.colo + ")",
                 VelumFormat.isWarpActive(trace)
+            )
+
+            // Pastikan resolver yang dipasang VpnService adalah resolver WARP.
+            // Ini memverifikasi konfigurasi DNS aktif; bukan packet capture untuk
+            // membuktikan tidak ada paket DNS yang bocor ke ISP.
+            val connectivity = context.getSystemService(ConnectivityManager::class.java)
+            val activeNetwork = connectivity.activeNetwork
+                ?: throw AssertionError("tidak ada active network setelah VPN tersambung")
+            val capabilities = connectivity.getNetworkCapabilities(activeNetwork)
+                ?: throw AssertionError("network capabilities tidak tersedia")
+            assertTrue(
+                "active network bukan transport VPN",
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            )
+            val linkProperties = connectivity.getLinkProperties(activeNetwork)
+                ?: throw AssertionError("LinkProperties VPN tidak tersedia")
+            val dnsServers = linkProperties.dnsServers.mapNotNull { it.hostAddress?.substringBefore("%") }.toSet()
+            assertTrue(
+                "resolver DNS VPN tidak sesuai: " + dnsServers,
+                dnsServers.containsAll(setOf("1.1.1.1", "1.0.0.1"))
+            )
+
+            // Resolusi nama harus berhasil dan koneksi dipaksa memakai alamat IPv6
+            // yang dipilih. TLS tetap memvalidasi hostname Cloudflare melalui SNI.
+            val ipv6Address = java.net.InetAddress.getAllByName("www.cloudflare.com")
+                .filterIsInstance<Inet6Address>()
+                .firstOrNull()
+                ?: throw AssertionError("www.cloudflare.com tidak memiliki AAAA yang dapat dipakai")
+            val ipv6Trace = VelumFormat.parseTrace(traceTextOverIpv6(ipv6Address))
+            assertTrue(
+                "egress IPv6 tidak menunjukkan WARP (address=" + ipv6Address.hostAddress +
+                    ", warp=" + ipv6Trace.warp + ", colo=" + ipv6Trace.colo + ")",
+                VelumFormat.isWarpActive(ipv6Trace)
             )
         }
     }
@@ -85,6 +126,65 @@ class VpnRouteContractTest {
     private fun shell(command: String): String {
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+    }
+
+    /**
+     * Resolves a Cloudflare AAAA record, then connects to that exact IPv6 address.
+     * The TLS peer name and SNI stay www.cloudflare.com, so certificate validation
+     * remains enabled while the test proves IPv6 egress rather than Happy Eyeballs.
+     */
+    private fun traceTextOverIpv6(address: Inet6Address): String {
+        val tcp = Socket()
+        tcp.connect(InetSocketAddress(address, 443), 15_000)
+        val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory)
+            .createSocket(tcp, "www.cloudflare.com", 443, true) as SSLSocket
+        try {
+            tls.soTimeout = 15_000
+            val parameters = tls.sslParameters
+            parameters.endpointIdentificationAlgorithm = "HTTPS"
+            parameters.serverNames = listOf(SNIHostName("www.cloudflare.com"))
+            tls.sslParameters = parameters
+            tls.startHandshake()
+            tls.outputStream.write(
+                (
+                    "GET /cdn-cgi/trace HTTP/1.1\\r\\n" +
+                        "Host: www.cloudflare.com\\r\\n" +
+                        "Connection: close\\r\\n\\r\\n"
+                    ).toByteArray(Charsets.US_ASCII)
+            )
+            val response = tls.inputStream.bufferedReader().use { it.readText() }
+            val separator = response.indexOf("\\r\\n\\r\\n")
+            check(separator >= 0) { "respons HTTP IPv6 tidak memiliki pemisah header/body" }
+            val headers = response.substring(0, separator)
+            check(headers.startsWith("HTTP/1.1 200") || headers.startsWith("HTTP/1.0 200")) {
+                "trace IPv6 gagal: " + headers.lineSequence().firstOrNull().orEmpty()
+            }
+            val body = response.substring(separator + 4)
+            return if (headers.contains("transfer-encoding: chunked", ignoreCase = true)) {
+                decodeChunkedBody(body)
+            } else {
+                body
+            }
+        } finally {
+            tls.close()
+        }
+    }
+
+    private fun decodeChunkedBody(raw: String): String {
+        val output = StringBuilder()
+        var offset = 0
+        while (offset < raw.length) {
+            val lineEnd = raw.indexOf("\\r\\n", offset)
+            if (lineEnd < 0) break
+            val size = raw.substring(offset, lineEnd).substringBefore(";").trim().toIntOrNull(16) ?: break
+            offset = lineEnd + 2
+            if (size == 0) break
+            if (offset + size > raw.length) break
+            output.append(raw, offset, offset + size)
+            offset += size
+            if (raw.startsWith("\\r\\n", offset)) offset += 2
+        }
+        return output.toString()
     }
 
     private fun traceText(): String {
