@@ -86,35 +86,44 @@ jobs:
           fi
           sudo kill -0 "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")"
 
-      # Hanya kelas ini; workflow instrumentasi biasa mengecualikannya (notClass).
+      # GMD `atd31DebugAndroidTest` can hang at "waiting for device" when the
+      # emulator package updates. Use the same pinned android-emulator-runner
+      # action as device-matrix.yml, with a hard step timeout.
       - name: Jalankan tes VpnService/route dengan WARP nyata
-        run: |
-          if ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest; then
-            test_rc=0
-          else
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 31
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set +e
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
             test_rc=$?
-          fi
 
-          # Stop host capture and correlate the app-generated canary against the
-          # packet payload. The exact canary must not appear on cleartext UDP/53.
-          if [ -f "$RUNNER_TEMP/velum-tcpdump.pid" ]; then
-            sudo kill "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")" 2>/dev/null || true
-          fi
-          sleep 1
-          adb logcat -d -s VelumLeakTest:I > build/leak-emulator/dns-canary.log || true
-          canary="$(sed -n 's/.*DNS_CANARY=//p' build/leak-emulator/dns-canary.log | tail -1 | tr -d '\r')"
-          if [ -z "$canary" ]; then
-            echo "::error::DNS canary tidak ditemukan dalam log instrumentasi"
-            exit 1
-          fi
-          sudo tcpdump -nn -A -r build/leak-emulator/dns-egress.pcap > build/leak-emulator/dns-egress.txt 2>/dev/null || true
-          if grep -Fq "$canary" build/leak-emulator/dns-egress.txt; then
-            echo "::error::DNS canary terlihat sebagai cleartext UDP/53 di egress host: $canary"
-            exit 1
-          fi
-          echo "DNS canary tidak terlihat sebagai cleartext UDP/53 pada egress runner: $canary"
-          exit "$test_rc"
+            # Stop host capture and correlate the app-generated canary against the
+            # packet payload. The exact canary must not appear on cleartext UDP/53.
+            if [ -f "$RUNNER_TEMP/velum-tcpdump.pid" ]; then
+              sudo kill "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")" 2>/dev/null || true
+            fi
+            sleep 1
+            adb logcat -d -s VelumLeakTest:I > build/leak-emulator/dns-canary.log || true
+            canary="$(sed -n 's/.*DNS_CANARY=//p' build/leak-emulator/dns-canary.log | tail -1 | tr -d '\r')"
+            if [ -z "$canary" ]; then
+              echo "::error::DNS canary tidak ditemukan dalam log instrumentasi"
+              exit 1
+            fi
+            sudo tcpdump -nn -A -r build/leak-emulator/dns-egress.pcap > build/leak-emulator/dns-egress.txt 2>/dev/null || true
+            if grep -Fq "$canary" build/leak-emulator/dns-egress.txt; then
+              echo "::error::DNS canary terlihat sebagai cleartext UDP/53 di egress host: $canary"
+              exit 1
+            fi
+            echo "DNS canary tidak terlihat sebagai cleartext UDP/53 pada egress runner: $canary"
+            exit "$test_rc"
 
       - name: Unggah laporan instrumentasi
         if: always()
