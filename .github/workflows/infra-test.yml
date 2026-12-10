@@ -6,9 +6,6 @@ name: Android tests (infrastructure)
 
 on:
   workflow_dispatch:
-  # SEMENTARA untuk verifikasi branch; hapus sebelum merge.
-  push:
-    branches: [ci/infra-integration]
 
 permissions:
   contents: read
