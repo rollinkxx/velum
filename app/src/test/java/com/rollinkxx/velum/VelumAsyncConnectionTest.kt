@@ -259,6 +259,31 @@ class VelumAsyncConnectionTest {
         verify(exactly = 1) { VelumEndpointFallback.rememberWorkingEndpoint(prefs) }
     }
 
+
+    @Test
+    fun rejectedWorkerStillCompletesFalseExactlyOnce() {
+        // Regressi lifecycle: executor dapat ditutup saat monitor/service dihentikan.
+        // Operasi yang ditolak tidak boleh meninggalkan caller menunggu completion selamanya.
+        val rejectedWorker = Executors.newSingleThreadExecutor().also { it.shutdownNow() }
+        val result = AtomicReference<Boolean>()
+        val completions = AtomicInteger()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(rejectedWorker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completions.incrementAndGet()
+            completed.countDown()
+        }
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        assertEquals(1, completions.get())
+        assertEquals(0, awaitCalls.get())
+        verify(exactly = 0) { VelumTunnel.up(any(), any()) }
+    }
+
+
     private fun AtomicInteger.awaitAtLeast(expected: Int) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
         while (get() < expected && System.nanoTime() < deadline) {
