@@ -289,11 +289,6 @@ class VpnRouteContractTest {
         runCatching { shell("pm enable --user 0 '" + vpnServiceComponent + "'") }
     }
 
-    private fun shell(command: String): String {
-        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
-    }
-
     /**
      * Android's synchronous InetAddress resolver has no caller-supplied timeout.
      * Bound this network-dependent test so a broken VPN DNS path cannot hang CI.
