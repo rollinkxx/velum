@@ -147,13 +147,13 @@ class VpnRouteContractTest {
             tls.startHandshake()
             tls.outputStream.write(
                 (
-                    "GET /cdn-cgi/trace HTTP/1.1\\r\\n" +
-                        "Host: www.cloudflare.com\\r\\n" +
-                        "Connection: close\\r\\n\\r\\n"
+                    "GET /cdn-cgi/trace HTTP/1.1\r\n" +
+                        "Host: www.cloudflare.com\r\n" +
+                        "Connection: close\r\n\r\n"
                     ).toByteArray(Charsets.US_ASCII)
             )
             val response = tls.inputStream.bufferedReader().use { it.readText() }
-            val separator = response.indexOf("\\r\\n\\r\\n")
+            val separator = response.indexOf("\r\n\r\n")
             check(separator >= 0) { "respons HTTP IPv6 tidak memiliki pemisah header/body" }
             val headers = response.substring(0, separator)
             check(headers.startsWith("HTTP/1.1 200") || headers.startsWith("HTTP/1.0 200")) {
@@ -174,7 +174,7 @@ class VpnRouteContractTest {
         val output = StringBuilder()
         var offset = 0
         while (offset < raw.length) {
-            val lineEnd = raw.indexOf("\\r\\n", offset)
+            val lineEnd = raw.indexOf("\r\n", offset)
             if (lineEnd < 0) break
             val size = raw.substring(offset, lineEnd).substringBefore(";").trim().toIntOrNull(16) ?: break
             offset = lineEnd + 2
@@ -182,7 +182,7 @@ class VpnRouteContractTest {
             if (offset + size > raw.length) break
             output.append(raw, offset, offset + size)
             offset += size
-            if (raw.startsWith("\\r\\n", offset)) offset += 2
+            if (raw.startsWith("\r\n", offset)) offset += 2
         }
         return output.toString()
     }
