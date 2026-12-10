@@ -101,8 +101,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
             set +e
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
             test_rc=$?
 
             # Stop host capture and correlate the app-generated canary against the
