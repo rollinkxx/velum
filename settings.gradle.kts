@@ -18,6 +18,7 @@ dependencyResolutionManagement {
                 includeGroup("org.jacoco")
                 // JaCoCo metadata imports ASM BOMs; keep this transitive group on the mirror too.
                 includeGroup("org.ow2.asm")
+                includeGroup("org.ow2")
             }
         }
         mavenCentral()
