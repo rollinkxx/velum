@@ -63,8 +63,10 @@ class VelumAsyncConnectionTest {
                 any<(Boolean) -> Unit>()
             )
         } answers {
-            awaitCalls.incrementAndGet()
+            // Publish the callback before advancing the counter; the test thread
+            // polls the counter and must never observe a count without its callback.
             handshakeCallback.set(arg(4))
+            awaitCalls.incrementAndGet()
             handshakeOperation
         }
     }

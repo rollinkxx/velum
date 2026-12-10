@@ -79,8 +79,8 @@ jobs:
         run: |
           {
             echo "## Velum JaCoCo coverage"
-            echo "- JVM/Robolectric unit coverage: `app/build/reports/coverage/test/debug/`"
-            echo "- Android instrumented coverage: `app/build/reports/coverage/androidTest/debug/`"
+            echo '- JVM/Robolectric unit coverage: `app/build/reports/coverage/test/debug/`'
+            echo '- Android instrumented coverage: `app/build/reports/coverage/androidTest/debug/`'
             echo "- This workflow measures executed code, not correctness."
             echo "- VpnRouteContractTest remains in the separate real-network leak workflow."
           } >> "$GITHUB_STEP_SUMMARY"
