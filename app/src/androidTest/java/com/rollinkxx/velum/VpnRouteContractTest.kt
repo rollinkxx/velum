@@ -1,15 +1,12 @@
 package com.rollinkxx.velum
 
-import android.os.Build
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.os.ParcelFileDescriptor
 import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.wireguard.android.backend.Tunnel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,7 +57,7 @@ class VpnRouteContractTest {
 
     @After
     fun tearDown() {
-        clearAlwaysOnLockdown()
+        TestSupport.clearAlwaysOnLockdown(context)
         val prefs = runCatching { Prefs.of(context) }.getOrNull()
         if (prefs != null) runCatching { VelumTunnel.cancelIntent(prefs) }
         runCatching { ReconnectMonitor.stop(context) }
@@ -88,8 +85,8 @@ class VpnRouteContractTest {
                 }
             )
 
-            val v4 = shell("ip route show table all")
-            val v6 = shell("ip -6 route show table all")
+            val v4 = TestSupport.shell("ip route show table all")
+            val v6 = TestSupport.shell("ip -6 route show table all")
             assertTrue(
                 "tidak ada default IPv4 melalui interface tunnel:\n$v4",
                 Regex("default.*dev (tun|wg)[0-9]*").containsMatchIn(v4)
@@ -150,7 +147,7 @@ class VpnRouteContractTest {
     @Test
     fun disconnectRemovesVpnRoutesAndBootReceiverCanRestoreRegisteredTunnel() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            connectWithUi(scenario)
+            TestSupport.connectWithUi(scenario)
             val prefs = Prefs.of(context)
             assertTrue(
                 "successful connection must persist wasUp",
@@ -164,7 +161,7 @@ class VpnRouteContractTest {
             // the protected broadcast so Android supplies a real PendingResult to goAsync().
             assertTrue("could not persist boot intent", prefs.setWasUpDurable(true))
             val receiver = context.packageName + "/com.rollinkxx.velum.BootReceiver"
-            val output = shell("am broadcast -a android.intent.action.BOOT_COMPLETED -n " + receiver)
+            val output = TestSupport.shell("am broadcast -a android.intent.action.BOOT_COMPLETED -n " + receiver)
             assertFalse("BOOT_COMPLETED broadcast failed: " + output, output.contains("Error", true))
             assertTrue(
                 "BootReceiver did not record BOOT_OK after a real WARP reconnect",
@@ -178,77 +175,6 @@ class VpnRouteContractTest {
             assertEquals(VelumDiagnostics.BOOT_OK, VelumDiagnostics.decodeBoot(prefs.bootRecord)?.outcome)
             assertTrue("reconnect monitor must be active after boot recovery", ReconnectMonitor.isActive)
         }
-    }
-
-    @Test
-    fun alwaysOnLockdownBlocksSeparateTestAppUidWhenVpnServiceIsUnavailable() {
-        assumeTrue("Always-on/lockdown test requires Android API 29+", Build.VERSION.SDK_INT >= 29)
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            // Configure Always-on/lockdown while the VPN is down. These are the
-            // same secure settings the system Settings UI writes; shell has
-            // WRITE_SECURE_SETTINGS, so this does not need a Device Owner.
-            shell("settings put secure always_on_vpn_app " + context.packageName)
-            shell("settings put secure always_on_vpn_lockdown 1")
-            assertEquals(
-                "always_on_vpn_app tidak tersimpan",
-                context.packageName,
-                shell("settings get secure always_on_vpn_app").trim()
-            )
-            assertEquals(
-                "always_on_vpn_lockdown tidak tersimpan",
-                "1",
-                shell("settings get secure always_on_vpn_lockdown").trim()
-            )
-            connectWithUi(scenario)
-            Log.i("VelumLeakTest", "ALWAYS_ON_STATE=" + VelumTunnel.alwaysOnState())
-            assertTrue(
-                "Velum VpnService did not observe Always-on and lockdown enabled",
-                TestSupport.waitFor(15_000) {
-                    val state = VelumTunnel.alwaysOnState()
-                    state?.alwaysOn == true && state.lockdown
-                }
-            )
-            assertEquals(
-                "separate androidTest UID should reach network through active VPN",
-                "CONNECTED",
-                networkProbe()
-            )
-            val vpnServiceComponent =
-                context.packageName + "/com.wireguard.android.backend.GoBackend\$VpnService"
-            val disableOutput = shell("pm disable-user --user 0 '" + vpnServiceComponent + "'")
-            assertFalse("could not disable VPN service component: " + disableOutput, disableOutput.contains("Error", true))
-            assertTrue(
-                "lockdown did not block separate androidTest UID after VpnService stopped",
-                TestSupport.waitFor(20_000) {
-                    networkProbe().startsWith("BLOCKED:")
-                }
-            )
-        }
-    }
-
-    private fun connectWithUi(scenario: ActivityScenario<MainActivity>) {
-        Log.i("VelumLeakTest", "STEP=connect_ui_start")
-        repeat(2) { attempt ->
-            val baselineHandshake = VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
-            if (VelumTunnel.state != Tunnel.State.UP) {
-                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
-            }
-            val up = TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
-            val handshake = up && TestSupport.waitFor(120_000) {
-                val now = VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
-                now > 0L && now != baselineHandshake
-            }
-            if (up && handshake) {
-                Log.i("VelumLeakTest", "STEP=handshake_complete")
-                return
-            }
-            Log.w("VelumLeakTest", "STEP=handshake_retry attempt=${attempt + 1} up=$up")
-            if (VelumTunnel.state == Tunnel.State.UP) {
-                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
-                TestSupport.waitFor(30_000) { VelumTunnel.state == Tunnel.State.DOWN }
-            }
-        }
-        throw AssertionError("WireGuard handshake did not complete after 2 attempts")
     }
 
     private fun disconnectWithUi(scenario: ActivityScenario<MainActivity>) {
@@ -266,8 +192,8 @@ class VpnRouteContractTest {
     }
 
     private fun assertNoVpnRouteOrTransport() {
-        val v4 = shell("ip route show table all")
-        val v6 = shell("ip -6 route show table all")
+        val v4 = TestSupport.shell("ip route show table all")
+        val v6 = TestSupport.shell("ip -6 route show table all")
         assertFalse("IPv4 default route still points through VPN: " + v4,
             Regex("default.*dev (tun|wg)[0-9]*").containsMatchIn(v4))
         assertFalse("IPv6 default route still points through VPN: " + v6,
@@ -277,21 +203,6 @@ class VpnRouteContractTest {
         val capabilities = active?.let(connectivity::getNetworkCapabilities)
         assertFalse("active network still reports VPN transport after disconnect",
             capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true)
-    }
-
-    private fun networkProbe(): String = try {
-        Socket().use { it.connect(InetSocketAddress("1.1.1.1", 443), 5_000) }
-        "CONNECTED"
-    } catch (error: Exception) {
-        "BLOCKED:" + error.javaClass.simpleName
-    }
-
-    private fun clearAlwaysOnLockdown() {
-        runCatching { shell("settings delete secure always_on_vpn_app") }
-        runCatching { shell("settings put secure always_on_vpn_lockdown 0") }
-        val vpnServiceComponent =
-            context.packageName + "/com.wireguard.android.backend.GoBackend\$VpnService"
-        runCatching { shell("pm enable --user 0 '" + vpnServiceComponent + "'") }
     }
 
     /**
@@ -315,12 +226,6 @@ class VpnRouteContractTest {
             executor.shutdownNow()
         }
     }
-
-    private fun shell(command: String): String {
-        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
-    }
-
 
     private fun sendDnsCanaryThroughVpn() {
         val canary = "velum-${UUID.randomUUID().toString().replace("-", "")}.invalid"

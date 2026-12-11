@@ -4,7 +4,14 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import android.widget.Button
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import com.wireguard.android.backend.Tunnel
+import java.net.InetSocketAddress
+import java.net.Socket
 
 /** Prasyarat bersama agar tes instrumentasi tidak saling mewarisi state. */
 object TestSupport {
@@ -23,12 +30,62 @@ object TestSupport {
      */
     fun grantVpnConsent(context: Context): Boolean = try {
         val pkg = context.packageName
-        InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("appops set $pkg ACTIVATE_VPN allow")
-            .close()
-        true
+        val setOutput = shell("appops set $pkg ACTIVATE_VPN allow")
+        val getOutput = shell("appops get $pkg ACTIVATE_VPN")
+        !setOutput.contains("Error", ignoreCase = true) &&
+            getOutput.contains("allow", ignoreCase = true)
     } catch (_: Exception) {
         false
+    }
+
+    fun shell(command: String): String {
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+    }
+
+    fun networkProbe(): String = try {
+        Socket().use { it.connect(InetSocketAddress("1.1.1.1", 443), 5_000) }
+        "CONNECTED"
+    } catch (error: Exception) {
+        "BLOCKED:" + error.javaClass.simpleName
+    }
+
+    fun connectWithUi(scenario: ActivityScenario<MainActivity>) {
+        Log.i("VelumLeakTest", "STEP=connect_ui_start")
+        repeat(2) { attempt ->
+            val baselineHandshake = VelumTunnel.traffic(
+                InstrumentationRegistry.getInstrumentation().targetContext
+            )?.latestHandshakeMs ?: 0L
+            if (VelumTunnel.state != Tunnel.State.UP) {
+                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+            }
+            val up = waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
+            val handshake = up && waitFor(120_000) {
+                val now = VelumTunnel.traffic(
+                    InstrumentationRegistry.getInstrumentation().targetContext
+                )?.latestHandshakeMs ?: 0L
+                now > 0L && now != baselineHandshake
+            }
+            if (up && handshake) {
+                Log.i("VelumLeakTest", "STEP=handshake_complete")
+                return
+            }
+            Log.w("VelumLeakTest", "STEP=handshake_retry attempt=${attempt + 1} up=$up")
+            if (VelumTunnel.state == Tunnel.State.UP) {
+                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+                waitFor(30_000) { VelumTunnel.state == Tunnel.State.DOWN }
+            }
+        }
+        throw AssertionError("WireGuard handshake did not complete after 2 attempts")
+    }
+
+    fun clearAlwaysOnLockdown(context: Context) {
+        runCatching { shell("settings delete secure always_on_vpn_app") }
+        runCatching { shell("settings put secure always_on_vpn_lockdown 0") }
+        val vpnServiceComponent =
+            context.packageName + "/com.wireguard.android.backend.GoBackend\$VpnService"
+        runCatching { shell("pm enable --user 0 '$vpnServiceComponent'") }
     }
 
     /**

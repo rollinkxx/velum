@@ -18,13 +18,15 @@
 
 ## Current audit baseline
 
+- Latest PR/forensic audit: `docs/audits/2026-12-11-pr71-forensic-audit.md`
+  (PR #71 head `ecabd409`, base `main` @ `7d1d7d0`, tag `v0.1.16`)
 - Latest UI/UX audit: `docs/audits/2026-12-09-ui-ux-audit.md`
   (audited `main` @ `5bc456474129abc6968e31bbb45ac555288913d8`, tag `v0.1.15`)
 - Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
   (audited `main` @ `39069706cf02adbdd808fc61be2d5f4401ccf974`, tag `v0.1.13`)
 - Latest comprehensive audit: `docs/audits/2026-09-21-comprehensive-audit.md`
 - Audited branch: `main`
-- Audited commit: `39069706cf02adbdd808fc61be2d5f4401ccf974`
+- Audited commit: `7d1d7d0d81bc6d6e95cc43b05aa6453ae474b6cc` (`v0.1.16`)
 - Audit scope covered static code, Android configuration, tests, builds, R8, lint, CI, networking, security, lifecycle, concurrency, and resource risks.
 - Runtime/device testing was not verified because the audit environment had no Android device, emulator, or `adb`.
 - Do not claim runtime, OEM, VPN traffic, signed-release, or device verification without new evidence.
@@ -41,7 +43,7 @@
 ## Leak test infrastructure
 
 - SIMULATION: `tools/leak-lab/run.sh` (Linux netns + WireGuard kernel + nftables + tcpdump); CI `.github/workflows/leak-lab.yml`.
-- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` (skipped unless `leak=true`).
+- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` + `AlwaysOnLockdownTest` (excluded from normal instrumentation via `notClass`).
 - REAL DEVICE: `.github/workflows/leak-real.yml` template (self-hosted `android-device`), status NOT VERIFIED until run.
 - Do not claim PASS for a layer that was not run; see `docs/uji-leak.md`.
 

@@ -101,6 +101,26 @@ jobs:
           fi
           echo "gate Android tests: run $run_id"
 
+      # Leak evidence is part of the release contract: the emulator layer must pass
+      # on the exact tag commit, and the reference simulation must have a green run
+      # on main. Without this, a release can ship while a leak check is red.
+      - name: Wajibkan gate leak (emulator + simulation)
+        run: |
+          set -euo pipefail
+          emu=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.name == "leak-emulator")] | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$emu" ]; then
+            echo "::error::tidak ada run leak-emulator sukses untuk $TAG_SHA; jalankan workflow leak-emulator pada commit tag"
+            exit 1
+          fi
+          lab=$(gh api "repos/$REPO/actions/workflows/leak-lab.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$lab" ]; then
+            echo "::error::tidak ada run leak-lab sukses di main"
+            exit 1
+          fi
+          echo "gate leak: leak-emulator=$emu leak-lab=$lab"
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:

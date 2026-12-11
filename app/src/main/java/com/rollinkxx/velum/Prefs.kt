@@ -17,8 +17,8 @@ import java.io.IOException
  * [KeystoreUnavailableException] dan UI meminta pengguna menyalakan ulang perangkat
  * lalu mendaftar ulang.
  */
-class Prefs(context: Context) {
-    private val sp: SharedPreferences = open(context.applicationContext)
+class Prefs private constructor(private val sp: SharedPreferences) {
+    constructor(context: Context) : this(open(context.applicationContext))
 
     /** Kandidat endpoint hanya untuk satu verifikasi handshake; tidak pernah dipersist. */
     @Volatile
@@ -274,6 +274,8 @@ class Prefs(context: Context) {
             instance ?: synchronized(this) {
                 instance ?: Prefs(context.applicationContext).also { instance = it }
             }
+
+        internal fun forTest(sp: SharedPreferences): Prefs = Prefs(sp)
 
         const val TAG = "Velum"
         const val FILE = "velum"

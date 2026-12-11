@@ -315,7 +315,7 @@ object VelumTunnel : Tunnel {
     }
 
     /** Keadaan "Selalu aktif" VPN sistem; null = tidak terbaca (API < 29 / layanan mati). */
-    class AlwaysOnState(val alwaysOn: Boolean, val lockdown: Boolean)
+    data class AlwaysOnState(val alwaysOn: Boolean, val lockdown: Boolean)
 
     /**
      * Membaca keadaan always-on/lockdown dari backend WireGuard.
