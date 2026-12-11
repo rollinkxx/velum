@@ -23,7 +23,7 @@ wireguardTunnel = "1.0.20260102"
 securityCrypto = "1.1.0"
 junit = "4.13.2"
 json = "20260814"
-mockk = "1.13.13"
+mockk = "1.14.13"
 # Instrumentation tests (androidTest). Stabil per 2026-12-01.
 androidxTestRunner = "1.7.0"
 androidxTestCore = "1.7.0"
