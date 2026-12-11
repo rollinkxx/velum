@@ -18,16 +18,22 @@
 
 ## Current audit baseline
 
+- Latest PR/forensic audit: `docs/audits/2026-12-11-pr71-forensic-audit.md`
+  (PR #71 commit `8660ba5`, base `main` @ `7d1d7d0`, tag `v0.1.16`; all CI green
+  on run `48732821221`, leak-emulator attempt 2 after a transient handshake
+  failure)
 - Latest UI/UX audit: `docs/audits/2026-12-09-ui-ux-audit.md`
   (audited `main` @ `5bc456474129abc6968e31bbb45ac555288913d8`, tag `v0.1.15`)
 - Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
   (audited `main` @ `39069706cf02adbdd808fc61be2d5f4401ccf974`, tag `v0.1.13`)
 - Latest comprehensive audit: `docs/audits/2026-09-21-comprehensive-audit.md`
 - Audited branch: `main`
-- Audited commit: `39069706cf02adbdd808fc61be2d5f4401ccf974`
+- Audited commit: `7d1d7d0d81bc6d6e95cc43b05aa6453ae474b6cc` (`v0.1.16`)
 - Audit scope covered static code, Android configuration, tests, builds, R8, lint, CI, networking, security, lifecycle, concurrency, and resource risks.
-- Runtime/device testing was not verified because the audit environment had no Android device, emulator, or `adb`.
-- Do not claim runtime, OEM, VPN traffic, signed-release, or device verification without new evidence.
+- Emulator runtime was verified in GitHub Actions (API 31 leak-emulator and
+  API 24/29/35 device-matrix). Physical-device/OEM testing was not verified.
+- Do not claim OEM, physical-device, signed-release, or real-device VPN verification
+  without new evidence. Emulator evidence must name the run and artifact.
 
 ## KVM dan emulator
 
@@ -41,7 +47,7 @@
 ## Leak test infrastructure
 
 - SIMULATION: `tools/leak-lab/run.sh` (Linux netns + WireGuard kernel + nftables + tcpdump); CI `.github/workflows/leak-lab.yml`.
-- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` (skipped unless `leak=true`).
+- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` + `AlwaysOnLockdownTest` (`VpnRouteContractTest` dikecualikan via `notClass`; `AlwaysOnLockdownTest` di-skip oleh assumption kecuali runner argument `velumLeak=true`. Di workflow non-leak, XML mencatat assumption failure, bukan kegagalan tes).
 - REAL DEVICE: `.github/workflows/leak-real.yml` template (self-hosted `android-device`), status NOT VERIFIED until run.
 - Do not claim PASS for a layer that was not run; see `docs/uji-leak.md`.
 

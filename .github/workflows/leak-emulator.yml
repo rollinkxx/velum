@@ -2,18 +2,26 @@ name: leak-emulator
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 3 * * *"
-  # Verifikasi awal dari branch: workflow_dispatch baru tersedia setelah file
-  # ini ada di branch default. Perubahan tes/workflow memicu run yang sama.
-  push:
-    branches: ["**"]
+  pull_request:
+    branches: ["main"]
     paths:
       - "app/src/androidTest/**"
       - ".github/workflows/leak-emulator.yml"
+      - "tools/leak-emulator-post.sh"
+  schedule:
+    - cron: "0 3 * * *"
+  # Hanya main: PR sudah ditangani pull_request; push semua branch membuat
+  # dua run untuk commit yang sama dan menyisakan check cancelled.
+  push:
+    branches: ["main"]
+    paths:
+      - "app/src/androidTest/**"
+      - ".github/workflows/leak-emulator.yml"
+      - "tools/leak-emulator-post.sh"
 
 concurrency:
-  group: leak-emulator-${{ github.ref }}
+  # Push and pull_request runs for the same branch must share one slot.
+  group: leak-emulator-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -26,6 +34,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Verifikasi checksum tunnel WireGuard
         run: sha256sum --check third_party/wireguard-tunnel/SHA256SUMS
@@ -57,11 +67,42 @@ jobs:
           test -r /dev/kvm
           test -w /dev/kvm
 
-      # Hanya kelas ini; workflow instrumentasi biasa mengecualikannya (notClass).
-      - name: Jalankan tes VpnService/route dengan WARP nyata
+      - name: Pasang tcpdump dan mulai capture DNS egress
         run: |
-          ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tcpdump
+          mkdir -p build/leak-emulator
+          sudo tcpdump -i any -Q out -nn "udp dst port 53 and dst host 1.1.1.1" -U -w "$GITHUB_WORKSPACE/build/leak-emulator/dns-egress.pcap" >/tmp/velum-tcpdump.log 2>&1 &
+          for attempt in $(seq 1 10); do
+            pid="$(sudo pgrep -n -x tcpdump || true)"
+            if [ -n "$pid" ] && sudo kill -0 "$pid" 2>/dev/null; then
+              echo "$pid" > "$RUNNER_TEMP/velum-tcpdump.pid"
+              break
+            fi
+            sleep 1
+          done
+          if [ ! -s "$RUNNER_TEMP/velum-tcpdump.pid" ]; then
+            echo "::error::tcpdump did not remain running; startup log follows"
+            cat /tmp/velum-tcpdump.log
+            exit 1
+          fi
+          sudo kill -0 "$(cat "$RUNNER_TEMP/velum-tcpdump.pid")"
+
+      # GMD `atd31DebugAndroidTest` can hang at "waiting for device" when the
+      # emulator package updates. Use the same pinned android-emulator-runner
+      # action as device-matrix.yml, with a hard step timeout.
+      - name: Jalankan tes VpnService/route dengan WARP nyata
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 31
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          # Satu perintah: action mengeksekusi tiap baris `script` terpisah.
+          script: bash tools/leak-emulator-post.sh
 
       - name: Unggah laporan instrumentasi
         if: always()
@@ -71,4 +112,5 @@ jobs:
           path: |
             app/build/reports/androidTests/managedDevice/
             app/build/outputs/androidTest-results/
+            build/leak-emulator/
           if-no-files-found: warn

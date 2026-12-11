@@ -24,7 +24,7 @@ jobs:
       contents: read
       checks: write
       security-events: write
-    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@edf495d58a4c4bb96d63428a077ab89c49693481
+    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@d03af8a4eee9f24af344c1f6a400d8d0beb44f17
     with:
       java-version: "17"
       api-level: 35

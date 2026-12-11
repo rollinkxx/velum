@@ -179,6 +179,15 @@ dari rilis publik sebelumnya. Bila lolos, APK diganti nama menjadi
 `Velum-X.Y.Z-<abi>.apk`, dilampirkan bersama `SHA256SUMS.txt`, dan release
 dipublikasikan (`-f publish=false` untuk berhenti di draft).
 
+`publish-release` juga menolak rilis bila tidak ada bukti leak yang hijau:
+
+- `leak-emulator` harus punya run **sukses pada commit tag** (`TAG_SHA`);
+- `leak-lab` harus punya run **sukses di `main`**.
+
+Jalankan `leak-emulator` secara manual pada commit tag sebelum menerbitkan rilis
+bila commit itu belum memicunya. Kegagalan gate berarti jalankan ulang tes leak
+dan perbaiki penyebabnya — bukan melewati gate.
+
 ### Cara manual
 
 ```sh

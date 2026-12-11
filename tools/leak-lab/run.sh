@@ -57,6 +57,8 @@ cleanup() {
   pkill -f "tools/leak-lab/serve.py" 2>/dev/null || true
   pkill -f "build/leak-lab/pcap" 2>/dev/null || true
   sleep 0.5
+  # Private keys are ephemeral test credentials; never retain them in CI artifacts.
+  rm -f "$OUT/client.key" "$OUT/server.key"
   if [ "${KEEP:-0}" = "1" ]; then
     echo "KEEP=1: namespace dipertahankan untuk diagnosis" >&2
     return
