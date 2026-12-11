@@ -9,6 +9,7 @@ ADB="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/platform-t
 [ -x "$ADB" ] || ADB=adb
 APP_ID="com.rollinkxx.velum.debug"
 TEST_ID="com.rollinkxx.velum.debug.test"
+ADMIN="$APP_ID/com.rollinkxx.velum.DebugDeviceAdminReceiver"
 mkdir -p build/leak-emulator
 
 run_class() {
@@ -26,9 +27,25 @@ run_class() {
 ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
 "$ADB" install -r -t app/build/outputs/apk/debug/app-x86_64-debug.apk
 "$ADB" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-"$ADB" shell dpm set-device-owner "$APP_ID/com.rollinkxx.velum.DebugDeviceAdminReceiver" 2>&1 || true
-"$ADB" shell dpm set-device-owner --user 0 "$APP_ID/com.rollinkxx.velum.DebugDeviceAdminReceiver" 2>&1 || true
-"$ADB" shell dpm list-owners 2>&1 || true
+
+# Idempotent: the emulator can already have the debug app as owner. Never treat
+# the framework's "already set" exception as a provisioning failure.
+ensure_device_owner() {
+  local owners
+  owners=$("$ADB" shell dpm list-owners 2>&1 || true)
+  if printf '%s\n' "$owners" | grep -Fq "$ADMIN"; then
+    echo "Device owner already set: $ADMIN"
+    return 0
+  fi
+  "$ADB" shell dpm set-device-owner "$ADMIN" 2>&1 || true
+  owners=$("$ADB" shell dpm list-owners 2>&1 || true)
+  printf '%s\n' "$owners"
+  printf '%s\n' "$owners" | grep -Fq "$ADMIN"
+}
+if ! ensure_device_owner; then
+  echo "::error::device owner tidak dapat dipasang: $ADMIN"
+  exit 1
+fi
 
 VPN_COMPONENT="$APP_ID/com.wireguard.android.backend.GoBackend\$VpnService"
 clear_device_policy() {
@@ -55,6 +72,10 @@ clear_device_policy
 run_class com.rollinkxx.velum.VpnRouteContractTest
 rc_vpn_route=$?
 
+always_status=PASS
+[ "$rc_always_on" -eq 0 ] || always_status=FAIL
+vpn_status=PASS
+[ "$rc_vpn_route" -eq 0 ] || vpn_status=FAIL
 test_rc=0
 [ "$rc_always_on" -eq 0 ] || test_rc=1
 [ "$rc_vpn_route" -eq 0 ] || test_rc=1
@@ -75,9 +96,10 @@ VPN_COMPONENT="$APP_ID/com.wireguard.android.backend.GoBackend\$VpnService"
 "$ADB" shell pm enable --user 0 "'$VPN_COMPONENT'" >/dev/null 2>&1 || true
 
 if [ "$test_rc" -ne 0 ]; then
-  echo "::error::instrumented tests failed (alwaysOn=$rc_always_on, vpnRoute=$rc_vpn_route); canary check skipped"
+  echo "::error::instrumented tests failed (AlwaysOn=$always_status, VpnRoute=$vpn_status); canary check skipped"
   exit "$test_rc"
 fi
+echo "instrumented tests passed (AlwaysOn=PASS, VpnRoute=PASS)"
 
 canary="$(sed -n 's/.*DNS_CANARY=//p' build/leak-emulator/dns-canary.log | tail -1 | tr -d '\r')"
 if [ -z "$canary" ]; then
