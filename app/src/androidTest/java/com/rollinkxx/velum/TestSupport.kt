@@ -86,7 +86,7 @@ object TestSupport {
     private fun startDpcCommand(action: String, targetContext: Context?, nonce: String) {
         val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
         val command = buildString {
-            append("am broadcast --user 0 -n ")
+            append("am broadcast --user 0 -f 0x20 -n ")
             append(testPackage)
             append("/com.rollinkxx.velum.VelumTestCommandReceiver -a ")
             append(action)

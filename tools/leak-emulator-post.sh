@@ -62,6 +62,7 @@ if [ -f "${RUNNER_TEMP:-/tmp}/velum-tcpdump.pid" ]; then
   sudo kill "$(cat "${RUNNER_TEMP:-/tmp}/velum-tcpdump.pid")" 2>/dev/null || true
 fi
 sleep 1
+"$ADB" logcat -d -v brief > build/leak-emulator/logcat-full.txt || true
 "$ADB" logcat -d -s VelumLeakTest:I VelumTestDpc:I > build/leak-emulator/dns-canary.log || true
 
 # Always-on settings and the disabled VpnService component are system state;
