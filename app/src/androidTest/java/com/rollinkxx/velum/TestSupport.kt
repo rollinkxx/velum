@@ -1,6 +1,8 @@
 package com.rollinkxx.velum
 
 import android.Manifest
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -54,18 +56,17 @@ object TestSupport {
     fun connectWithUi(scenario: ActivityScenario<MainActivity>) {
         Log.i("VelumLeakTest", "STEP=connect_ui_start")
         repeat(2) { attempt ->
-            val baselineHandshake = VelumTunnel.traffic(
-                InstrumentationRegistry.getInstrumentation().targetContext
-            )?.latestHandshakeMs ?: 0L
             if (VelumTunnel.state != Tunnel.State.UP) {
                 scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
             }
             val up = waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
+            // WireGuard may resume an existing session without a new handshake after
+            // a quick down/up. A non-zero handshake on the current tunnel is the
+            // evidence that the data path is ready.
             val handshake = up && waitFor(120_000) {
-                val now = VelumTunnel.traffic(
+                (VelumTunnel.traffic(
                     InstrumentationRegistry.getInstrumentation().targetContext
-                )?.latestHandshakeMs ?: 0L
-                now > 0L && now != baselineHandshake
+                )?.latestHandshakeMs ?: 0L) > 0L
             }
             if (up && handshake) {
                 Log.i("VelumLeakTest", "STEP=handshake_complete")
@@ -80,7 +81,47 @@ object TestSupport {
         throw AssertionError("WireGuard handshake did not complete after 2 attempts")
     }
 
+    /** Only the leak-emulator workflow sets this runner argument. */
+    fun isLeakRun(): Boolean =
+        InstrumentationRegistry.getArguments().getString("velumLeak") == "true"
+
+    private fun deviceAdmin(): ComponentName {
+        val testContext = InstrumentationRegistry.getInstrumentation().context
+        return ComponentName(testContext, VelumTestDeviceAdminReceiver::class.java)
+    }
+
+    /**
+     * Provision the androidTest APK as Device Owner on the disposable emulator, then
+     * configure Always-on + lockdown through DevicePolicyManager. Writing the secure
+     * settings from shell is not enough: VpnService.isAlwaysOn() stays false and the
+     * platform does not enforce lockdown.
+     */
+    fun configureAlwaysOnLockdown(targetContext: Context): Boolean {
+        val testContext = InstrumentationRegistry.getInstrumentation().context
+        val admin = deviceAdmin()
+        val dpm = testContext.getSystemService(DevicePolicyManager::class.java)
+        if (!dpm.isDeviceOwnerApp(testContext.packageName)) {
+            shell("dpm set-device-owner ${admin.flattenToString()}")
+            if (!dpm.isDeviceOwnerApp(testContext.packageName)) {
+                shell("dpm set-device-owner --user 0 ${admin.flattenToString()}")
+            }
+        }
+        if (!dpm.isDeviceOwnerApp(testContext.packageName)) return false
+        return try {
+            dpm.setAlwaysOnVpnPackage(admin, targetContext.packageName, true)
+            true
+        } catch (error: Exception) {
+            Log.w("VelumLeakTest", "DPC_ALWAYS_ON_FAILED=" + error.javaClass.simpleName)
+            false
+        }
+    }
+
     fun clearAlwaysOnLockdown(context: Context) {
+        val testContext = InstrumentationRegistry.getInstrumentation().context
+        val admin = deviceAdmin()
+        val dpm = testContext.getSystemService(DevicePolicyManager::class.java)
+        runCatching { dpm.setAlwaysOnVpnPackage(admin, null, false) }
+        runCatching { dpm.clearDeviceOwnerApp(testContext.packageName) }
         runCatching { shell("settings delete secure always_on_vpn_app") }
         runCatching { shell("settings put secure always_on_vpn_lockdown 0") }
         val vpnServiceComponent =

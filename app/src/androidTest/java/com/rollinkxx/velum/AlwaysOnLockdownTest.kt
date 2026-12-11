@@ -17,8 +17,9 @@ import org.junit.Assert.assertTrue
 
 /**
  * Always-on/lockdown is sensitive to the VpnService lifetime: Android reads the
- * secure setting when the service is created. This class runs in its own
- * instrumentation invocation, before the route tests create a VpnService.
+ * setting when the service is created. This class runs in its own instrumentation
+ * invocation, before the route tests create a VpnService, and only when the leak
+ * runner sets `velumLeak=true`.
  */
 @RunWith(AndroidJUnit4::class)
 class AlwaysOnLockdownTest {
@@ -26,9 +27,14 @@ class AlwaysOnLockdownTest {
 
     @Before
     fun setUp() {
+        assumeTrue("leak-only test; run via leak-emulator", TestSupport.isLeakRun())
         TestSupport.resetAppState(context)
         assumeTrue("Always-on/lockdown test requires Android API 29+", Build.VERSION.SDK_INT >= 29)
         assumeTrue("izin VPN tidak dapat diberikan di emulator", TestSupport.grantVpnConsent(context))
+        assertTrue(
+            "Device Owner/Always-on tidak dapat dikonfigurasi di emulator ini",
+            TestSupport.configureAlwaysOnLockdown(context)
+        )
     }
 
     @After
@@ -44,30 +50,13 @@ class AlwaysOnLockdownTest {
     @Test
     fun alwaysOnLockdownBlocksSeparateTestAppUidWhenVpnServiceIsUnavailable() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            // These are the same secure settings the system Settings UI writes;
-            // shell has WRITE_SECURE_SETTINGS, so this does not need a Device Owner.
-            TestSupport.shell("settings put secure always_on_vpn_app " + context.packageName)
-            TestSupport.shell("settings put secure always_on_vpn_lockdown 1")
-            assertEquals(
-                "always_on_vpn_app tidak tersimpan",
-                context.packageName,
-                TestSupport.shell("settings get secure always_on_vpn_app").trim()
-            )
-            assertEquals(
-                "always_on_vpn_lockdown tidak tersimpan",
-                "1",
-                TestSupport.shell("settings get secure always_on_vpn_lockdown").trim()
-            )
-
             TestSupport.connectWithUi(scenario)
             val state = VelumTunnel.alwaysOnState()
             Log.i("VelumLeakTest", "ALWAYS_ON_STATE=$state")
-            // Some emulator images expose the secure setting but do not propagate
-            // it to an already-created VpnService. The behavioral lockdown probe
-            // below is the authoritative assertion; log the readback for diagnosis.
-            if (state?.alwaysOn != true || !state.lockdown) {
-                Log.w("VelumLeakTest", "ALWAYS_ON_STATE_NOT_OBSERVED=$state")
-            }
+            assertTrue(
+                "Velum VpnService did not observe Always-on and lockdown enabled: $state",
+                state?.alwaysOn == true && state.lockdown
+            )
 
             assertEquals(
                 "separate androidTest UID should reach network through active VPN",

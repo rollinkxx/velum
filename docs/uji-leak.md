@@ -154,7 +154,7 @@ mengubah arsitektur aplikasi tanpa alasan teknis.
 
 - Disconnect dijalankan melalui UI aplikasi. Tes menunggu keadaan tunnel DOWN, memo `wasUp=false`, monitor reconnect berhenti, default route IPv4/IPv6 tidak lagi menunjuk interface tunnel, dan active network tidak lagi bertipe VPN.
 - Boot recovery mengirim broadcast `BOOT_COMPLETED` melalui adb shell setelah kredensial WARP tersimpan. Tes menunggu rekaman `BOOT_OK` dan handshake baru. Ini menguji penerima broadcast dan pemulihan koneksi, **bukan reboot fisik penuh**.
-- `AlwaysOnLockdownTest` berjalan dalam invocation terpisah. Tes mengatur secure settings `always_on_vpn_app` dan `always_on_vpn_lockdown` lewat shell (`WRITE_SECURE_SETTINGS`), lalu memverifikasi probe TCP dari UID androidTest yang terpisah. Koneksi harus berhasil ketika VPN aktif lalu terblokir setelah komponen VpnService dinonaktifkan. Tidak ada Device Owner.
+- `AlwaysOnLockdownTest` berjalan dalam invocation terpisah. APK androidTest diprovisikan sebagai Device Owner pada emulator sekali pakai; receiver DPC di APK androidTest mengatur Always-on + lockdown lewat `DevicePolicyManager.setAlwaysOnVpnPackage`. Probe TCP dijalankan dari UID androidTest yang terpisah. Koneksi harus berhasil ketika VPN aktif lalu terblokir setelah komponen VpnService dinonaktifkan.
 - Tidak ada komponen admin atau service pengujian di APK produksi; seluruh helper berada di source set `androidTest`.
 - Handover jaringan Wi-Fi/seluler yang benar-benar berpindah, flapping berulang, Doze, reboot penuh, dan kompatibilitas OEM tetap **NOT VERIFIED**. Tes keputusan dan simulasi Linux tidak menggantikan pengujian itu.
 

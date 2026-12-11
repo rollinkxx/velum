@@ -14,6 +14,7 @@ run_class() {
   local cls="$1"
   ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
     -Pandroid.testInstrumentationRunnerArguments.class="$cls" \
+    -Pandroid.testInstrumentationRunnerArguments.velumLeak=true \
     -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 }
 

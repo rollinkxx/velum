@@ -14,7 +14,9 @@ Matriks emulator menguji perbedaan API level, bukan seluruh perangkat/vendor. Pe
 
 Workflow `leak-emulator.yml` menjalankan `AlwaysOnLockdownTest` lebih dulu dalam
 proses instrumentasi terpisah, lalu `VpnRouteContractTest` setelah `am force-stop`
-aplikasi. Always-on/lockdown dikonfigurasi lewat secure settings
-(`WRITE_SECURE_SETTINGS` dari shell), bukan Device Owner. Pengujian perilaku memakai
-probe jaringan dari UID androidTest yang terpisah dari aplikasi. Tes ini tidak
-dijalankan pada matriks API 24/29/35 dan tidak mewakili seluruh OEM.
+aplikasi. APK androidTest diprovisikan sebagai Device Owner pada emulator sekali
+pakai; receiver DPC berada di APK androidTest dan mengatur Always-on/lockdown lewat
+`DevicePolicyManager.setAlwaysOnVpnPackage`. Pengujian perilaku memakai probe
+jaringan dari UID androidTest yang terpisah dari aplikasi. Tes ini tidak dijalankan
+pada matriks API 24/29/35 (dilewati kecuali runner argumen `velumLeak=true`) dan
+tidak mewakili seluruh OEM.
