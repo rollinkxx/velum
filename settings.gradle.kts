@@ -1,6 +1,11 @@
 pluginManagement {
     repositories {
         google()
+        // The shared CI pipeline resolves buildscript plugins here; Maven Central
+        // also rate-limits (HTTP 429). Use the same official mirror as dependencies.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            name = "GoogleMavenCentralMirror"
+        }
         mavenCentral()
         gradlePluginPortal()
     }
