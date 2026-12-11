@@ -28,6 +28,13 @@ object VelumError {
         KEYSTORE,
 
         /**
+         * Penyimpanan lokal gagal menulis/membaca kembali data — bukan salah jaringan.
+         * Ditampilkan terpisah supaya pengguna tidak diminta memeriksa Wi-Fi saat disk
+         * penuh atau SharedPreferences gagal commit.
+         */
+        STORAGE,
+
+        /**
          * Sistem menolak/menutup layanan VPN milik aplikasi (bukan salah jaringan).
          *
          * Sejak `targetSdk` 36 izin layanan latar depan diperketat, dan Android bisa
@@ -61,6 +68,9 @@ object VelumError {
         // melaporkannya sebagai "Kesalahan jaringan" menyuruh pengguna mengganti Wi-Fi
         // untuk masalah yang tidak ada hubungannya dengan jaringan.
         is KeystoreUnavailableException -> Kind.KEYSTORE
+        // Juga sebelum IOException: kegagalan commit SharedPreferences bukan masalah
+        // jaringan, dan pesan "Kesalahan jaringan" menyesatkan pengguna.
+        is StorageException -> Kind.STORAGE
         is UnknownHostException, is SocketTimeoutException, is ConnectException -> Kind.NETWORK
         // Penanda layanan diperiksa SEBELUM memutuskan "ini masalah jaringan".
         // Penolakan layanan latar depan bisa datang terbungkus IOException (mis. dari

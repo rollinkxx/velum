@@ -7,6 +7,8 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,6 +58,16 @@ object VelumApi {
     }
 
     /**
+     * Path registrasi dengan id sebagai SATU segmen. `URLEncoder` adalah encoder form,
+     * jadi `+` (spasi) dikembalikan ke `%20`; literal `+` tetap `%2B`. Tanpa encoding,
+     * id yang memuat `/`, `?`, atau `#` dapat mengubah endpoint yang dipanggil.
+     */
+    internal fun registrationPath(id: String): String {
+        val encoded = URLEncoder.encode(id, StandardCharsets.UTF_8.name()).replace("+", "%20")
+        return "/reg/$encoded"
+    }
+
+    /**
      * Menyembuhkan akun lama yang terdaftar tanpa flag WARP (era sebelum registrasi
      * memakai warp_enabled): GET /reg/{id} → bila account.warp_enabled == false → hapus
      * registrasi lama di server lalu daftar ulang (otomatis memakai flag baru).
@@ -66,7 +78,7 @@ object VelumApi {
         val id = prefs.deviceId ?: return
         val token = prefs.token ?: return
         val enabled: Boolean? = try {
-            val json = JSONObject(request("GET", "/reg/$id", null, token))
+            val json = JSONObject(request("GET", registrationPath(id), null, token))
             val account = json.optJSONObject("account")
             if (account != null && account.has("warp_enabled")) {
                 account.optBoolean("warp_enabled")
@@ -84,7 +96,7 @@ object VelumApi {
                 // cleanup best-effort setelah transaksi baru berhasil.
                 register(prefs)
                 try {
-                    request("DELETE", "/reg/$id", null, token)
+                    request("DELETE", registrationPath(id), null, token)
                 } catch (_: IOException) {
                     // Registrasi baru sudah aktif; akun lama dapat dibersihkan kemudian.
                 }
@@ -104,7 +116,7 @@ object VelumApi {
         val token = prefs.token
         if (!id.isNullOrEmpty() && !token.isNullOrEmpty()) {
             try {
-                request("DELETE", "/reg/$id", null, token)
+                request("DELETE", registrationPath(id), null, token)
             } catch (_: IOException) {
                 // Abaikan; data lokal tetap dibersihkan.
             }

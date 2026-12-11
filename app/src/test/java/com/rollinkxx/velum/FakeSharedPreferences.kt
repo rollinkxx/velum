@@ -7,10 +7,17 @@ class FakeSharedPreferences : SharedPreferences {
     private val values = linkedMapOf<String, Any?>()
     var failCommit = false
 
+    /** Simulasi read-back yang berbeda dari nilai yang baru di-commit. */
+    var stringReadOverrides: Map<String, String?> = emptyMap()
+
     override fun getAll(): MutableMap<String, *> = LinkedHashMap(values)
 
     override fun getString(key: String, defValue: String?): String? =
-        values[key] as? String ?: defValue
+        if (stringReadOverrides.containsKey(key)) {
+            stringReadOverrides[key]
+        } else {
+            values[key] as? String ?: defValue
+        }
 
     @Suppress("UNCHECKED_CAST")
     override fun getStringSet(key: String, defValues: MutableSet<String>?): MutableSet<String>? =

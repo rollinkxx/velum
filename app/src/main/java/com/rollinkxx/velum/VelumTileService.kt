@@ -140,17 +140,23 @@ class VelumTileService : TileService() {
     /** Membuka aplikasi untuk meminta persetujuan VPN atau menyelesaikan registrasi. */
     @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Build.VERSION.SDK_INT >= 34) {
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, flags))
-        } else {
-            // startActivity() biasa TIDAK menutup panel pengaturan cepat, sehingga
-            // aplikasi terbuka di belakangnya. startActivityAndCollapse(Intent) ada
-            // sejak API 24 dan justru bertugas menutup panel; ia deprecated di API 34
-            // dan melempar UnsupportedOperationException di sana, karena itu guard di atas.
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+        // onClick/preflight berjalan di worker; TileService meminta startActivityAndCollapse
+        // dipanggil dari main thread. Posting juga membuat destroyed-check berlaku sebelum
+        // panel QS yang sudah ditutup mencoba membuka activity.
+        main.post {
+            if (destroyed) return@post
+            val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (Build.VERSION.SDK_INT >= 34) {
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, flags))
+            } else {
+                // startActivity() biasa TIDAK menutup panel pengaturan cepat, sehingga
+                // aplikasi terbuka di belakangnya. startActivityAndCollapse(Intent) ada
+                // sejak API 24 dan justru bertugas menutup panel; ia deprecated di API 34
+                // dan melempar UnsupportedOperationException di sana, karena itu guard di atas.
+                @Suppress("DEPRECATION")
+                startActivityAndCollapse(intent)
+            }
         }
     }
 

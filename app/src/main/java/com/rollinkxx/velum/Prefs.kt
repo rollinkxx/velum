@@ -211,9 +211,10 @@ class Prefs private constructor(private val sp: SharedPreferences) {
             .putBoolean(K_WARP, true) // body registrasi memang meminta warp_enabled
             .commit()
         if (!committed || privateKey != privateKeyBase64 || deviceId != r.id || token != r.token ||
-            addressV4 != r.addressV4 || peerPublicKey != r.peerPublicKey || endpoint != r.endpoint
+            addressV4 != r.addressV4 || addressV6 != r.addressV6 ||
+            peerPublicKey != r.peerPublicKey || endpoint != r.endpoint
         ) {
-            throw IOException("registrasi tidak dapat disimpan")
+            throw StorageException("registrasi tidak dapat disimpan")
         }
     }
 
@@ -252,7 +253,7 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         if (keepExcluded.isNotEmpty()) ed.putStringSet(K_EXCLUDED, keepExcluded)
         if (keepBoot != null) ed.putString(K_BOOT, keepBoot)
         if (keepManual != null) ed.putString(K_MANUAL_EP, keepManual)
-        if (!ed.commit()) throw IOException("penyimpanan lokal tidak dapat dibersihkan")
+        if (!ed.commit()) throw StorageException("penyimpanan lokal tidak dapat dibersihkan")
     }
 
     companion object {
