@@ -115,10 +115,8 @@ object EndpointProbe {
             // dipakai. Konsekuensinya (endpoint efektif bisa jatuh ke hasil proba atau ke
             // endpoint registrasi) sudah dihitung di `d.effectiveHost`, jadi laporannya
             // tidak pernah mengklaim perpindahan yang tidak terjadi.
-            prefs.workingEndpoint = null
-            prefs.speedEndpoint = d.speedEndpoint
-            prefs.speedEndpointAt = System.currentTimeMillis()
-            if (!d.changed) {
+            val changed = applyRotation(prefs, d)
+            if (!changed) {
                 VelumLog.d(
                     TAG,
                     "putar endpoint: tidak ada perpindahan nyata (efektif ${d.effectiveHost} " +
@@ -133,6 +131,20 @@ object EndpointProbe {
             VelumLog.w(TAG, "putar endpoint gagal", e)
             false
         }
+    }
+
+    /**
+     * Terapkan keputusan rotasi ke [Prefs]. `pendingEndpoint` harus dibersihkan:
+     * nilai itu mengalahkan `speedEndpoint` di [Prefs.effectiveEndpoint], sehingga
+     * kandidat sisa fallback yang gagal dapat menutupi endpoint baru dan membuat
+     * rotasi terlihat berhasil padahal host efektif tidak berubah.
+     */
+    internal fun applyRotation(prefs: Prefs, decision: VelumEndpointChoice.Decision): Boolean {
+        prefs.workingEndpoint = null
+        prefs.pendingEndpoint = null
+        prefs.speedEndpoint = decision.speedEndpoint
+        prefs.speedEndpointAt = System.currentTimeMillis()
+        return decision.changed
     }
 
     /**

@@ -83,4 +83,23 @@ class EndpointProbeTest {
         assertNull(prefs.speedEndpoint)
         assertNull(prefs.workingEndpoint)
     }
+
+    @Test
+    fun applyRotationClearsPendingCandidateThatWouldMaskNewEndpoint() {
+        prefs.pendingEndpoint = "162.159.193.1:4500"
+        prefs.workingEndpoint = "162.159.193.1:2408"
+        prefs.speedEndpoint = "162.159.193.1:2408"
+
+        val decision = VelumEndpointChoice.rotate(
+            ranked = listOf("162.159.192.1"),
+            currentHost = "162.159.193.1",
+            registrationHost = "162.159.192.1",
+            wgPort = 2408
+        )
+
+        assertTrue(EndpointProbe.applyRotation(prefs, decision))
+        assertNull(prefs.pendingEndpoint)
+        assertNull(prefs.workingEndpoint)
+        assertEquals("162.159.192.1:2408", prefs.effectiveEndpoint)
+    }
 }
