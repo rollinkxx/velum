@@ -51,7 +51,10 @@ class VpnRouteContractTest {
 
     @Before
     fun setUp() {
-        TestSupport.resetAppState(context)
+        assertTrue(
+            "VPN/policy state sebelumnya tidak bersih",
+            TestSupport.resetVpnState(context)
+        )
         assumeTrue("izin VPN tidak dapat diberikan di emulator", TestSupport.grantVpnConsent(context))
     }
 

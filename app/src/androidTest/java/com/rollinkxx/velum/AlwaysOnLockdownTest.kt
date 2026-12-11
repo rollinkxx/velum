@@ -29,7 +29,10 @@ class AlwaysOnLockdownTest {
     @Before
     fun setUp() {
         assumeTrue("leak-only test; run via leak-emulator", TestSupport.isLeakRun())
-        TestSupport.resetAppState(context)
+        assertTrue(
+            "VPN/policy state sebelumnya tidak bersih",
+            TestSupport.resetVpnState(context)
+        )
         assumeTrue("Always-on/lockdown test requires Android API 29+", Build.VERSION.SDK_INT >= 29)
         assumeTrue("izin VPN tidak dapat diberikan di emulator", TestSupport.grantVpnConsent(context))
         assertTrue(

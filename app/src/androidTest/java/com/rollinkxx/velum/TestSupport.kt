@@ -27,6 +27,22 @@ object TestSupport {
     }
 
     /**
+     * Bersihkan policy/tunnel dari invocation sebelumnya. Tes AlwaysOn dan VpnRoute
+     * berbagi emulator; jangan mulai dari lockdown atau VpnService yang masih hidup.
+     * Mengembalikan false bila tunnel tidak bisa dimatikan, agar pemanggil gagal
+     * dengan jelas alih-alih melanjutkan dengan state kotor.
+     */
+    fun resetVpnState(context: Context): Boolean {
+        clearAlwaysOnLockdown(context)
+        runCatching { VelumTunnel.cancelIntent(Prefs.of(context)) }
+        runCatching { ReconnectMonitor.stop(context) }
+        runCatching { VelumTunnel.down(context) }
+        val down = waitFor(20_000) { VelumTunnel.state != Tunnel.State.UP }
+        resetAppState(context)
+        return down
+    }
+
+    /**
      * Memberi izin VPN lewat appops. Bila emulator menolak, pemanggil harus
      * menganggap tes tidak dapat dijalankan — bukan memalsukan hasil lulus.
      */
