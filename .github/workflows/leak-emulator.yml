@@ -18,22 +18,77 @@ on:
       - "app/src/androidTest/**"
       - ".github/workflows/leak-emulator.yml"
       - "tools/leak-emulator-post.sh"
-
-concurrency:
-  # Push and pull_request runs for the same branch must share one slot.
-  group: leak-emulator-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+      # Release prep merge harus menghasilkan bukti leak pada commit tag.
+      - "version.properties"
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Tentukan scope push
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.before != '' && github.event.after != ''
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Tentukan apakah push ini menyentuh jalur leak
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          # `paths` pada pull_request menilai diff kumulatif PR. Untuk synchronize,
+          # putuskan berdasarkan diff push ini saja (before..after), bukan seluruh PR.
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$ACTION" != "synchronize" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$BEFORE" ] || [ -z "$AFTER" ]; then
+            echo "::warning::before/after tidak tersedia; jalankan leak-emulator (konservatif)"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BEFORE" --depth=1 || true
+          fi
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null || ! git cat-file -e "$AFTER^{commit}" 2>/dev/null; then
+            echo "::warning::tidak dapat membaca $BEFORE..$AFTER; jalankan leak-emulator (konservatif)"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! changed=$(git diff --name-only "$BEFORE" "$AFTER"); then
+            echo "::warning::git diff $BEFORE..$AFTER gagal; jalankan leak-emulator (konservatif)"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$changed" | grep -qE '^(app/src/androidTest/|\.github/workflows/leak-emulator\.yml$|tools/leak-emulator-post\.sh$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   emulator:
     name: EMULATOR + REAL NETWORK (Cloudflare WARP)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    # Hanya job emulator yang membatalkan run emulator lain. Run no-op
+    # (push dokumen) tidak boleh membatalkan emulator yang sedang berjalan.
+    concurrency:
+      group: leak-emulator-${{ github.head_ref || github.ref_name }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
