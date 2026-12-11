@@ -84,7 +84,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: >-
-            ./gradlew --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest :app:createDebugAndroidTestCoverageReport
+            ./gradlew --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest,com.rollinkxx.velum.AlwaysOnLockdownTest :app:createDebugAndroidTestCoverageReport
 
       - name: Enforce Android coverage floor
         run: |
@@ -105,7 +105,7 @@ jobs:
         run: |
           {
             echo "## Velum JaCoCo coverage"
-            echo '- JVM/Robolectric unit coverage: `app/build/reports/coverage/test/debug/`'
+            echo '- JVM unit coverage: `app/build/reports/coverage/test/debug/`'
             echo '- Android instrumented coverage: `app/build/reports/coverage/androidTest/debug/`'
             echo "- This workflow measures executed code, not correctness."
             echo "- VpnRouteContractTest remains in the separate real-network leak workflow."

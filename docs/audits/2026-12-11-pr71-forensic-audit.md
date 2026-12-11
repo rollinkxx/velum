@@ -6,6 +6,13 @@
 **Sifat:** audit bukti CI + perbaikan test/CI. Tidak ada perubahan `app/src/main`
 selain `AlwaysOnState.toString` dan seam test `Prefs`/`VelumApi`.
 
+> **Status akhir (head `8660ba5`, 2026-12-11).** Semua check hijau. `leak-emulator`
+> lulus pada percobaan kedua run [`48732821221`](https://github.com/rollinkxx/velum/actions/runs/48732821221):
+> `VpnRouteContractTest` 2/2, `AlwaysOnLockdownTest` 1/1. Percobaan pertama gagal
+> handshake transien. Temuan F-01/F-03/F-04/F-05/F-06 sudah diperbaiki; kesimpulan
+> di bawah adalah snapshot `ecabd409`, bukan status head final.
+
+
 > **Kesimpulan.** `main` HEAD memiliki gate otomatis hijau (unit 245, instrumented 7,
 > leak-lab 14/14, leak-emulator 1/1). PR #71 **belum** layak merge: `leak-emulator`
 > 3/3 gagal dan `test-coverage` gagal karena Maven Central 429. REAL DEVICE belum

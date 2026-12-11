@@ -19,8 +19,9 @@
 ## Current audit baseline
 
 - Latest PR/forensic audit: `docs/audits/2026-12-11-pr71-forensic-audit.md`
-  (PR #71 head `8a879ff`, base `main` @ `7d1d7d0`, tag `v0.1.16`; all CI green
-  on run `48730691844`)
+  (PR #71 head `8660ba5`, base `main` @ `7d1d7d0`, tag `v0.1.16`; all CI green
+  on run `48732821221`, leak-emulator attempt 2 after a transient handshake
+  failure)
 - Latest UI/UX audit: `docs/audits/2026-12-09-ui-ux-audit.md`
   (audited `main` @ `5bc456474129abc6968e31bbb45ac555288913d8`, tag `v0.1.15`)
 - Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
@@ -46,7 +47,7 @@
 ## Leak test infrastructure
 
 - SIMULATION: `tools/leak-lab/run.sh` (Linux netns + WireGuard kernel + nftables + tcpdump); CI `.github/workflows/leak-lab.yml`.
-- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` + `AlwaysOnLockdownTest` (`VpnRouteContractTest` excluded via `notClass`; `AlwaysOnLockdownTest` requires runner argument `velumLeak=true`).
+- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` + `AlwaysOnLockdownTest` (keduanya dikecualikan via `notClass` di workflow lain; `AlwaysOnLockdownTest` hanya berjalan di leak-emulator dengan runner argument `velumLeak=true`).
 - REAL DEVICE: `.github/workflows/leak-real.yml` template (self-hosted `android-device`), status NOT VERIFIED until run.
 - Do not claim PASS for a layer that was not run; see `docs/uji-leak.md`.
 

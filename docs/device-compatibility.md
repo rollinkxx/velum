@@ -18,7 +18,8 @@ aplikasi. APK debug aplikasi diprovisikan sebagai Device Owner pada emulator sek
 receiver DPC debug mengatur Always-on/lockdown lewat
 `DevicePolicyManager.setAlwaysOnVpnPackage`. Pengujian perilaku memakai probe
 jaringan dari receiver di APK androidTest yang UID-nya terpisah dari aplikasi.
-Status per 2026-12-11: **PASS** pada `8a879ff`, run `48730691844`
-(`AlwaysOnLockdownTest` 1/1). Tes ini tidak dijalankan
-pada matriks API 24/29/35 (dilewati kecuali runner argumen `velumLeak=true`) dan
-tidak mewakili seluruh OEM.
+Status per 2026-12-11: **PASS** pada head `8660ba5`, run `48732821221`
+(percobaan kedua setelah kegagalan handshake transien; `AlwaysOnLockdownTest` 1/1).
+Tes ini dikecualikan dari matriks API 24/29/35 dan hanya dijalankan oleh
+`leak-emulator.yml` dengan runner argumen `velumLeak=true`; hasilnya tidak
+mewakili seluruh OEM.
