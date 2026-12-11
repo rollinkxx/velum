@@ -61,7 +61,7 @@ class AlwaysOnLockdownTest {
             assertEquals(
                 "separate androidTest UID should reach network through active VPN",
                 "CONNECTED",
-                TestSupport.networkProbe()
+                TestSupport.probeFromTestUid("before-" + System.nanoTime())
             )
             val vpnServiceComponent =
                 context.packageName + "/com.wireguard.android.backend.GoBackend\$VpnService"
@@ -70,11 +70,10 @@ class AlwaysOnLockdownTest {
                 "could not disable VPN service component: " + disableOutput,
                 disableOutput.contains("Error", true)
             )
+            val afterDisable = TestSupport.probeFromTestUid("after-" + System.nanoTime())
             assertTrue(
-                "lockdown did not block separate androidTest UID after VpnService stopped",
-                TestSupport.waitFor(20_000) {
-                    TestSupport.networkProbe().startsWith("BLOCKED:")
-                }
+                "lockdown did not block separate androidTest UID after VpnService stopped: $afterDisable",
+                afterDisable.startsWith("BLOCKED:")
             )
         }
     }

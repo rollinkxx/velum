@@ -1,8 +1,6 @@
 package com.rollinkxx.velum
 
 import android.Manifest
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -85,48 +83,65 @@ object TestSupport {
     fun isLeakRun(): Boolean =
         InstrumentationRegistry.getArguments().getString("velumLeak") == "true"
 
-    private fun deviceAdmin(): ComponentName {
-        val testContext = InstrumentationRegistry.getInstrumentation().context
-        return ComponentName(testContext, VelumTestDeviceAdminReceiver::class.java)
+    private fun startDpcService(action: String, targetContext: Context?, nonce: String) {
+        val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
+        val command = buildString {
+            append("am startservice -n ")
+            append(testPackage)
+            append("/com.rollinkxx.velum.VelumTestDeviceAdminService -a ")
+            append(action)
+            append(" --es ")
+            append(VelumTestDeviceAdminService.EXTRA_NONCE)
+            append(" ")
+            append(nonce)
+            if (targetContext != null) {
+                append(" --es ")
+                append(VelumTestDeviceAdminService.EXTRA_VPN_PACKAGE)
+                append(" ")
+                append(targetContext.packageName)
+            }
+        }
+        shell(command)
+    }
+
+    private fun awaitDpcLog(marker: String, timeoutMs: Long): String? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val log = shell("logcat -d -s ${VelumTestDeviceAdminService.TAG}:I")
+            val line = log.lineSequence().lastOrNull { it.contains(marker) }
+            if (line != null) return line.substringAfter("=").trim()
+            Thread.sleep(100)
+        }
+        return null
     }
 
     /**
-     * Provision the androidTest APK as Device Owner on the disposable emulator, then
-     * configure Always-on + lockdown through DevicePolicyManager. Writing the secure
-     * settings from shell is not enough: VpnService.isAlwaysOn() stays false and the
-     * platform does not enforce lockdown.
+     * The androidTest APK is provisioned as Device Owner by the leak-emulator script
+     * before instrumentation. Its service runs under that APK's UID, so the DPC call
+     * is not attributed to the app-under-test UID.
      */
     fun configureAlwaysOnLockdown(targetContext: Context): Boolean {
-        val testContext = InstrumentationRegistry.getInstrumentation().context
-        val admin = deviceAdmin()
-        val dpm = testContext.getSystemService(DevicePolicyManager::class.java)
-        if (!dpm.isDeviceOwnerApp(testContext.packageName)) {
-            shell("dpm set-device-owner ${admin.flattenToString()}")
-            if (!dpm.isDeviceOwnerApp(testContext.packageName)) {
-                shell("dpm set-device-owner --user 0 ${admin.flattenToString()}")
-            }
-        }
-        if (!dpm.isDeviceOwnerApp(testContext.packageName)) return false
-        return try {
-            dpm.setAlwaysOnVpnPackage(admin, targetContext.packageName, true)
-            true
-        } catch (error: Exception) {
-            Log.w("VelumLeakTest", "DPC_ALWAYS_ON_FAILED=" + error.javaClass.simpleName)
-            false
-        }
+        val nonce = "cfg-" + System.nanoTime()
+        startDpcService(VelumTestDeviceAdminService.ACTION_CONFIGURE_LOCKDOWN, targetContext, nonce)
+        return awaitDpcLog("LOCKDOWN_CONFIGURED[$nonce]=", 20_000) == "true"
     }
 
     fun clearAlwaysOnLockdown(context: Context) {
-        val testContext = InstrumentationRegistry.getInstrumentation().context
-        val admin = deviceAdmin()
-        val dpm = testContext.getSystemService(DevicePolicyManager::class.java)
-        runCatching { dpm.setAlwaysOnVpnPackage(admin, null, false) }
-        runCatching { dpm.clearDeviceOwnerApp(testContext.packageName) }
+        val nonce = "clr-" + System.nanoTime()
+        runCatching {
+            startDpcService(VelumTestDeviceAdminService.ACTION_CLEAR_LOCKDOWN, null, nonce)
+            awaitDpcLog("LOCKDOWN_CLEARED[$nonce]=", 10_000)
+        }
         runCatching { shell("settings delete secure always_on_vpn_app") }
         runCatching { shell("settings put secure always_on_vpn_lockdown 0") }
         val vpnServiceComponent =
             context.packageName + "/com.wireguard.android.backend.GoBackend\$VpnService"
         runCatching { shell("pm enable --user 0 '$vpnServiceComponent'") }
+    }
+
+    fun probeFromTestUid(nonce: String): String {
+        startDpcService(VelumTestDeviceAdminService.ACTION_PROBE_NETWORK, null, nonce)
+        return awaitDpcLog("LOCKDOWN_PROBE[$nonce]=", 20_000) ?: "NO_RESULT"
     }
 
     /**

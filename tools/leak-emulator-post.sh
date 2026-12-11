@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 ADB="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/platform-tools/adb"
 [ -x "$ADB" ] || ADB=adb
 APP_ID="com.rollinkxx.velum.debug"
+TEST_ID="com.rollinkxx.velum.debug.test"
 mkdir -p build/leak-emulator
 
 run_class() {
@@ -15,8 +16,18 @@ run_class() {
   ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
     -Pandroid.testInstrumentationRunnerArguments.class="$cls" \
     -Pandroid.testInstrumentationRunnerArguments.velumLeak=true \
+    -Pandroid.injected.androidTest.installApks=false \
     -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 }
+
+# The androidTest APK acts as Device Owner so it can configure Always-on/lockdown
+# from its own UID (the instrumentation process itself runs as the app UID).
+# Install first, provision the owner, then run without reinstalling the APKs.
+./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+"$ADB" install -r -t app/build/outputs/apk/debug/app-x86_64-debug.apk
+"$ADB" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+"$ADB" shell dpm set-device-owner "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
+"$ADB" shell dpm set-device-owner --user 0 "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
 
 # Always-on/lockdown is sensitive to the VpnService lifetime: the framework reads
 # the secure setting when the service is created. Run it first, in a fresh process,
