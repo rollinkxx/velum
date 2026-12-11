@@ -200,14 +200,7 @@ class VpnRouteContractTest {
                 shell("settings get secure always_on_vpn_lockdown").trim()
             )
             connectWithUi(scenario)
-            val directAlwaysOn = android.net.VpnService.isAlwaysOn()
-            val directLockdown = android.net.VpnService.isLockdownEnabled()
-            Log.i(
-                "VelumLeakTest",
-                "ALWAYS_ON_DIRECT=" + directAlwaysOn + " LOCKDOWN_DIRECT=" + directLockdown
-            )
-            assertTrue("VpnService.isAlwaysOn() false setelah setting", directAlwaysOn)
-            assertTrue("VpnService.isLockdownEnabled() false setelah setting", directLockdown)
+            Log.i("VelumLeakTest", "ALWAYS_ON_STATE=" + VelumTunnel.alwaysOnState())
             assertTrue(
                 "Velum VpnService did not observe Always-on and lockdown enabled",
                 TestSupport.waitFor(15_000) {
