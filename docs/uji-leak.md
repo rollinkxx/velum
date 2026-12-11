@@ -153,7 +153,7 @@ mengubah arsitektur aplikasi tanpa alasan teknis.
 ## Cakupan tambahan pada revisi PR #71
 
 - Disconnect dijalankan melalui UI aplikasi. Tes menunggu keadaan tunnel DOWN, memo `wasUp=false`, monitor reconnect berhenti, default route IPv4/IPv6 tidak lagi menunjuk interface tunnel, dan active network tidak lagi bertipe VPN.
-- Boot recovery mengirim broadcast `BOOT_COMPLETED` melalui adb shell setelah kredensial WARP tersimpan. Tes menunggu rekaman `BOOT_OK` dan handshake baru. Ini menguji penerima broadcast dan pemulihan koneksi, **bukan reboot fisik penuh**.
+- Boot recovery mengirim broadcast `BOOT_COMPLETED` melalui adb shell setelah kredensial WARP tersimpan. Tes menunggu rekaman `BOOT_OK` dan handshake WARP. `BOOT_COMPLETED` adalah protected broadcast; skrip mengirimnya lewat `su 0` pada userdebug image. Jika image tidak menyediakan root, skenario ini di-skip dan tetap **NOT VERIFIED**, bukan PASS. Ini menguji penerima broadcast dan pemulihan koneksi, **bukan reboot fisik penuh**.
 - `AlwaysOnLockdownTest` berjalan dalam invocation terpisah. APK debug aplikasi diprovisikan sebagai Device Owner pada emulator sekali pakai; receiver DPC debug mengatur Always-on + lockdown lewat `DevicePolicyManager.setAlwaysOnVpnPackage`. Probe TCP dijalankan dari receiver di APK androidTest yang UID-nya terpisah. Koneksi harus berhasil ketika VPN aktif lalu terblokir setelah komponen VpnService dinonaktifkan.
 - Tidak ada komponen admin atau service pengujian di APK produksi; seluruh helper berada di source set `androidTest`.
 - Handover jaringan Wi-Fi/seluler yang benar-benar berpindah, flapping berulang, Doze, reboot penuh, dan kompatibilitas OEM tetap **NOT VERIFIED**. Tes keputusan dan simulasi Linux tidak menggantikan pengujian itu.

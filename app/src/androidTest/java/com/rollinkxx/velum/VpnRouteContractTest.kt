@@ -154,12 +154,23 @@ class VpnRouteContractTest {
             disconnectWithUi(scenario)
             assertNoVpnRouteOrTransport()
 
-            // Re-arm persisted intent to model state after reboot. adb shell sends
-            // the protected broadcast so Android supplies a real PendingResult to goAsync().
+            // Re-arm persisted intent to model state after reboot. BOOT_COMPLETED is a
+            // protected broadcast; the shell UID is denied on API 31. Use root when the
+            // userdebug image provides it, otherwise this scenario is NOT VERIFIED.
             assertTrue("could not persist boot intent", prefs.setWasUpDurable(true))
+            val rootCheck = TestSupport.shell("su 0 id")
+            assumeTrue(
+                "BOOT_COMPLETED requires root on this image: " + rootCheck.trim(),
+                rootCheck.contains("uid=0")
+            )
             val receiver = context.packageName + "/com.rollinkxx.velum.BootReceiver"
-            val output = TestSupport.shell("am broadcast -a android.intent.action.BOOT_COMPLETED -n " + receiver)
-            assertFalse("BOOT_COMPLETED broadcast failed: " + output, output.contains("Error", true))
+            val output = TestSupport.shell(
+                "su 0 am broadcast -a android.intent.action.BOOT_COMPLETED -n " + receiver
+            )
+            assertFalse(
+                "BOOT_COMPLETED broadcast failed: " + output,
+                output.contains("Error", true) || output.contains("Permission Denial", true)
+            )
             assertTrue(
                 "BootReceiver did not record BOOT_OK after a real WARP reconnect",
                 TestSupport.waitFor(180_000) {

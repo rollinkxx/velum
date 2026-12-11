@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.wireguard.android.backend.Tunnel
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -69,6 +70,15 @@ class AlwaysOnLockdownTest {
             assertFalse(
                 "could not disable VPN service component: " + disableOutput,
                 disableOutput.contains("Error", true)
+            )
+            // pm disable-user only blocks future starts; it does not stop the
+            // running VpnService. Stop it explicitly, otherwise traffic keeps
+            // flowing through the still-up tunnel.
+            runCatching { VelumTunnel.down(context) }
+            TestSupport.shell("am stopservice -n '$vpnServiceComponent'")
+            assertTrue(
+                "VpnService still UP after it was disabled",
+                TestSupport.waitFor(20_000) { VelumTunnel.state != Tunnel.State.UP }
             )
             val afterDisable = TestSupport.probeFromTestUid("after-" + System.nanoTime())
             assertTrue(
