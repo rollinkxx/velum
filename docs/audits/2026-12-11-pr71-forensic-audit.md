@@ -76,8 +76,10 @@ instrumented, device-matrix, infrastructure, leak-lab, CodeQL, dokumen.
 - `leak-emulator`: `VpnRouteContractTest` 2/2 PASS, `AlwaysOnLockdownTest` 1/1
   PASS, 0 gagal, 0 skip. Bukti XML tersimpan di artifact.
 - `test-coverage`: PASS; ambang unit 35%/30% dan instrumented 15%/5% berlaku.
-- `device-matrix` API 24/29/35: PASS; tes WARP/lockdown dikecualikan karena
-  membutuhkan jaringan nyata dan konfigurasi sistem.
+- `device-matrix` API 24/29/35: PASS; `VpnRouteContractTest` dikecualikan dan
+  `AlwaysOnLockdownTest` di-skip oleh assumption `velumLeak=true` (XML mencatat
+  assumption failure, bukan kegagalan tes) karena membutuhkan jaringan nyata dan
+  konfigurasi sistem.
 
 ## Masih terblokir
 

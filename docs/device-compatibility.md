@@ -4,7 +4,7 @@ Workflow `.github/workflows/device-matrix.yml` menjalankan instrumented tests pa
 
 - Pemicu: push yang menyentuh `app/**`/`gradle/**`, PR ke `main`, manual, dan mingguan.
 - Setiap API level berjalan dalam job terpisah.
-- `VpnRouteContractTest` dan `AlwaysOnLockdownTest` dikecualikan karena memakai jaringan WARP nyata/konfigurasi VPN tingkat sistem; keduanya dijalankan oleh `leak-emulator.yml`.
+- `VpnRouteContractTest` dikecualikan karena memakai jaringan WARP nyata; `AlwaysOnLockdownTest` di-skip oleh assumption `velumLeak=true` (XML mencatat assumption failure, bukan kegagalan tes). Keduanya dijalankan oleh `leak-emulator.yml`.
 - Laporan setiap API disimpan sebagai artifact terpisah selama 14 hari.
 
 Matriks emulator menguji perbedaan API level, bukan seluruh perangkat/vendor. Pengujian fisik/OEM tetap `NOT VERIFIED` sampai workflow `leak-real.yml` dijalankan pada runner yang terhubung ke perangkat nyata.

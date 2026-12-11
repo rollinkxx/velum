@@ -77,7 +77,8 @@ VpnService/OEM. Itu tugas lapisan emulator/perangkat.
 
 ## 3. EMULATOR + REAL NETWORK
 
-Workflow: `.github/workflows/leak-emulator.yml` (manual + harian 03:00 UTC).
+Workflow: `.github/workflows/leak-emulator.yml` (manual + harian 03:00 UTC + PR
+yang menyentuh `app/src/androidTest/**`, workflow ini, atau skrip post-nya).
 Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
 `app/src/androidTest/.../AlwaysOnLockdownTest.kt`.
 
@@ -107,6 +108,10 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
   VpnService tidak mengamati Always-on/lockdown (satu tes). Kegagalan itu belum
   membuktikan kebocoran; ia membuktikan klaim PASS belum boleh ditulis. Status
   PASS setelah perbaikan ada di tabel atas (commit `8660ba5`).
+- Run commit `d80c946` [`48811936449`](https://github.com/rollinkxx/velum/actions/runs/48811936449)
+  juga **PASS pada percobaan pertama**: `VpnRouteContractTest` 2/2,
+  `AlwaysOnLockdownTest` 1/1, 0 gagal, 0 skip. Commit setelahnya hanya mengubah
+  dokumen/workflow, bukan kode tes.
 - Run `main` [`48603649538`](https://github.com/rollinkxx/velum/actions/runs/48603649538)
   pada `7d1d7d0` mencatat `vpnRoutesAndRealWarpTrace` **PASS** (1 tes, 0 gagal)
   untuk versi tes sebelum perluasan IPv6/DNS/disconnect/lockdown.
@@ -139,11 +144,12 @@ di luar GitHub Actions, biayanya harus dilaporkan dan disetujui lebih dulu.
 - `leak-lab.yml`: berjalan pada PR/push yang menyentuh `tools/leak-lab/**`;
   run terverifikasi: [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384)
   (artifact `leak-lab-simulation-evidence`, 14/14 PASS).
-- `leak-emulator.yml`: harian + manual; bukan gate PR karena bergantung pada
-  Cloudflare.
-- `VpnRouteContractTest` dan `AlwaysOnLockdownTest` **dikecualikan** dari
-  instrumentasi biasa (`notClass`), bukan di-skip dan bukan PASS. Status PASS
-  berasal dari run `leak-emulator` yang benar-benar menjalankannya.
+- `leak-emulator.yml`: harian + manual + PR; bukan gate merge wajib karena
+  bergantung pada Cloudflare, tetapi menjadi gate rilis (`publish-release`).
+- `VpnRouteContractTest` **dikecualikan** dari instrumentasi biasa (`notClass`);
+  `AlwaysOnLockdownTest` di-skip oleh assumption `velumLeak=true` (XML mencatat
+  assumption failure, bukan kegagalan tes). Keduanya bukan PASS di run biasa;
+  status PASS berasal dari run `leak-emulator` yang benar-benar menjalankannya.
 
 ## 7. Perbaikan kode aplikasi
 
