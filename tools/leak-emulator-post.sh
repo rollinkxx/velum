@@ -26,8 +26,18 @@ run_class() {
 ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
 "$ADB" install -r -t app/build/outputs/apk/debug/app-x86_64-debug.apk
 "$ADB" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-"$ADB" shell dpm set-device-owner "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
-"$ADB" shell dpm set-device-owner --user 0 "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
+"$ADB" shell dpm set-device-owner "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" 2>&1 || true
+"$ADB" shell dpm set-device-owner --user 0 "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" 2>&1 || true
+"$ADB" shell dpm list-owners 2>&1 || true
+
+VPN_COMPONENT="$APP_ID/com.wireguard.android.backend.GoBackend\$VpnService"
+clear_device_policy() {
+  "$ADB" shell dpm remove-active-admin "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
+  "$ADB" shell dpm remove-active-admin --user 0 "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
+  "$ADB" shell settings delete secure always_on_vpn_app >/dev/null 2>&1 || true
+  "$ADB" shell settings put secure always_on_vpn_lockdown 0 >/dev/null 2>&1 || true
+  "$ADB" shell pm enable --user 0 "'$VPN_COMPONENT'" >/dev/null 2>&1 || true
+}
 
 # Always-on/lockdown is sensitive to the VpnService lifetime: the framework reads
 # the secure setting when the service is created. Run it first, in a fresh process,
@@ -36,6 +46,9 @@ run_class() {
 run_class com.rollinkxx.velum.AlwaysOnLockdownTest
 rc_always_on=$?
 
+# If the always-on test failed before its teardown, clear the policy so the route
+# test is not left with lockdown active and no VPN.
+clear_device_policy
 "$ADB" shell am force-stop "$APP_ID" >/dev/null 2>&1 || true
 run_class com.rollinkxx.velum.VpnRouteContractTest
 rc_vpn_route=$?
@@ -49,7 +62,7 @@ if [ -f "${RUNNER_TEMP:-/tmp}/velum-tcpdump.pid" ]; then
   sudo kill "$(cat "${RUNNER_TEMP:-/tmp}/velum-tcpdump.pid")" 2>/dev/null || true
 fi
 sleep 1
-"$ADB" logcat -d -s VelumLeakTest:I > build/leak-emulator/dns-canary.log || true
+"$ADB" logcat -d -s VelumLeakTest:I VelumTestDpc:I > build/leak-emulator/dns-canary.log || true
 
 # Always-on settings and the disabled VpnService component are system state;
 # do not leak them into a later run.

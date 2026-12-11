@@ -86,7 +86,7 @@ object TestSupport {
     private fun startDpcService(action: String, targetContext: Context?, nonce: String) {
         val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
         val command = buildString {
-            append("am startservice -n ")
+            append("am startservice --user 0 -n ")
             append(testPackage)
             append("/com.rollinkxx.velum.VelumTestDeviceAdminService -a ")
             append(action)
@@ -101,7 +101,8 @@ object TestSupport {
                 append(targetContext.packageName)
             }
         }
-        shell(command)
+        val output = shell(command)
+        Log.i("VelumLeakTest", "DPC_CMD[$nonce]=" + output.trim().replace('\n', ' '))
     }
 
     private fun awaitDpcLog(marker: String, timeoutMs: Long): String? {
@@ -123,14 +124,17 @@ object TestSupport {
     fun configureAlwaysOnLockdown(targetContext: Context): Boolean {
         val nonce = "cfg-" + System.nanoTime()
         startDpcService(VelumTestDeviceAdminService.ACTION_CONFIGURE_LOCKDOWN, targetContext, nonce)
-        return awaitDpcLog("LOCKDOWN_CONFIGURED[$nonce]=", 20_000) == "true"
+        val configured = awaitDpcLog("LOCKDOWN_CONFIGURED[$nonce]=", 20_000) == "true"
+        Log.i("VelumLeakTest", "DPC_CONFIGURE_RESULT=$configured")
+        return configured
     }
 
     fun clearAlwaysOnLockdown(context: Context) {
         val nonce = "clr-" + System.nanoTime()
         runCatching {
             startDpcService(VelumTestDeviceAdminService.ACTION_CLEAR_LOCKDOWN, null, nonce)
-            awaitDpcLog("LOCKDOWN_CLEARED[$nonce]=", 10_000)
+            val cleared = awaitDpcLog("LOCKDOWN_CLEARED[$nonce]=", 10_000) == "true"
+            Log.i("VelumLeakTest", "DPC_CLEAR_RESULT=$cleared")
         }
         runCatching { shell("settings delete secure always_on_vpn_app") }
         runCatching { shell("settings put secure always_on_vpn_lockdown 0") }
