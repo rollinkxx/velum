@@ -21,11 +21,6 @@ on:
       # Release prep merge harus menghasilkan bukti leak pada commit tag.
       - "version.properties"
 
-concurrency:
-  # Push and pull_request runs for the same branch must share one slot.
-  group: leak-emulator-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -85,6 +80,11 @@ jobs:
     name: EMULATOR + REAL NETWORK (Cloudflare WARP)
     needs: changes
     if: needs.changes.outputs.run == 'true'
+    # Hanya job emulator yang membatalkan run emulator lain. Run no-op
+    # (push dokumen) tidak boleh membatalkan emulator yang sedang berjalan.
+    concurrency:
+      group: leak-emulator-${{ github.head_ref || github.ref_name }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
