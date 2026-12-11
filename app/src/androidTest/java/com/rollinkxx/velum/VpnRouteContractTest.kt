@@ -83,7 +83,8 @@ class VpnRouteContractTest {
             assertTrue(
                 "handshake WireGuard tidak terjadi dalam 120 detik",
                 TestSupport.waitFor(120_000) {
-                    (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > baselineHandshake
+                    val now = VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
+                    now > 0L && now != baselineHandshake
                 }
             )
 
@@ -185,6 +186,16 @@ class VpnRouteContractTest {
             // WRITE_SECURE_SETTINGS, so this does not need a Device Owner.
             shell("settings put secure always_on_vpn_app " + context.packageName)
             shell("settings put secure always_on_vpn_lockdown 1")
+            assertEquals(
+                "always_on_vpn_app tidak tersimpan",
+                context.packageName,
+                shell("settings get secure always_on_vpn_app").trim()
+            )
+            assertEquals(
+                "always_on_vpn_lockdown tidak tersimpan",
+                "1",
+                shell("settings get secure always_on_vpn_lockdown").trim()
+            )
             connectWithUi(scenario)
             assertTrue(
                 "Velum VpnService did not observe Always-on and lockdown enabled",
@@ -220,7 +231,8 @@ class VpnRouteContractTest {
             }
             val up = TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
             val handshake = up && TestSupport.waitFor(120_000) {
-                (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > baselineHandshake
+                val now = VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
+                now > 0L && now != baselineHandshake
             }
             if (up && handshake) {
                 Log.i("VelumLeakTest", "STEP=handshake_complete")
