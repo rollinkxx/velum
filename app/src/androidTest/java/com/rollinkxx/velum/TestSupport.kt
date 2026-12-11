@@ -77,6 +77,19 @@ object TestSupport {
                 scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
                 waitFor(30_000) { VelumTunnel.state == Tunnel.State.DOWN }
             }
+            if (attempt < 2) {
+                // RTT probe caches its winner for an hour. Retrying the same host
+                // repeats the same failed handshake; rotate to a different candidate
+                // before the next UI attempt. Coverage is unchanged: the next attempt
+                // still has to complete a real WireGuard handshake.
+                val prefs = Prefs.of(InstrumentationRegistry.getInstrumentation().targetContext)
+                val failed = prefs.effectiveEndpoint
+                val rotated = EndpointProbe.rotate(prefs, failed)
+                Log.i(
+                    "VelumLeakTest",
+                    "STEP=endpoint_rotate failed=$failed rotated=$rotated next=${prefs.effectiveEndpoint}"
+                )
+            }
         }
         throw AssertionError("WireGuard handshake did not complete after 3 attempts")
     }
