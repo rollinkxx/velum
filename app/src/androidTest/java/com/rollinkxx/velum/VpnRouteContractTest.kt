@@ -68,19 +68,7 @@ class VpnRouteContractTest {
     @Test
     fun vpnRoutesAndRealWarpTrace() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
-            assertTrue(
-                "tunnel tidak UP dalam 90 detik (registrasi/WARP gagal?)",
-                TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
-            )
-            // UP hanya berarti antarmuka TUN dibuat; trace baru bisa lewat setelah
-            // handshake WireGuard. Sesi yang di-resume tetap punya handshake non-nol.
-            assertTrue(
-                "handshake WireGuard tidak terjadi dalam 120 detik",
-                TestSupport.waitFor(120_000) {
-                    (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
-                }
-            )
+            TestSupport.connectWithUi(scenario)
 
             val v4 = TestSupport.shell("ip route show table all")
             val v6 = TestSupport.shell("ip -6 route show table all")
