@@ -85,8 +85,10 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
   instrumentasi terpisah, lalu `am force-stop` aplikasi, lalu
   `VpnRouteContractTest`. Pemisahan ini penting karena Android membaca secure
   setting Always-on saat `VpnService` dibuat.
-- Workflow instrumentasi biasa mengecualikan kedua kelas (`notClass=...`), jadi
-  tes tidak pernah muncul sebagai PASS di run biasa.
+- Workflow instrumentasi biasa mengecualikan `VpnRouteContractTest` lewat
+  `notClass`; `AlwaysOnLockdownTest` di-skip oleh assumption `velumLeak=true`
+  (XML mencatat assumption failure, bukan kegagalan tes). Keduanya tidak pernah
+  muncul sebagai PASS di run biasa.
 - Tes menyalakan VPN lewat UI, menunggu `Tunnel.State.UP` (90 dtk), lalu:
   - `ip route show table all` harus memuat default IPv4 via `tun*`/`wg*`;
   - `ip -6 route show table all` harus memuat default IPv6 via `tun*`/`wg*`;

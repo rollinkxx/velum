@@ -16,7 +16,7 @@ Coverage diaktifkan hanya pada build type `debug`; varian `release` dan `preview
 
 - Coverage menunjukkan baris/cabang yang dieksekusi, bukan bahwa perilaku atau assertion sudah benar.
 - Unit dan instrumented coverage sengaja dilaporkan terpisah; jangan menjumlahkan persentasenya secara manual.
-- `VpnRouteContractTest` dan `AlwaysOnLockdownTest` dikecualikan dari instrumented coverage ini karena dijalankan terpisah pada AVD API 31 dengan WARP nyata/konfigurasi VPN tingkat sistem, termasuk IPv4/IPv6, DNS, disconnect, receiver boot, dan lockdown Android.
+- `VpnRouteContractTest` dikecualikan dari instrumented coverage ini; `AlwaysOnLockdownTest` di-skip oleh assumption `velumLeak=true` (XML mencatat assumption failure, bukan kegagalan tes). Keduanya dijalankan terpisah pada AVD API 31 dengan WARP nyata/konfigurasi VPN tingkat sistem, termasuk IPv4/IPv6, DNS, disconnect, receiver boot, dan lockdown Android.
 - `VelumRecoveryClaimTest` menguji eksklusivitas claim ketika 24 callback jaringan berlomba; `VelumRecoveryDecisionTest` juga menguji pemicu network-bounce dan guard intent/registrasi.
 - Ambang minimum yang memblokir merge: unit **35% instruksi / 30% cabang**; instrumented **15% instruksi / 5% cabang**. Nilai ini adalah lantai regresi dari baseline saat ambang ditetapkan, bukan target kualitas. Naikkan setelah cakupan inti membaik.
 - Tes fisik/OEM tetap `NOT VERIFIED` sampai workflow `leak-real.yml` dijalankan pada runner yang memiliki perangkat.

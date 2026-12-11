@@ -47,7 +47,7 @@
 ## Leak test infrastructure
 
 - SIMULATION: `tools/leak-lab/run.sh` (Linux netns + WireGuard kernel + nftables + tcpdump); CI `.github/workflows/leak-lab.yml`.
-- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` + `AlwaysOnLockdownTest` (keduanya dikecualikan via `notClass` di workflow lain; `AlwaysOnLockdownTest` hanya berjalan di leak-emulator dengan runner argument `velumLeak=true`).
+- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` + `AlwaysOnLockdownTest` (`VpnRouteContractTest` dikecualikan via `notClass`; `AlwaysOnLockdownTest` di-skip oleh assumption kecuali runner argument `velumLeak=true`. Di workflow non-leak, XML mencatat assumption failure, bukan kegagalan tes).
 - REAL DEVICE: `.github/workflows/leak-real.yml` template (self-hosted `android-device`), status NOT VERIFIED until run.
 - Do not claim PASS for a layer that was not run; see `docs/uji-leak.md`.
 
