@@ -89,7 +89,8 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
   tetap menjalankannya. Push ke `main` yang mengubah `version.properties`
   selalu menjalankan emulator agar gate `publish-release` pada commit tag
   terpenuhi; `workflow_dispatch` tetap tersedia untuk commit tag yang belum
-  punya run.
+  punya run. Concurrency dibatasi pada job emulator, sehingga push dokumen
+  tidak membatalkan emulator yang sedang berjalan.
 
 - Workflow ini menjalankan `AlwaysOnLockdownTest` lebih dulu dalam invocation
   instrumentasi terpisah, lalu `am force-stop` aplikasi, lalu
