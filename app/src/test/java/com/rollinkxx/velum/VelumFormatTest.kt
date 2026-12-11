@@ -127,6 +127,21 @@ class VelumFormatTest {
         assertFalse(VelumFormat.isIpv6("1:2:3:4:5:6:7:8:9"))
     }
 
+    @Test
+    fun isIpv6_hanyaSatuGrupBertitikDanHarusDiAkhir() {
+        // Regresi T10: notasi IPv4 hanya sah sebagai grup TERAKHIR. Sebelum perbaikan,
+        // grup bertitik di posisi lain tidak dihitung sebagai dua grup dan tidak ditolak,
+        // sehingga bentuk di bawah ini lolos sebagai "IPv6 sah".
+        assertFalse(VelumFormat.isIpv6("1.2.3.4::1.2.3.4"))
+        assertFalse(VelumFormat.isIpv6("::1.2.3.4:5:6:7:8:9:10.11.12.13"))
+        assertFalse(VelumFormat.isIpv6("1.2.3.4:1:2:3:4:5:6:7.8.9.10"))
+
+        // Bentuk sah tetap diterima.
+        assertTrue(VelumFormat.isIpv6("::ffff:192.0.2.1"))
+        assertTrue(VelumFormat.isIpv6("1:2:3:4:5:6:192.0.2.1"))
+        assertTrue(VelumFormat.isIpv6("1:2:3:4:5::192.0.2.1"))
+    }
+
     // ---------- ditambahkan 2026-09-13 untuk baris diagnostik baru ----------
 
     @Test
