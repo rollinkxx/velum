@@ -19,7 +19,7 @@
 ## Current audit baseline
 
 - Latest PR/forensic audit: `docs/audits/2026-12-11-pr71-forensic-audit.md`
-  (PR #71 head `8660ba5`, base `main` @ `7d1d7d0`, tag `v0.1.16`; all CI green
+  (PR #71 commit `8660ba5`, base `main` @ `7d1d7d0`, tag `v0.1.16`; all CI green
   on run `48732821221`, leak-emulator attempt 2 after a transient handshake
   failure)
 - Latest UI/UX audit: `docs/audits/2026-12-09-ui-ux-audit.md`

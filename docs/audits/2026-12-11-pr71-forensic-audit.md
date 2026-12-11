@@ -6,7 +6,7 @@
 **Sifat:** audit bukti CI + perbaikan test/CI. Tidak ada perubahan `app/src/main`
 selain `AlwaysOnState.toString` dan seam test `Prefs`/`VelumApi`.
 
-> **Status akhir (head `8660ba5`, 2026-12-11).** Semua check hijau. `leak-emulator`
+> **Status akhir (commit `8660ba5`, 2026-12-11).** Semua check hijau. `leak-emulator`
 > lulus pada percobaan kedua run [`48732821221`](https://github.com/rollinkxx/velum/actions/runs/48732821221):
 > `VpnRouteContractTest` 2/2, `AlwaysOnLockdownTest` 1/1. Percobaan pertama gagal
 > handshake transien. Temuan F-01/F-03/F-04/F-05/F-06 sudah diperbaiki; kesimpulan
