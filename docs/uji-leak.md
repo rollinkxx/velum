@@ -82,6 +82,15 @@ yang menyentuh `app/src/androidTest/**`, workflow ini, atau skrip post-nya).
 Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
 `app/src/androidTest/.../AlwaysOnLockdownTest.kt`.
 
+- Pada PR, `paths` GitHub menilai diff kumulatif PR. Job `changes` memeriksa
+  diff push terbaru (`github.event.before..after`): push dokumen tidak
+  menjalankan job emulator, sedangkan push yang menyentuh
+  `app/src/androidTest/**`, workflow ini, atau `tools/leak-emulator-post.sh`
+  tetap menjalankannya. Push ke `main` yang mengubah `version.properties`
+  selalu menjalankan emulator agar gate `publish-release` pada commit tag
+  terpenuhi; `workflow_dispatch` tetap tersedia untuk commit tag yang belum
+  punya run.
+
 - Workflow ini menjalankan `AlwaysOnLockdownTest` lebih dulu dalam invocation
   instrumentasi terpisah, lalu `am force-stop` aplikasi, lalu
   `VpnRouteContractTest`. Pemisahan ini penting karena Android membaca secure
