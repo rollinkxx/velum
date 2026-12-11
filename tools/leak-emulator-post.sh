@@ -28,8 +28,15 @@ fi
 echo "Provisioned test Device Owner: $admin_component"
 
 ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest
+  -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnRouteContractTest \
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 test_rc=$?
+
+# Device Owner/always-on cleanup before the disposable emulator is discarded.
+# The @AfterClass in the test clears the owner; these are shell fallbacks.
+"$ADB" shell dpm remove-active-admin --user 0 "$admin_component" >/dev/null 2>&1 || true
+"$ADB" shell pm enable --user 0 'com.rollinkxx.velum.debug/com.wireguard.android.backend.GoBackend$VpnService' >/dev/null 2>&1 || true
+"$ADB" shell pm uninstall "$test_package" >/dev/null 2>&1 || true
 
 # Stop host capture and correlate the app-generated canary against the
 # packet payload. The exact canary must not appear on cleartext UDP/53.

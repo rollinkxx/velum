@@ -1,5 +1,6 @@
 package com.rollinkxx.velum
 
+import android.app.admin.DevicePolicyManager
 import android.os.Build
 import android.content.Context
 import android.net.ConnectivityManager
@@ -12,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wireguard.android.backend.Tunnel
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -179,11 +181,12 @@ class VpnRouteContractTest {
     fun alwaysOnLockdownBlocksSeparateTestAppUidWhenVpnServiceIsUnavailable() {
         assumeTrue("Always-on/lockdown test requires Android API 29+", Build.VERSION.SDK_INT >= 29)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            connectWithUi(scenario)
             val dpcPackage = InstrumentationRegistry.getInstrumentation().context.packageName
             assertFalse("androidTest package must differ from VPN app package", dpcPackage == context.packageName)
             val dpcService = dpcPackage + "/com.rollinkxx.velum.VelumTestDeviceAdminService"
             val configNonce = UUID.randomUUID().toString().replace("-", "")
+            // Configure Always-on/lockdown while the VPN is down. Android rejects
+            // changing this policy while a VPN session is already active.
             shell(
                 "am startservice -n '" + dpcService + "' " +
                     "-a com.rollinkxx.velum.TEST_CONFIGURE_LOCKDOWN " +
@@ -196,6 +199,7 @@ class VpnRouteContractTest {
                         .contains("LOCKDOWN_CONFIGURED[" + configNonce + "]=true")
                 }
             )
+            connectWithUi(scenario)
             assertTrue(
                 "Velum VpnService did not observe Always-on and lockdown enabled",
                 TestSupport.waitFor(15_000) {
@@ -223,14 +227,25 @@ class VpnRouteContractTest {
 
     private fun connectWithUi(scenario: ActivityScenario<MainActivity>) {
         Log.i("VelumLeakTest", "STEP=connect_ui_start")
-        scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
-        assertTrue("tunnel did not reach UP within 90 seconds",
-            TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP })
-        assertTrue("WireGuard handshake did not complete within 120 seconds",
-            TestSupport.waitFor(120_000) {
+        repeat(2) { attempt ->
+            if (VelumTunnel.state != Tunnel.State.UP) {
+                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+            }
+            val up = TestSupport.waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
+            val handshake = up && TestSupport.waitFor(120_000) {
                 (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
-            })
-        Log.i("VelumLeakTest", "STEP=handshake_complete")
+            }
+            if (up && handshake) {
+                Log.i("VelumLeakTest", "STEP=handshake_complete")
+                return
+            }
+            Log.w("VelumLeakTest", "STEP=handshake_retry attempt=${attempt + 1} up=$up")
+            if (VelumTunnel.state == Tunnel.State.UP) {
+                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+                TestSupport.waitFor(30_000) { VelumTunnel.state == Tunnel.State.DOWN }
+            }
+        }
+        throw AssertionError("WireGuard handshake did not complete after 2 attempts")
     }
 
     private fun disconnectWithUi(scenario: ActivityScenario<MainActivity>) {
@@ -422,6 +437,17 @@ class VpnRouteContractTest {
             if (raw.startsWith("\r\n", offset)) offset += 2
         }
         return output.toString()
+    }
+
+    companion object {
+        /** Device Owner must be released before Gradle uninstalls the test APK. */
+        @JvmStatic
+        @AfterClass
+        fun clearTestDeviceOwner() {
+            val testContext = InstrumentationRegistry.getInstrumentation().context
+            val dpm = testContext.getSystemService(DevicePolicyManager::class.java)
+            runCatching { dpm.clearDeviceOwnerApp(testContext.packageName) }
+        }
     }
 
     private fun traceText(): String {
