@@ -59,10 +59,24 @@ selain `AlwaysOnState.toString` dan seam test `Prefs`/`VelumApi`.
 - Dokumen: `uji-leak.md`, `test-coverage.md`, `device-compatibility.md`,
   `rilis-github.md`, `AGENTS.md`, `docs/audits/README.md`.
 
+## Status CI akhir
+
+Head `8a879ff` (2026-12-11): semua workflow sukses pada run
+[`48730691844`](https://github.com/rollinkxx/velum/actions/runs/48730691844)
+(leak-emulator) dan run terkait pada commit yang sama: build, test-coverage,
+instrumented, device-matrix, infrastructure, leak-lab, CodeQL, dokumen.
+
+- `leak-emulator`: `VpnRouteContractTest` 2/2 PASS, `AlwaysOnLockdownTest` 1/1
+  PASS, 0 gagal, 0 skip. Bukti XML tersimpan di artifact.
+- `test-coverage`: PASS; ambang unit 35%/30% dan instrumented 15%/5% berlaku.
+- `device-matrix` API 24/29/35: PASS; tes WARP/lockdown dikecualikan karena
+  membutuhkan jaringan nyata dan konfigurasi sistem.
+
 ## Masih terblokir
 
-- CI PR #71 harus dijalankan ulang pada head baru sampai `leak-emulator` dan
-  `test-coverage` hijau.
-- `leak-real.yml` membutuhkan runner `self-hosted` dengan perangkat Android nyata.
+- `leak-real.yml` membutuhkan runner `self-hosted` dengan perangkat Android nyata;
+  semua klaim perangkat fisik/OEM tetap **NOT VERIFIED**.
 - 29 uji perangkat A–G membutuhkan maintainer/perangkat; belum bisa dijalankan
   dari sandbox.
+- `BOOT_COMPLETED` dikirim lewat `su 0`; bila image tidak menyediakan root,
+  skenario boot recovery di-skip dan tetap **NOT VERIFIED**.

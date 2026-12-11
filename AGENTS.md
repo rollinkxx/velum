@@ -19,7 +19,8 @@
 ## Current audit baseline
 
 - Latest PR/forensic audit: `docs/audits/2026-12-11-pr71-forensic-audit.md`
-  (PR #71 head `ecabd409`, base `main` @ `7d1d7d0`, tag `v0.1.16`)
+  (PR #71 head `8a879ff`, base `main` @ `7d1d7d0`, tag `v0.1.16`; all CI green
+  on run `48730691844`)
 - Latest UI/UX audit: `docs/audits/2026-12-09-ui-ux-audit.md`
   (audited `main` @ `5bc456474129abc6968e31bbb45ac555288913d8`, tag `v0.1.15`)
 - Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
@@ -28,8 +29,10 @@
 - Audited branch: `main`
 - Audited commit: `7d1d7d0d81bc6d6e95cc43b05aa6453ae474b6cc` (`v0.1.16`)
 - Audit scope covered static code, Android configuration, tests, builds, R8, lint, CI, networking, security, lifecycle, concurrency, and resource risks.
-- Runtime/device testing was not verified because the audit environment had no Android device, emulator, or `adb`.
-- Do not claim runtime, OEM, VPN traffic, signed-release, or device verification without new evidence.
+- Emulator runtime was verified in GitHub Actions (API 31 leak-emulator and
+  API 24/29/35 device-matrix). Physical-device/OEM testing was not verified.
+- Do not claim OEM, physical-device, signed-release, or real-device VPN verification
+  without new evidence. Emulator evidence must name the run and artifact.
 
 ## KVM dan emulator
 

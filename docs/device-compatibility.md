@@ -17,6 +17,8 @@ proses instrumentasi terpisah, lalu `VpnRouteContractTest` setelah `am force-sto
 aplikasi. APK debug aplikasi diprovisikan sebagai Device Owner pada emulator sekali pakai;
 receiver DPC debug mengatur Always-on/lockdown lewat
 `DevicePolicyManager.setAlwaysOnVpnPackage`. Pengujian perilaku memakai probe
-jaringan dari receiver di APK androidTest yang UID-nya terpisah dari aplikasi. Tes ini tidak dijalankan
+jaringan dari receiver di APK androidTest yang UID-nya terpisah dari aplikasi.
+Status per 2026-12-11: **PASS** pada `8a879ff`, run `48730691844`
+(`AlwaysOnLockdownTest` 1/1). Tes ini tidak dijalankan
 pada matriks API 24/29/35 (dilewati kecuali runner argumen `velumLeak=true`) dan
 tidak mewakili seluruh OEM.
