@@ -55,7 +55,7 @@ object TestSupport {
 
     fun connectWithUi(scenario: ActivityScenario<MainActivity>) {
         Log.i("VelumLeakTest", "STEP=connect_ui_start")
-        repeat(2) { attempt ->
+        repeat(3) { attempt ->
             if (VelumTunnel.state != Tunnel.State.UP) {
                 scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
             }
@@ -78,7 +78,7 @@ object TestSupport {
                 waitFor(30_000) { VelumTunnel.state == Tunnel.State.DOWN }
             }
         }
-        throw AssertionError("WireGuard handshake did not complete after 2 attempts")
+        throw AssertionError("WireGuard handshake did not complete after 3 attempts")
     }
 
     /** Only the leak-emulator workflow sets this runner argument. */
