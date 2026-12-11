@@ -17,8 +17,8 @@ Sebelum membuat tag/rilis:
 
 ```sh
 tools/verify_release_identity.sh --require-main-head
-tools/verify_release_identity.sh --tag v0.1.16
-git tag -a v0.1.16 -m "Velum 0.1.16"
+tools/verify_release_identity.sh --tag v0.1.17
+git tag -a v0.1.17 -m "Velum 0.1.17"
 ```
 
 Aturannya:
@@ -167,7 +167,7 @@ Setelah tag `vX.Y.Z` dibuat dan job `assembleRelease (bertanda tangan)` di main
 hijau untuk commit tag itu, jalankan:
 
 ```sh
-gh workflow run publish-release -f tag=v0.1.16
+gh workflow run publish-release -f tag=v0.1.17
 ```
 
 Bila tag belum ada, workflow membuat tag beranotasi di ujung `main` setelah
@@ -179,11 +179,20 @@ dari rilis publik sebelumnya. Bila lolos, APK diganti nama menjadi
 `Velum-X.Y.Z-<abi>.apk`, dilampirkan bersama `SHA256SUMS.txt`, dan release
 dipublikasikan (`-f publish=false` untuk berhenti di draft).
 
+`publish-release` juga menolak rilis bila tidak ada bukti leak yang hijau:
+
+- `leak-emulator` harus punya run **sukses pada commit tag** (`TAG_SHA`);
+- `leak-lab` harus punya run **sukses di `main`**.
+
+Jalankan `leak-emulator` secara manual pada commit tag sebelum menerbitkan rilis
+bila commit itu belum memicunya. Kegagalan gate berarti jalankan ulang tes leak
+dan perbaiki penyebabnya — bukan melewati gate.
+
 ### Cara manual
 
 ```sh
-gh release create v0.1.16 *.apk \
-  --title "Velum 0.1.16" \
+gh release create v0.1.17 *.apk \
+  --title "Velum 0.1.17" \
   --notes "Catatan rilis: salin dari CHANGELOG bagian rilis terkait.
 
 Pilih berkas sesuai perangkat:

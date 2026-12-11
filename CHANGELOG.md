@@ -3,6 +3,65 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.17] - 2026-12-11
+
+### Added
+- **Uji integrasi emulator + WARP nyata (PR #71):** `VpnRouteContractTest` kini
+  memeriksa default route IPv4/IPv6, resolver DNS WARP `1.1.1.1`/`1.0.0.1`,
+  kebocoran DNS canary ke egress host, pembersihan route saat disconnect,
+  pemulihan jalur `BootReceiver` dengan handshake WARP, dan trace WARP nyata
+  lewat IPv4 serta IPv6. `AlwaysOnLockdownTest` memeriksa Always-on/lockdown
+  Android dengan probe dari UID androidTest terpisah dan memastikan koneksi
+  terblokir setelah `VpnService` dinonaktifkan.
+- **Matriks perangkat API 24/29/35 dan gate coverage (PR #71):** workflow
+  `device-matrix` menjalankan tes instrumentasi pada tiga API level; workflow
+  `coverage` menegakkan lantai unit **35% instruksi / 30% cabang** dan
+  instrumented **15% / 5%**. Build debug mengaktifkan data JaCoCo unit dan
+  instrumented.
+- **Gate bukti leak pada rilis (PR #71):** `publish-release` menolak rilis bila
+  tidak ada run `leak-emulator` sukses pada commit tag dan run `leak-lab`
+  sukses di `main`.
+
+### Fixed
+- **Parser IPv6 menolak grup bertitik di posisi bukan-tail (VELUM-FMT-001 /
+  T10, PR #73):** `VelumFormat.isIpv6()` sekarang mewajibkan tepat satu grup
+  bertitik dan hanya menerimanya sebagai grup terakhir. Bentuk tidak sah seperti
+  `1.2.3.4::1.2.3.4` dan `1.2.3.4:5:6:7:8::10.11.12.13` tidak lagi lolos.
+  Regression test `isIpv6_hanyaSatuGrupBertitikDanHarusDiAkhir` ditambahkan.
+
+### Changed
+- Dokumentasi bukti leak, kompatibilitas perangkat, dan ledger audit diperbarui
+  agar membedakan `VpnRouteContractTest` yang dikecualikan lewat `notClass` dari
+  `AlwaysOnLockdownTest` yang di-skip oleh assumption `velumLeak=true` di luar
+  `leak-emulator` (PR #71).
+- `docs/audits/findings.md` mencatat `VELUM-FMT-001` sebagai **Fixed; CI
+  verification passed** dengan bukti run PR #73.
+
+### Verification
+- `testDebugUnitTest`: **277 tes, 0 gagal, 0 skip**; `VelumFormatTest` **23/23**.
+- `leak-emulator` pada PR #71: `VpnRouteContractTest` **2/2** dan
+  `AlwaysOnLockdownTest` **1/1**, 0 gagal, 0 skip (run head final).
+- `device-matrix` API 24/29/35, `instrumented`, `CodeQL`, `actionlint`, `zizmor`,
+  `MobSFScan`, dan `Dependency review`: sukses.
+- Coverage: unit **41,8% instruksi / 43,3% cabang**; instrumented **19,7% / 8,8%**
+  (di atas lantai yang berlaku).
+- `python3 .github/scripts/periksa-dokumen.py`: BERSIH, 0 pelanggaran.
+- `tools/verify_release_identity.sh --tag v0.1.17`: lulus (versionName cocok,
+  versionCode 18 > 17).
+
+### Known residual risk
+- Lapisan **REAL DEVICE/OEM** tetap `NOT VERIFIED`; 29 uji perangkat A–G belum
+  dijalankan pada perangkat fisik.
+- `leak-emulator` bergantung pada Cloudflare dan dapat gagal pada percobaan
+  pertama karena handshake transien; jalankan ulang sebelum menyimpulkan
+  kegagalan.
+- `AlwaysOnLockdownTest` hanya berjalan di `leak-emulator`; di workflow lain ia
+  di-skip oleh assumption dan XML mencatat assumption failure, bukan kegagalan
+  tes.
+- APK rilis bertanda tangan belum diverifikasi pada persiapan rilis ini; job
+  `assembleRelease (bertanda tangan)` di PR di-skip sampai Secrets/Variables
+  rilis tersedia.
+
 ## [0.1.16] - 2026-12-09
 
 ### Fixed

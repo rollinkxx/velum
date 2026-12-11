@@ -22,11 +22,13 @@ permissions:
 
 jobs:
   android-test:
-    name: instrumentasi (Gradle Managed Device)
+    name: instrumentasi (Android Emulator Runner)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Verifikasi checksum tunnel WireGuard
         run: sha256sum --check third_party/wireguard-tunnel/SHA256SUMS
@@ -64,9 +66,18 @@ jobs:
           test -w /dev/kvm
           ls -l /dev/kvm
 
-      - name: Jalankan tes instrumentasi
-        run: |
-          ./gradlew --no-daemon --stacktrace atd31DebugAndroidTest             -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest
+      - name: Jalankan tes instrumentasi (Android Emulator Runner)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 31
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: >-
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest
 
       - name: Unggah laporan instrumentasi
         if: always()
@@ -74,6 +85,6 @@ jobs:
         with:
           name: instrumented-reports
           path: |
-            app/build/reports/androidTests/managedDevice/
+            app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/
           if-no-files-found: warn

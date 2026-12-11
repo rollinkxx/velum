@@ -165,9 +165,15 @@ object VelumFormat {
         }
         if (groups.any { it.isEmpty() }) return false
 
-        val hasIpv4Tail = groups.any { '.' in it }
+        // Notasi IPv4 hanya sah sebagai grup terakhir dan hanya boleh muncul sekali.
+        // Memakai `groups.any { '.' in it }` membuat grup bertitik di posisi lain ikut
+        // terabaikan dari hitungan grup, sehingga alamat tidak sah seperti
+        // "1.2.3.4::1.2.3.4" lolos sebagai IPv6.
+        val dottedGroupCount = groups.count { '.' in it }
+        val hasIpv4Tail = dottedGroupCount == 1 && groups.last().contains('.')
+        if (dottedGroupCount > 0 && !hasIpv4Tail) return false
         if (hasIpv4Tail) {
-            val ipv4 = groups.lastOrNull() ?: return false
+            val ipv4 = groups.last()
             if (!s.endsWith(ipv4) || !isIpv4(ipv4)) return false
         }
         if (groups.any { '.' !in it && (it.length > 4 || it.any { c -> c !in "0123456789abcdefABCDEF" }) }) {

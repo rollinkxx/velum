@@ -13,7 +13,7 @@ dijalankan dari apa yang belum.
 | Lapisan | Di mana | Apa yang dibuktikan | Status |
 |---|---|---|---|
 | **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384) (kernel `7.0.0-1020-azure`). |
-| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (GMD `atd31`, KVM) + `VpnRouteContractTest` | Aplikasi Android benar-benar memasang default route IPv4+IPv6 lewat interface tunnel dan lalu lintasnya keluar sebagai WARP (`warp=on/plus`). | **PASS** — CI [`48231889724`](https://github.com/rollinkxx/velum/actions/runs/48231889724), 1 tes/0 gagal, setelah tes menunggu handshake WireGuard. Run main [`48229378375`](https://github.com/rollinkxx/velum/actions/runs/48229378375) sebelumnya **FAIL** (`ConnectException` ke `1.1.1.1:443`) karena tes tidak menunggu handshake; itu sudah diperbaiki. Instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446) 5 tes/0 gagal dengan kelas ini dikecualikan. Satu run GMD; bukan matriks perangkat. |
+| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (AVD API 31, KVM) + `VpnRouteContractTest` + `AlwaysOnLockdownTest` | Route IPv4/IPv6 dan resolver DNS WARP; egress WARP nyata; disconnect dan pemeriksaan route; pemulihan jalur `BootReceiver` dengan handshake WARP; Always-on/lockdown Android dengan probe dari UID androidTest terpisah. | **PASS** pada commit `8660ba5` (kode tes tidak berubah setelah commit itu) — run [`48732821221`](https://github.com/rollinkxx/velum/actions/runs/48732821221), percobaan kedua setelah kegagalan handshake transien: `VpnRouteContractTest` 2/2 dan `AlwaysOnLockdownTest` 1/1, 0 gagal, 0 skip. Bukti: `TEST-test(AVD) - 12.xml` dan `alwayson-results.xml` di artifact `leak-emulator-reports`. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
 ### KVM
@@ -77,28 +77,47 @@ VpnService/OEM. Itu tugas lapisan emulator/perangkat.
 
 ## 3. EMULATOR + REAL NETWORK
 
-Workflow: `.github/workflows/leak-emulator.yml` (manual + harian 03:00 UTC).
-Tes: `app/src/androidTest/.../VpnRouteContractTest.kt`.
+Workflow: `.github/workflows/leak-emulator.yml` (manual + harian 03:00 UTC + PR
+yang menyentuh `app/src/androidTest/**`, workflow ini, atau skrip post-nya).
+Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
+`app/src/androidTest/.../AlwaysOnLockdownTest.kt`.
 
-- Workflow ini menjalankan **hanya kelas** `VpnRouteContractTest`
-  (`class=...`); workflow instrumentasi biasa mengecualikannya (`notClass=...`),
-  jadi tes tidak pernah muncul sebagai PASS di run biasa.
+- Workflow ini menjalankan `AlwaysOnLockdownTest` lebih dulu dalam invocation
+  instrumentasi terpisah, lalu `am force-stop` aplikasi, lalu
+  `VpnRouteContractTest`. Pemisahan ini penting karena Android membaca secure
+  setting Always-on saat `VpnService` dibuat.
+- Workflow instrumentasi biasa mengecualikan `VpnRouteContractTest` lewat
+  `notClass`; `AlwaysOnLockdownTest` di-skip oleh assumption `velumLeak=true`
+  (XML mencatat assumption failure, bukan kegagalan tes). Keduanya tidak pernah
+  muncul sebagai PASS di run biasa.
 - Tes menyalakan VPN lewat UI, menunggu `Tunnel.State.UP` (90 dtk), lalu:
   - `ip route show table all` harus memuat default IPv4 via `tun*`/`wg*`;
   - `ip -6 route show table all` harus memuat default IPv6 via `tun*`/`wg*`;
-  - `VelumApi.fetchTrace()` harus `warp=on`/`plus`.
+  - active network harus bertipe VPN dan `LinkProperties` harus memuat DNS WARP `1.1.1.1` serta `1.0.0.1`;
+  - kueri DNS canary UDP ke `1.1.1.1:53` harus menerima respons dan nama canary tidak boleh terlihat sebagai cleartext UDP/53 pada egress host runner (pcap);
+  - `VelumApi.fetchTrace()` melalui IPv4 harus `warp=on`/`plus`;
+  - nama Cloudflare di-resolve, kemudian koneksi TLS dibuat ke AAAA IPv6 tertentu (bukan Happy Eyeballs); trace IPv6 juga harus `warp=on`/`plus`.
+- **Batas bukti DNS:** packet capture ini menguji satu kueri canary unik yang dibuat oleh aplikasi ke resolver `1.1.1.1:53`; nama itu tidak boleh muncul pada paket DNS cleartext yang keluar dari runner. Ini bukti untuk kueri canary pada emulator/runner tersebut, bukan jaminan universal untuk semua aplikasi, semua resolver, atau semua perangkat fisik/OEM.
 - Ini memakai Cloudflare WARP **nyata**; bila registrasi/jaringan gagal, tes
   gagal (tidak dipalsukan menjadi PASS).
 - Tes menunggu handshake WireGuard (`latestHandshakeMs > 0`) sebelum trace, lalu
   mencoba trace hingga 5 kali; `Tunnel.State.UP` saja tidak cukup.
-- Bukti run: [`48231889724`](https://github.com/rollinkxx/velum/actions/runs/48231889724),
-  artifact `leak-emulator-reports`; XML `TEST-atd31.xml` mencatat
-  `VpnRouteContractTest.vpnRoutesAndRealWarpTrace` **PASS** (1 tes, 0 gagal).
-  Run instrumentasi biasa [`48225761446`](https://github.com/rollinkxx/velum/actions/runs/48225761446)
-  menjalankan 5 tes dan **tidak** memuat kelas ini.
-- Run [`48229378375`](https://github.com/rollinkxx/velum/actions/runs/48229378375) di
-  `main` gagal karena tes melakukan trace sebelum handshake; perbaikan menunggu
-  `latestHandshakeMs > 0` dan retry trace. Kegagalan itu bukan kebocoran aplikasi.
+- **Sebelum perbaikan, pada head `ecabd409` (2026-12-11): NOT VERIFIED.** Run
+  [`48690284475`](https://github.com/rollinkxx/velum/actions/runs/48690284475)
+  menjalankan 3 tes dan **3 gagal**: handshake WireGuard timeout (dua tes) dan
+  VpnService tidak mengamati Always-on/lockdown (satu tes). Kegagalan itu belum
+  membuktikan kebocoran; ia membuktikan klaim PASS belum boleh ditulis. Status
+  PASS setelah perbaikan ada di tabel atas (commit `8660ba5`).
+- Run commit `d80c946` [`48811936449`](https://github.com/rollinkxx/velum/actions/runs/48811936449)
+  juga **PASS pada percobaan pertama**: `VpnRouteContractTest` 2/2,
+  `AlwaysOnLockdownTest` 1/1, 0 gagal, 0 skip. Commit setelahnya hanya mengubah
+  dokumen/workflow, bukan kode tes.
+- Run `main` [`48603649538`](https://github.com/rollinkxx/velum/actions/runs/48603649538)
+  pada `7d1d7d0` mencatat `vpnRoutesAndRealWarpTrace` **PASS** (1 tes, 0 gagal)
+  untuk versi tes sebelum perluasan IPv6/DNS/disconnect/lockdown.
+- Run lama [`48231889724`](https://github.com/rollinkxx/velum/actions/runs/48231889724)
+  adalah bukti historis untuk versi tes lama; ia **tidak** membuktikan klaim
+  IPv6/DNS/disconnect/boot/lockdown yang ditambahkan kemudian.
 - DNS leak dan kill switch **tidak** diklaim di lapisan ini; keduanya ada di
   lapisan SIMULATION.
 
@@ -125,11 +144,12 @@ di luar GitHub Actions, biayanya harus dilaporkan dan disetujui lebih dulu.
 - `leak-lab.yml`: berjalan pada PR/push yang menyentuh `tools/leak-lab/**`;
   run terverifikasi: [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384)
   (artifact `leak-lab-simulation-evidence`, 14/14 PASS).
-- `leak-emulator.yml`: harian + manual; bukan gate PR karena bergantung pada
-  Cloudflare.
-- `VpnRouteContractTest` **dikecualikan** dari instrumentasi biasa (`notClass`),
-  bukan di-skip dan bukan PASS. Status PASS berasal dari run `leak-emulator`
-  yang benar-benar menjalankannya.
+- `leak-emulator.yml`: harian + manual + PR; bukan gate merge wajib karena
+  bergantung pada Cloudflare, tetapi menjadi gate rilis (`publish-release`).
+- `VpnRouteContractTest` **dikecualikan** dari instrumentasi biasa (`notClass`);
+  `AlwaysOnLockdownTest` di-skip oleh assumption `velumLeak=true` (XML mencatat
+  assumption failure, bukan kegagalan tes). Keduanya bukan PASS di run biasa;
+  status PASS berasal dari run `leak-emulator` yang benar-benar menjalankannya.
 
 ## 7. Perbaikan kode aplikasi
 
@@ -137,3 +157,15 @@ Lab ini **tidak** menemukan kebocoran pada kode aplikasi karena ia menguji
 konfigurasi referensi, bukan aplikasi. Bila lapisan emulator menemukan route
 yang hilang, perbaikannya harus disertai bukti dari workflow tersebut; jangan
 mengubah arsitektur aplikasi tanpa alasan teknis.
+
+
+## Cakupan tambahan pada revisi PR #71
+
+- Disconnect dijalankan melalui UI aplikasi. Tes menunggu keadaan tunnel DOWN, memo `wasUp=false`, monitor reconnect berhenti, default route IPv4/IPv6 tidak lagi menunjuk interface tunnel, dan active network tidak lagi bertipe VPN.
+- Boot recovery mengirim broadcast `BOOT_COMPLETED` melalui `su 0 am broadcast` (root) setelah kredensial WARP tersimpan. Tes menunggu rekaman `BOOT_OK` dan handshake WARP. `BOOT_COMPLETED` adalah protected broadcast; skrip mengirimnya lewat `su 0` pada userdebug image. Jika image tidak menyediakan root, skenario ini di-skip dan tetap **NOT VERIFIED**, bukan PASS. Ini menguji penerima broadcast dan pemulihan koneksi, **bukan reboot fisik penuh**.
+- `AlwaysOnLockdownTest` berjalan dalam invocation terpisah. APK debug aplikasi diprovisikan sebagai Device Owner pada emulator sekali pakai; receiver DPC debug mengatur Always-on + lockdown lewat `DevicePolicyManager.setAlwaysOnVpnPackage`. Probe TCP dijalankan dari receiver di APK androidTest yang UID-nya terpisah. Koneksi harus berhasil ketika VPN aktif lalu terblokir setelah komponen VpnService dinonaktifkan.
+- Tidak ada komponen admin atau service pengujian di APK produksi; seluruh helper berada di source set `androidTest`.
+- Handover jaringan Wi-Fi/seluler yang benar-benar berpindah, flapping berulang, Doze, reboot penuh, dan kompatibilitas OEM tetap **NOT VERIFIED**. Tes keputusan dan simulasi Linux tidak menggantikan pengujian itu.
+
+
+Catatan implementasi UID: probe lockdown dijalankan oleh `VelumTestCommandReceiver` di APK androidTest. Receiver itu berjalan pada UID APK tes, terpisah dari aplikasi target, sehingga tidak memperoleh pengecualian paket VPN. Proses instrumentasi sendiri berjalan sebagai UID aplikasi target (Device Owner), jadi DPC dikerjakan oleh kode tes di UID aplikasi, bukan oleh probe.

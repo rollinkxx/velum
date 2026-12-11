@@ -147,7 +147,7 @@ object VelumApi {
     }
 
     @Throws(IOException::class)
-    private fun fetchTraceFrom(url: String, remainingMs: Long): VelumFormat.TraceInfo {
+    internal fun fetchTraceFrom(url: String, remainingMs: Long): VelumFormat.TraceInfo {
         val conn = (URL(url).openConnection() as HttpURLConnection)
         try {
             val perStageTimeout = VelumIo.timeoutPerStage(remainingMs, TRACE_TIMEOUT_MS)
@@ -200,7 +200,7 @@ object VelumApi {
         ) { profile -> requestOnce(method, profile.base + path, body, bearer, profile.headers) }
 
     @Throws(IOException::class)
-    private fun requestOnce(
+    internal fun requestOnce(
         method: String,
         url: String,
         body: String?,
