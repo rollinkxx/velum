@@ -152,7 +152,10 @@ class VpnRouteContractTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             connectWithUi(scenario)
             val prefs = Prefs.of(context)
-            assertTrue("successful connection must persist wasUp", prefs.wasUp)
+            assertTrue(
+                "successful connection must persist wasUp",
+                TestSupport.waitFor(15_000) { prefs.wasUp }
+            )
             assertTrue("WARP registration must be present", prefs.isRegistered)
             disconnectWithUi(scenario)
             assertNoVpnRouteOrTransport()
@@ -197,6 +200,14 @@ class VpnRouteContractTest {
                 shell("settings get secure always_on_vpn_lockdown").trim()
             )
             connectWithUi(scenario)
+            val directAlwaysOn = android.net.VpnService.isAlwaysOn()
+            val directLockdown = android.net.VpnService.isLockdownEnabled()
+            Log.i(
+                "VelumLeakTest",
+                "ALWAYS_ON_DIRECT=" + directAlwaysOn + " LOCKDOWN_DIRECT=" + directLockdown
+            )
+            assertTrue("VpnService.isAlwaysOn() false setelah setting", directAlwaysOn)
+            assertTrue("VpnService.isLockdownEnabled() false setelah setting", directLockdown)
             assertTrue(
                 "Velum VpnService did not observe Always-on and lockdown enabled",
                 TestSupport.waitFor(15_000) {
