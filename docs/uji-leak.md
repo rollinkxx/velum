@@ -159,4 +159,4 @@ mengubah arsitektur aplikasi tanpa alasan teknis.
 - Handover jaringan Wi-Fi/seluler yang benar-benar berpindah, flapping berulang, Doze, reboot penuh, dan kompatibilitas OEM tetap **NOT VERIFIED**. Tes keputusan dan simulasi Linux tidak menggantikan pengujian itu.
 
 
-Catatan implementasi UID: probe lockdown dijalankan oleh `VelumTestDeviceAdminService` di APK androidTest. Service itu berjalan pada UID APK tes, terpisah dari aplikasi target, sehingga tidak memperoleh pengecualian paket VPN. Proses instrumentasi sendiri berjalan sebagai UID aplikasi target, jadi DPC dikerjakan oleh service APK tes, bukan oleh kode tes.
+Catatan implementasi UID: probe lockdown dijalankan oleh `VelumTestDeviceAdminReceiver` di APK androidTest. Receiver itu berjalan pada UID APK tes, terpisah dari aplikasi target, sehingga tidak memperoleh pengecualian paket VPN. Proses instrumentasi sendiri berjalan sebagai UID aplikasi target, jadi DPC dikerjakan oleh receiver APK tes, bukan oleh kode tes.
