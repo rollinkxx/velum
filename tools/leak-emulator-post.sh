@@ -20,20 +20,20 @@ run_class() {
     -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 }
 
-# The androidTest APK acts as Device Owner so it can configure Always-on/lockdown
-# from its own UID (the instrumentation process itself runs as the app UID).
+# The debug app acts as Device Owner. Instrumentation runs in that app UID, so it
+# can configure Always-on/lockdown; the probe stays in the separate androidTest UID.
 # Install first, provision the owner, then run without reinstalling the APKs.
 ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
 "$ADB" install -r -t app/build/outputs/apk/debug/app-x86_64-debug.apk
 "$ADB" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-"$ADB" shell dpm set-device-owner "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" 2>&1 || true
-"$ADB" shell dpm set-device-owner --user 0 "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" 2>&1 || true
+"$ADB" shell dpm set-device-owner "$APP_ID/com.rollinkxx.velum.DebugDeviceAdminReceiver" 2>&1 || true
+"$ADB" shell dpm set-device-owner --user 0 "$APP_ID/com.rollinkxx.velum.DebugDeviceAdminReceiver" 2>&1 || true
 "$ADB" shell dpm list-owners 2>&1 || true
 
 VPN_COMPONENT="$APP_ID/com.wireguard.android.backend.GoBackend\$VpnService"
 clear_device_policy() {
-  "$ADB" shell dpm remove-active-admin "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
-  "$ADB" shell dpm remove-active-admin --user 0 "$TEST_ID/com.rollinkxx.velum.VelumTestDeviceAdminReceiver" >/dev/null 2>&1 || true
+  "$ADB" shell dpm remove-active-admin "$APP_ID/com.rollinkxx.velum.DebugDeviceAdminReceiver" >/dev/null 2>&1 || true
+  "$ADB" shell dpm remove-active-admin --user 0 "$APP_ID/com.rollinkxx.velum.DebugDeviceAdminReceiver" >/dev/null 2>&1 || true
   "$ADB" shell settings delete secure always_on_vpn_app >/dev/null 2>&1 || true
   "$ADB" shell settings put secure always_on_vpn_lockdown 0 >/dev/null 2>&1 || true
   "$ADB" shell pm enable --user 0 "'$VPN_COMPONENT'" >/dev/null 2>&1 || true

@@ -50,8 +50,8 @@ selain `AlwaysOnState.toString` dan seam test `Prefs`/`VelumApi`.
 - `AlwaysOnState` menjadi `data class`; DPC mengatur Always-on/lockdown, lalu tes
   memeriksa state VpnService dan probe perilaku (UID terpisah diblokir setelah
   VpnService dimatikan).
-- `grantVpnConsent` memverifikasi `appops get`; APK androidTest diprovisikan sebagai
-  Device Owner dan receiver DPC dipakai untuk Always-on/lockdown.
+- `grantVpnConsent` memverifikasi `appops get`; APK debug aplikasi diprovisikan sebagai Device Owner; probe lockdown berjalan di
+  receiver APK androidTest dengan UID terpisah.
 - Mirror Maven Central Google dipakai untuk semua artefak (mockk tidak lagi 429).
 - Ambang coverage: unit 35%/30%, instrumented 15%/5%.
 - Gate rilis: `leak-emulator` pada `TAG_SHA` + `leak-lab` sukses di `main`.
