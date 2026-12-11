@@ -45,6 +45,8 @@ clear_device_policy() {
 "$ADB" shell am force-stop "$APP_ID" >/dev/null 2>&1 || true
 run_class com.rollinkxx.velum.AlwaysOnLockdownTest
 rc_always_on=$?
+cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml \
+  build/leak-emulator/alwayson-results.xml 2>/dev/null || true
 
 # If the always-on test failed before its teardown, clear the policy so the route
 # test is not left with lockdown active and no VPN.
