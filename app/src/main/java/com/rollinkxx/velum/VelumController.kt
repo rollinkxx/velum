@@ -445,11 +445,13 @@ class VelumController(context: Context, private val ui: Ui) {
         // Main thread hanya menaikkan generasi (atomik). Commit disk dan lock tunnel
         // dijalankan di worker agar tidak memblokir UI / memicu ANR.
         val gen = intentGen ?: VelumTunnel.bumpIntent(false)
+        // Set fase sebelum cancel: callback Operation.cancel() berjalan sinkron dan
+        // tidak boleh sempat menyalakan tombol/merender status IDLE.
+        setConnectionUiState(ConnectionUiState.DISCONNECTING)
         if (!operationAlreadyCancelled) connectionOperation.getAndSet(null)?.cancel()
         // Putuskan juga harus membatalkan retry uji yang tertunda; jika tidak, retry
         // dapat menulis kembali status uji setelah tunnel sudah dimatikan pengguna.
         cancelPendingTest()
-        setConnectionUiState(ConnectionUiState.DISCONNECTING)
         onUi {
             ui.setStatusText(
                 if (cancelled) R.string.status_cancelling else R.string.status_disconnecting
