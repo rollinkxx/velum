@@ -3,6 +3,69 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.18] - 2026-12-12
+
+### Fixed
+- **Pemetaan kegagalan penyimpanan (T11 / VELUM-API-003, PR #78):**
+  kegagalan `commit()`/read-back `Prefs` kini memakai `StorageException` dan
+  dipetakan ke `VelumError.Kind.STORAGE`; UI menampilkan pesan penyimpanan,
+  bukan "Kesalahan jaringan" yang menyesatkan.
+- **Read-back `addressV6` (T11 / VELUM-API-002, PR #78):**
+  `Prefs.saveRegistration()` memverifikasi `addressV6` hasil read-back setara
+  field registrasi lain, sehingga nilai IPv6 yang korup/stale tidak lolos.
+- **Tile di main thread (T11 / VELUM-TILE-002, PR #78):**
+  `VelumTileService.openApp()` mem-posting `startActivityAndCollapse` ke main
+  thread dan memeriksa `destroyed` sebelum membuka activity.
+- **Encoding path `/reg` (T11, PR #78):**
+  id perangkat di-encode sebagai satu segmen pada `GET`/`DELETE /reg/{id}`;
+  `/`, `?`, `#`, spasi, `%`, dan `+` tidak lagi mengubah endpoint.
+
+### Changed
+- **Registrasi uji tidak yatim (T3, PR #79):**
+  `VpnRouteContractTest.tearDown` memanggil `VelumApi.unregister()` secara
+  best-effort setelah tunnel dimatikan; kegagalan unregister tidak
+  menggagalkan tes.
+- **Supply chain (T7, PR #79):**
+  semua `uses:` di `.github/workflows/*.yml` dipin ke commit SHA 40 karakter
+  dengan komentar tag; `distributionSha256Sum` Gradle 9.6.0 ditambahkan dan
+  `gradle-wrapper.jar` diselaraskan ke distribusi 9.6.0.
+- **Keep-rule WireGuard dipersempit (T12, PR #80):**
+  blanket `-keep class com.wireguard.**` diganti tiga kelas JNI/runtime
+  (`GoBackend`, `GoBackend$VpnService`, `GoBackend$AlwaysOnCallback`).
+  `WgQuickBackend`, `RootShell`, dan `ToolsInstaller` tidak lagi masuk APK
+  rilis; delta **-16.384 byte per APK**.
+- **Stabilitas leak-emulator (PR #77):**
+  setup device-owner dibuat idempoten, state tes diisolasi per tes, rotasi
+  endpoint membersihkan kandidat pending, dan percobaan handshake ditambah
+  agar kegagalan transien tidak langsung menggagalkan gate.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**, 4 pemeriksaan lulus.
+- `tools/verify_release_identity.sh --tag v0.1.18`: lulus (versionName cocok,
+  versionCode 19 > 18).
+- PR #80 CI `android / Build, lint, unit and instrumented tests`: **sukses**;
+  `assemblePreview` (R8 + shrink) sukses.
+- `assembleRelease` lokal dengan konfigurasi rilis: **BUILD SUCCESSFUL**;
+  delta release **-16.384 byte** pada masing-masing APK arm64-v8a,
+  armeabi-v7a, dan x86_64.
+- T12 DEX: kelas total **1060 → 1042**; referensi string `RootShell`
+  **6 → 0**; method native `GoBackend.wg*` dan `GoBackend$VpnService` tetap ada.
+- `leak-emulator` PR #77 dan gate CI PR #78/#79/#80: sukses; `actionlint`,
+  `zizmor`, CodeQL, MobSFScan, dan Dependency review sukses.
+
+### Known residual risk
+- Lapisan **REAL DEVICE/OEM** tetap `NOT VERIFIED`; checklist perangkat fisik
+  belum dijalankan pada rilis ini.
+- `leak-emulator` bergantung pada Cloudflare dan dapat gagal pada percobaan
+  pertama karena handshake transien; jalankan ulang sebelum menyimpulkan
+  kegagalan.
+- APK rilis bertanda tangan produksi belum dibangun pada PR ini; job
+  `assembleRelease (bertanda tangan)` hanya berjalan di `main` dengan Secrets
+  dan Variable rilis. Pengukuran T12 memakai build release bertanda tangan
+  debug.
+- Efek R8 T12 pada runtime perangkat belum diuji; verifikasi yang tersedia
+  adalah build rilis, DEX class/method, dan manifest.
+
 ## [0.1.17] - 2026-12-11
 
 ### Added
