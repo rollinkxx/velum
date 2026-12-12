@@ -1,12 +1,49 @@
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 from collections import deque
+import shutil
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app/src/main/res"
 ASSETS = ROOT / "tools/assets"
 SOURCE = ASSETS / "logo_velum_header.png"
 DENSITIES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+HEADER_WIDTH = 900
+HEADER_QUALITY = 85
+HEADER_MAX_BYTES = 80 * 1024
+
+
+def save_png(image: Image.Image, path: Path) -> None:
+    """Simpan PNG; pngquant dipakai bila tersedia untuk mengurangi ukuran."""
+    image.save(path, optimize=True)
+    pngquant = shutil.which("pngquant")
+    if not pngquant:
+        return
+    tmp = path.with_suffix(".q.png")
+    result = subprocess.run(
+        [
+            pngquant,
+            "--force",
+            "--quality=90-100",
+            "--strip",
+            "--speed",
+            "1",
+            "--output",
+            str(tmp),
+            "--",
+            str(path),
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if result.returncode == 0 and tmp.exists() and tmp.stat().st_size < path.stat().st_size:
+        tmp.replace(path)
+    else:
+        tmp.unlink(missing_ok=True)
+
+
 # Pusat geometris crop sedikit lebih tinggi daripada pusat visual monogram V.
 # Offset proporsional ini menjaga semua density, adaptive, dan notifikasi tetap seragam.
 VISUAL_OFFSET_Y = 0.055
@@ -15,6 +52,23 @@ VISUAL_OFFSET_Y = 0.055
 # has stray transparent-color pixels outside the visible mark, so use the
 # documented mark region rather than a global alpha bounding box.
 source = Image.open(SOURCE).convert("RGBA")
+
+# Header webp: rasio asli dipertahankan, lebar 900 px, lossy q85.
+assert 720 <= HEADER_WIDTH <= 900
+header_height = round(source.height * HEADER_WIDTH / source.width)
+header = source.resize((HEADER_WIDTH, header_height), Image.Resampling.LANCZOS)
+header_path = RES / "drawable-nodpi/logo_velum_header.webp"
+header.save(
+    header_path,
+    format="WEBP",
+    quality=HEADER_QUALITY,
+    method=6,
+    lossless=False,
+    alpha_quality=100,
+)
+if header_path.stat().st_size > HEADER_MAX_BYTES:
+    raise SystemExit(f"{header_path} melebihi {HEADER_MAX_BYTES} byte")
+
 left, top, right, bottom = 160, 20, 1040, 670
 # Add a small transparent safety margin around the exact mark.
 pad_x = max(1, int((right - left) * 0.045))
@@ -70,18 +124,26 @@ def foreground(size: int) -> Image.Image:
     canvas.alpha_composite(resized, (x, y))
     return canvas
 
+
+def round_icon(size: int) -> Image.Image:
+    """Varian bulat legacy: latar #0B0F15 dengan monogram yang sama."""
+    icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(icon).ellipse((0, 0, size - 1, size - 1), fill=(11, 15, 21, 255))
+    icon.alpha_composite(foreground(size))
+    return icon
+
+
 for density, size in DENSITIES.items():
     directory = RES / f"mipmap-{density}"
-    icon = foreground(size)
-    icon.save(directory / "ic_launcher.png", optimize=True)
-    icon.save(directory / "ic_launcher_round.png", optimize=True)
+    save_png(foreground(size), directory / "ic_launcher.png")
+    save_png(round_icon(size), directory / "ic_launcher_round.png")
 
 # Keep a reusable source crop for visual review and future deterministic rebuilds.
 ASSETS.mkdir(parents=True, exist_ok=True)
 mark.save(ASSETS / "logo_velum_mark.png", optimize=True)
 nodpi = RES / "drawable-nodpi"
 nodpi.mkdir(parents=True, exist_ok=True)
-foreground(108).save(nodpi / "logo_velum_mark_adaptive.png", optimize=True)
+save_png(foreground(108), nodpi / "logo_velum_mark_adaptive.png")
 
 # Android notification icons must be monochrome. Preserve the exact mark alpha
 # and replace only its color with opaque white.
@@ -89,11 +151,11 @@ notification = foreground(24)
 mask = notification.getchannel("A")
 white = Image.new("RGBA", notification.size, (255, 255, 255, 0))
 white.putalpha(mask)
-white.save(nodpi / "logo_velum_mark_notification.png", optimize=True)
+save_png(white, nodpi / "logo_velum_mark_notification.png")
 adaptive_mask = foreground(108).getchannel("A")
 adaptive_white = Image.new("RGBA", (108, 108), (255, 255, 255, 0))
 adaptive_white.putalpha(adaptive_mask)
-adaptive_white.save(nodpi / "logo_velum_mark_monochrome.png", optimize=True)
+save_png(adaptive_white, nodpi / "logo_velum_mark_monochrome.png")
 print(f"source={SOURCE}")
 print(f"mark_bbox=({left},{top},{right},{bottom})")
 print(f"mark_size={mark.width}x{mark.height}")

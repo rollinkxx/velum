@@ -25,6 +25,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   dengan letter spacing, isi/nilai 14sp, tombol 16sp bold), lebar maksimum,
   area progres tetap, dan isi yang dapat digulir pada layar kecil.
 
+### Performance
+- Header brand: `1200x980` lossless `422.212 B` menjadi WebP lossy q85
+  `900x735` sebesar `66.804 B` (rasio tetap, alpha identik).
+- Ikon launcher legacy dan lapisan adaptive/monokrom dikompres ulang tanpa
+  mengubah bentuk atau warna identitas. Ukuran `app-release` turun
+  `388.716 B` per ABI pada build lokal yang sama.
+
 ### Security
 - Hanya URL HTTPS yang diterima; checksum wajib ada dan harus cocok sebelum
   APK diserahkan ke pemasang. Nama berkas divalidasi agar tidak keluar dari
