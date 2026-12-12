@@ -3,6 +3,27 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.22] - 2026-12-12
+
+### Fixed
+- **Footer disclaimer dihapus dari layar utama:** `TextView` `disclaimer` dan
+  string `app_disclaimer` dihapus agar UI kembali fixed/tidak bergulir pada layar
+  normal. Disclaimer non-afiliasi tetap tersedia di `README.md` dan
+  `docs/rilis-github.md`.
+
+### Changed
+- **Tidak ada perubahan fungsional lain:** tunnel, pemeriksaan/unduhan pembaruan,
+  verifikasi APK, alur koneksi, `splits.abi`, packaging APK, dan gate dokumen tidak
+  berubah.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**, lima pemeriksaan lulus.
+- `bash tools/verify_release_identity.sh --tag v0.1.22`: lulus
+  (`versionName=0.1.22`, `versionCode=23 > 22`).
+- `./gradlew :app:testDebugUnitTest`: **320 tes, 0 gagal, 0 error, 0 skip**.
+- `./gradlew :app:lintDebug`: **0 error, 42 warning**.
+- `./gradlew :app:assembleDebug`: **BUILD SUCCESSFUL**.
+
 ## [0.1.21] - 2026-12-12
 
 ### Security
