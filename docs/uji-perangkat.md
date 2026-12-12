@@ -52,18 +52,19 @@ yang terpasang adalah build lama; jangan lanjut menguji, karena hasilnya akan me
 kode yang sudah tidak ada.
 
 **3. Pilih berkas APK yang tepat.** Artifact `app-release` memuat **tiga** APK
-(tiga pemecahan arsitektur; `isUniversalApk = false`), dan tiap arsitektur punya
-`versionCode` sendiri (rumus `abiCode * 1000 + versionCode dasar`):
+(tiga pemecahan arsitektur; `isUniversalApk = false`). Ketiganya memakai
+`versionCode` dasar yang sama, yaitu `19`:
 
 | Berkas | versionCode | Untuk |
 |---|---|---|
-| `app-arm64-v8a-release.apk` | 3019 | **Hampir semua ponsel Android 14 — pilih ini** |
-| `app-armeabi-v7a-release.apk` | 1019 | Perangkat 32-bit lama |
-| `app-x86_64-release.apk` | 2019 | Emulator / Chromebook |
+| `app-arm64-v8a-release.apk` | 19 | **Hampir semua ponsel Android 14 — pilih ini** |
+| `app-armeabi-v7a-release.apk` | 19 | Perangkat 32-bit lama |
+| `app-x86_64-release.apk` | 19 | Emulator / Chromebook |
 
-**Jangan berpindah arsitektur setelah terpasang.** `versionCode` tiap arsitektur
-berbeda; memasang APK arsitektur lain di atas build yang sudah ada dapat ditolak
-sebagai *downgrade*. Pakai `arm64-v8a` terus.
+**Pilih APK sesuai arsitektur perangkat.** Ketiga APK memakai `versionCode` yang
+sama, jadi perbedaan utama adalah ABI native di dalamnya; memasang APK dengan ABI
+yang tidak cocok dapat gagal saat aplikasi dijalankan. Pakai `arm64-v8a` untuk
+hampir semua ponsel Android modern.
 
 **4. Bila pemasangan ditolak** ("aplikasi tidak dipasang" / tanda tangan tidak cocok):
 itu berarti build lama di perangkat ditandatangani kunci yang berbeda. Satu-satunya jalan
