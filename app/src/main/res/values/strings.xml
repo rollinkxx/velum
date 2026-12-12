@@ -7,6 +7,8 @@
     <string name="status_connecting">Menyambung…</string>
     <string name="status_connected">Tersambung</string>
     <string name="status_disconnecting">Memutus…</string>
+    <string name="status_cancelling">Membatalkan…</string>
+    <string name="msg_connect_cancelled">Koneksi dibatalkan.</string>
     <string name="status_registering">Mendaftarkan perangkat…</string>
     <string name="status_probing">Mencari endpoint tercepat…</string>
     <string name="btn_connect">Sambungkan</string>
@@ -15,6 +17,14 @@
     <string name="btn_reset">Daftar ulang</string>
     <string name="btn_back">Kembali</string>
     <string name="btn_cancel">Batal</string>
+    <string name="btn_check_updates">Periksa pembaruan</string>
+    <string name="sub_check_updates">Cek rilis terbaru di GitHub</string>
+    <string name="update_checking">Memeriksa pembaruan…</string>
+    <string name="update_available">Versi %1$s tersedia</string>
+    <string name="btn_download_update">Unduh</string>
+    <string name="update_latest">Versi terbaru sudah terpasang.</string>
+    <string name="update_check_failed">Tidak dapat memeriksa pembaruan.</string>
+    <string name="update_open_failed">Tidak ada browser untuk membuka tautan unduhan.</string>
     <string name="reset_confirm_title">Daftar ulang perangkat?</string>
     <string name="reset_confirm_body">Registrasi perangkat ini dihapus dari server lalu didaftarkan ulang. Sambungan diputus dan Velum tidak akan tersambung otomatis saat boot sampai Anda menekan Sambungkan lagi.</string>
     <string name="btn_vpn_settings">Selalu aktif</string>
