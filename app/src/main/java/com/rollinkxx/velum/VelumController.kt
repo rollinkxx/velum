@@ -40,7 +40,7 @@ class VelumController(context: Context, private val ui: Ui) {
 
     /** Semua hal yang bisa diminta controller kepada UI. */
     interface Ui {
-        fun setBusy(busy: Boolean)
+        fun setBusy(state: ConnectionUiState)
         fun setStatusText(resId: Int)
         fun setMessageRes(resId: Int)
         fun setMessage(text: String)
@@ -59,9 +59,10 @@ class VelumController(context: Context, private val ui: Ui) {
     /** Terpisah dari [worker] agar uji yang lambat tidak menahan Sambungkan/Putuskan. */
     private val testWorker: ExecutorService = Executors.newSingleThreadExecutor()
 
-    @Volatile
-    var busy = false
-        private set
+    private val connectionUi = ConnectionUiStateMachine()
+
+    val busy: Boolean get() = connectionUi.busy
+    val connectionState: ConnectionUiState get() = connectionUi.state
 
     /** Status tunnel terakhir yang diketahui (sumber: backend WireGuard). */
     val state: Tunnel.State get() = VelumTunnel.state
@@ -84,6 +85,14 @@ class VelumController(context: Context, private val ui: Ui) {
     private val activeConnectGen = AtomicInteger(0)
     /** Operasi handshake dapat dibatalkan saat intent sambung digantikan oleh aksi lebih baru. */
     private val connectionOperation = AtomicReference<VelumAsyncConnection.Operation?>(null)
+
+    /**
+     * Registrasi yang dibuat oleh connect ini (bukan registrasi lama pengguna).
+     * Bila connect dibatalkan/gagal sebelum tunnel UP, akun baru itu dibersihkan
+     * supaya tidak meninggalkan registrasi setengah jadi.
+     */
+    @Volatile
+    private var pendingNewRegistration: Pair<String?, String?>? = null
 
     @Volatile
     private var pendingTest: Runnable? = null
@@ -246,8 +255,9 @@ class VelumController(context: Context, private val ui: Ui) {
     fun connect() {
         val gen = nextIntent()
         connectionOperation.getAndSet(null)?.cancel()
+        pendingNewRegistration = null
         activeConnectGen.set(gen)
-        setBusy(true)
+        setConnectionUiState(ConnectionUiState.CONNECTING)
         onUi { ui.setMessage("") }
         submit(worker) {
             var handedOff = false
@@ -268,15 +278,30 @@ class VelumController(context: Context, private val ui: Ui) {
                     onUi { ui.setStatusText(R.string.status_registering) }
                     try {
                         registerWithRetry()
+                        pendingNewRegistration = prefs.deviceId to prefs.token
                     } catch (e: Exception) {
                         fail(R.string.err_register, e)
                         return@submit
                     }
                 }
-                if (stale(gen)) return@submit
+                if (stale(gen)) {
+                    if (VelumTunnel.desiredUp) {
+                        pendingNewRegistration = null
+                    } else {
+                        cleanupPendingNewRegistration()
+                    }
+                    return@submit
+                }
                 onUi { ui.setStatusText(R.string.status_probing) }
                 EndpointProbe.refresh(prefs)
-                if (stale(gen)) return@submit
+                if (stale(gen)) {
+                    if (VelumTunnel.desiredUp) {
+                        pendingNewRegistration = null
+                    } else {
+                        cleanupPendingNewRegistration()
+                    }
+                    return@submit
+                }
                 onUi {
                     ui.setStatusText(R.string.status_connecting)
                     ui.refreshStaticInfo()
@@ -306,7 +331,7 @@ class VelumController(context: Context, private val ui: Ui) {
             } catch (e: Exception) {
                 finishConnectFailure(gen, e)
             } finally {
-                if (!handedOff && activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
+                if (!handedOff) finishConnectBusy(gen)
             }
         }
     }
@@ -315,7 +340,7 @@ class VelumController(context: Context, private val ui: Ui) {
     private fun finishConnect(gen: Int, connected: Boolean) {
         connectionOperation.set(null)
         if (stale(gen)) {
-            if (activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
+            finishConnectBusy(gen)
             return
         }
         try {
@@ -324,13 +349,14 @@ class VelumController(context: Context, private val ui: Ui) {
                 if (stale(gen)) return
                 throw IOException("memo koneksi tidak dapat disimpan")
             }
+            pendingNewRegistration = null
             rememberWorkingEndpoint()
             ReconnectMonitor.ensure(app)
             onUi { applyState(VelumTunnel.state) }
         } catch (e: Exception) {
             finishConnectFailure(gen, e)
         } finally {
-            if (activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
+            finishConnectBusy(gen)
         }
     }
 
@@ -344,9 +370,26 @@ class VelumController(context: Context, private val ui: Ui) {
             VelumTunnel.clearUpIfCurrent(prefs, gen)
             ReconnectMonitor.stop(app)
             runCatching { VelumTunnel.down(app) }
+            cleanupPendingNewRegistration()
             fail(R.string.err_connect, error)
         }
-        if (activeConnectGen.compareAndSet(gen, 0)) onUi { setBusy(false) }
+        finishConnectBusy(gen)
+    }
+
+    /**
+     * Hapus registrasi yang baru dibuat connect ini bila nilainya masih milik
+     * registrasi tersebut. Best-effort: kegagalan jaringan tidak boleh menahan
+     * pembersihan tunnel/UI.
+     */
+    private fun cleanupPendingNewRegistration() {
+        val registration = pendingNewRegistration ?: return
+        pendingNewRegistration = null
+        val (id, token) = registration
+        if (id == null || token == null) return
+        if (prefs.deviceId != id || prefs.token != token) return
+        runCatching {
+            VelumApi.unregister(prefs) { prefs.deviceId == id && prefs.token == token }
+        }.onFailure { VelumLog.w(TAG, "gagal membersihkan registrasi yang dibatalkan", it) }
     }
 
     /**
@@ -371,30 +414,66 @@ class VelumController(context: Context, private val ui: Ui) {
         VelumApi.register(prefs)
     }
 
-    fun disconnect() {
+    fun disconnect() = disconnectInternal(cancelled = false)
+
+    /**
+     * Batalkan operasi connect yang sedang berjalan. Hanya berlaku pada fase CONNECTING;
+     * fase DISCONNECTING tidak boleh dibatalkan dengan tombol yang sama.
+     */
+    fun cancelConnect() {
+        if (connectionUi.state != ConnectionUiState.CONNECTING) return
+        // Naikkan generation SEBELUM Operation.cancel(): callback cancel berjalan
+        // sinkron dan harus melihat operasi ini sudah stale, bukan sebagai kegagalan
+        // connect yang masih berlaku (yang bisa memanggil down/unregister di UI thread).
+        val gen = VelumTunnel.bumpIntent(false)
+        val cancelled = connectionUi.cancelConnect {
+            connectionOperation.getAndSet(null)?.cancel()
+        }
+        if (!cancelled) return
+        disconnectInternal(
+            cancelled = true,
+            operationAlreadyCancelled = true,
+            intentGen = gen
+        )
+    }
+
+    private fun disconnectInternal(
+        cancelled: Boolean,
+        operationAlreadyCancelled: Boolean = false,
+        intentGen: Int? = null
+    ) {
         // Main thread hanya menaikkan generasi (atomik). Commit disk dan lock tunnel
         // dijalankan di worker agar tidak memblokir UI / memicu ANR.
-        val gen = VelumTunnel.bumpIntent(false)
-        connectionOperation.getAndSet(null)?.cancel()
+        val gen = intentGen ?: VelumTunnel.bumpIntent(false)
+        // Set fase sebelum cancel: callback Operation.cancel() berjalan sinkron dan
+        // tidak boleh sempat menyalakan tombol/merender status IDLE.
+        setConnectionUiState(ConnectionUiState.DISCONNECTING)
+        if (!operationAlreadyCancelled) connectionOperation.getAndSet(null)?.cancel()
         // Putuskan juga harus membatalkan retry uji yang tertunda; jika tidak, retry
         // dapat menulis kembali status uji setelah tunnel sudah dimatikan pengguna.
         cancelPendingTest()
-        setBusy(true)
-        onUi { ui.setStatusText(R.string.status_disconnecting) }
+        onUi {
+            ui.setStatusText(
+                if (cancelled) R.string.status_cancelling else R.string.status_disconnecting
+            )
+        }
         ReconnectMonitor.stop(app)
         submit(worker) {
             if (VelumTunnel.intentStale(gen)) return@submit
             val persisted = VelumTunnel.clearUpIfCurrent(prefs, gen)
             if (VelumTunnel.intentStale(gen)) return@submit
             if (VelumIntentPolicy.shouldReportCancelFailure(persisted)) {
-                VelumLog.w(TAG, "niat putus tidak dapat disimpan")
+                VelumLog.w(TAG, if (cancelled) "niat batal tidak dapat disimpan" else "niat putus tidak dapat disimpan")
             }
             try {
                 VelumTunnel.down(app)
+                if (cancelled) cleanupPendingNewRegistration()
                 onUi {
-                    setBusy(false)
+                    setConnectionUiState(ConnectionUiState.IDLE)
                     applyState(VelumTunnel.state)
-                    if (VelumIntentPolicy.shouldReportCancelFailure(persisted)) {
+                    if (cancelled) {
+                        ui.setMessageRes(R.string.msg_connect_cancelled)
+                    } else if (VelumIntentPolicy.shouldReportCancelFailure(persisted)) {
                         ui.setMessage(
                             messageFor(
                                 R.string.err_disconnect,
@@ -407,7 +486,7 @@ class VelumController(context: Context, private val ui: Ui) {
                 // A failed shutdown means the system may still be routing traffic through
                 // the VPN. Keep the real state visible and make the failure actionable.
                 onUi {
-                    setBusy(false)
+                    setConnectionUiState(ConnectionUiState.IDLE)
                     applyState(VelumTunnel.state)
                     ui.setMessage(messageFor(R.string.err_disconnect, e))
                 }
@@ -421,7 +500,7 @@ class VelumController(context: Context, private val ui: Ui) {
         // Sama seperti disconnect: main thread hanya menaikkan generasi.
         val gen = VelumTunnel.bumpIntent(false)
         connectionOperation.getAndSet(null)?.cancel()
-        setBusy(true)
+        setConnectionUiState(ConnectionUiState.DISCONNECTING)
         cancelPendingTest()
         ReconnectMonitor.stop(app)
         submit(worker) {
@@ -443,7 +522,7 @@ class VelumController(context: Context, private val ui: Ui) {
                 VelumApi.unregister(prefs) { !VelumTunnel.intentStale(gen) }
                 if (VelumTunnel.intentStale(gen)) return@submit
                 onUi {
-                    setBusy(false)
+                    setConnectionUiState(ConnectionUiState.IDLE)
                     applyState(Tunnel.State.DOWN)
                     ui.refreshStaticInfo()
                     ui.showTest(prefs.lastTest) // registrasi dihapus → hasil uji lama ikut hilang
@@ -451,7 +530,7 @@ class VelumController(context: Context, private val ui: Ui) {
                 }
             } catch (e: Exception) {
                 onUi {
-                    setBusy(false)
+                    setConnectionUiState(ConnectionUiState.IDLE)
                     applyState(VelumTunnel.state)
                     ui.setMessage(messageFor(R.string.err_reset, e))
                 }
@@ -707,15 +786,30 @@ class VelumController(context: Context, private val ui: Ui) {
         }
     }
 
-    private fun setBusy(value: Boolean) {
-        busy = value
+    private fun setConnectionUiState(value: ConnectionUiState) {
+        when (value) {
+            ConnectionUiState.IDLE -> connectionUi.finish()
+            ConnectionUiState.CONNECTING -> connectionUi.beginConnecting()
+            ConnectionUiState.DISCONNECTING -> connectionUi.beginDisconnecting()
+        }
         onUi { ui.setBusy(value) }
+    }
+
+    /**
+     * Selesaikan fase busy milik satu generation connect. Bila pengguna sudah
+     * membatalkan (fase DISCONNECTING), biarkan disconnect yang menutupnya —
+     * jangan menyalakan kembali tombol di tengah proses down().
+     */
+    private fun finishConnectBusy(gen: Int) {
+        if (!activeConnectGen.compareAndSet(gen, 0)) return
+        if (connectionUi.state == ConnectionUiState.DISCONNECTING) return
+        onUi { setConnectionUiState(ConnectionUiState.IDLE) }
     }
 
     /** Tampilkan kegagalan dengan pesan yang sesuai jenisnya (bukan sekadar teks exception). */
     private fun fail(resId: Int, e: Exception) {
         onUi {
-            setBusy(false)
+            setConnectionUiState(ConnectionUiState.IDLE)
             applyState(VelumTunnel.state)
             ui.setMessage(messageFor(resId, e))
         }

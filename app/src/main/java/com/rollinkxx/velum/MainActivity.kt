@@ -3,6 +3,7 @@ package com.rollinkxx.velum
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -39,13 +40,19 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     // Baris aksi pada kartu: wadah LinearLayout yang bisa ditekan, bukan Button,
     // supaya ikon + judul + subjudul bisa disusun bebas.
     private lateinit var resetRow: View
+    private lateinit var checkUpdatesRow: View
     private lateinit var vpnSettingsRow: View
     private lateinit var copyDiagRow: View
     private lateinit var exclusionsRow: View
     private lateinit var endpointRow: View
     private lateinit var endpointSub: TextView
+    private lateinit var updateBanner: View
+    private lateinit var updateText: TextView
+    private lateinit var updateDownload: Button
+    private var pendingUpdateUrl: String? = null
     /** Penyambungan ulang sesudah endpoint manual disimpan (pola layar pengecualian). */
     private val endpointWorker = Executors.newSingleThreadExecutor()
+    private val updateWorker = Executors.newSingleThreadExecutor()
     private lateinit var infoDuration: TextView
     private lateinit var infoEndpoint: TextView
     private lateinit var infoTest: TextView
@@ -109,6 +116,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         toggleButton = findViewById(R.id.toggle)
         testButton = findViewById(R.id.test)
         resetRow = findViewById(R.id.reset)
+        checkUpdatesRow = findViewById(R.id.checkUpdates)
         vpnSettingsRow = findViewById(R.id.vpnSettings)
         copyDiagRow = findViewById(R.id.copyDiag)
         exclusionsRow = findViewById(R.id.exclusions)
@@ -119,6 +127,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         infoTest = findViewById(R.id.infoTest)
         infoData = findViewById(R.id.infoData)
         vpnSettingsSub = findViewById(R.id.subVpnSettings)
+        updateBanner = findViewById(R.id.updateBanner)
+        updateText = findViewById(R.id.updateText)
+        updateDownload = findViewById(R.id.updateDownload)
 
         // Controller membuka penyimpanan terenkripsi lewat Prefs.of: bila keystore
         // perangkat gagal, tidak ada tempat aman untuk kunci privat dan aplikasi tidak
@@ -135,13 +146,17 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         toggleButton.setOnClickListener { onToggle() }
         testButton.setOnClickListener { controller.runTest() }
         resetRow.setOnClickListener { onReset() }
+        checkUpdatesRow.setOnClickListener { checkForUpdates(manual = true) }
+        updateDownload.setOnClickListener { openUpdateUrl() }
         vpnSettingsRow.setOnClickListener { onOpenVpnSettings() }
         copyDiagRow.setOnClickListener { copyDiagnostics() }
         exclusionsRow.setOnClickListener { onOpenExclusions() }
         endpointRow.setOnClickListener { showEndpointDialog() }
 
         refreshStaticInfo()
+        restoreUpdateBanner()
         requestNotificationPermissionIfNeeded()
+        checkForUpdates(manual = false)
     }
 
     /**
@@ -199,6 +214,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // shutdown(), BUKAN shutdownNow(): memotong restart() di tengah berarti
         // membiarkan tunnel turun padahal pengguna tidak pernah memintanya.
         endpointWorker.shutdown()
+        // shutdown(), bukan shutdownNow(): biarkan pemeriksaan yang sudah berjalan
+        // menyimpan hasil/timestamp agar Activity baru tidak kehilangan banner.
+        updateWorker.shutdown()
         stopTicker()
         pulse?.cancel()
         super.onDestroy()
@@ -207,7 +225,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     // ---------- Aksi yang masih milik UI ----------
 
     private fun onToggle() {
-        if (controller.busy) return
+        when (controller.connectionState) {
+            ConnectionUiState.CONNECTING -> {
+                controller.cancelConnect()
+                return
+            }
+            ConnectionUiState.DISCONNECTING -> return
+            ConnectionUiState.IDLE -> Unit
+        }
         if (controller.state == Tunnel.State.UP) {
             controller.disconnect()
             return
@@ -225,6 +250,85 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             .setNegativeButton(R.string.btn_cancel, null)
             .setPositiveButton(R.string.btn_reset) { _, _ -> controller.reset() }
             .show()
+    }
+
+    /**
+     * Cek rilis GitHub di latar. Otomatis dibatasi 24 jam; aksi manual selalu
+     * melewati throttle. Kegagalan jaringan/JSON tidak menampilkan apa pun kecuali
+     * saat pengguna memintanya secara manual.
+     */
+    private fun checkForUpdates(manual: Boolean) {
+        val prefs = Prefs.of(this)
+        if (!UpdateChecker.shouldCheck(prefs.lastUpdateCheckMs, System.currentTimeMillis(), manual)) {
+            return
+        }
+        if (manual) Toast.makeText(this, R.string.update_checking, Toast.LENGTH_SHORT).show()
+        runCatching {
+            updateWorker.execute {
+                val abi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
+                val result = UpdateChecker.check(BuildConfig.VERSION_NAME, abi)
+                // Simpan timestamp hanya setelah pemeriksaan selesai; Activity yang
+                // dibuat ulang saat request berjalan tidak boleh kehilangan jatah cek.
+                prefs.lastUpdateCheckMs = System.currentTimeMillis()
+                persistUpdateResult(prefs, result)
+                main.post {
+                    if (!isFinishing && !isDestroyed) renderUpdate(result, manual)
+                }
+            }
+        }
+    }
+
+    private fun persistUpdateResult(prefs: Prefs, result: UpdateResult) {
+        when (result) {
+            is UpdateResult.Available -> {
+                prefs.updateAvailableVersion = result.version
+                prefs.updateApkUrl = result.apkUrl
+            }
+            UpdateResult.UpToDate -> {
+                prefs.updateAvailableVersion = null
+                prefs.updateApkUrl = null
+            }
+            UpdateResult.Unavailable -> Unit
+        }
+    }
+
+    private fun restoreUpdateBanner() {
+        val prefs = Prefs.of(this)
+        val version = prefs.updateAvailableVersion ?: return
+        val url = prefs.updateApkUrl ?: return
+        pendingUpdateUrl = url
+        updateText.text = getString(R.string.update_available, version)
+        updateBanner.visibility = View.VISIBLE
+    }
+
+    private fun renderUpdate(result: UpdateResult, manual: Boolean) {
+        when (result) {
+            is UpdateResult.Available -> {
+                pendingUpdateUrl = result.apkUrl
+                updateText.text = getString(R.string.update_available, result.version)
+                updateBanner.visibility = View.VISIBLE
+            }
+            UpdateResult.UpToDate -> {
+                pendingUpdateUrl = null
+                updateBanner.visibility = View.GONE
+                if (manual) Toast.makeText(this, R.string.update_latest, Toast.LENGTH_SHORT).show()
+            }
+            UpdateResult.Unavailable -> {
+                if (manual) {
+                    Toast.makeText(this, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun openUpdateUrl() {
+        val url = pendingUpdateUrl ?: return
+        if (!url.startsWith("https://")) return
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            Toast.makeText(this, R.string.update_open_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 
     /**
@@ -426,8 +530,19 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     // ---------- Implementasi VelumController.Ui ----------
 
-    override fun setBusy(busy: Boolean) {
-        toggleButton.isEnabled = !busy
+    override fun setBusy(state: ConnectionUiState) {
+        val busy = state != ConnectionUiState.IDLE
+        // CONNECTING sengaja tetap aktif: tombol berubah menjadi "Batal" agar
+        // pengguna bisa membatalkan handshake yang sedang berjalan. DISCONNECTING
+        // tidak boleh dibatalkan dengan tombol yang sama.
+        toggleButton.isEnabled = state != ConnectionUiState.DISCONNECTING
+        when (state) {
+            ConnectionUiState.CONNECTING -> toggleButton.setText(R.string.btn_cancel)
+            ConnectionUiState.DISCONNECTING -> toggleButton.setText(R.string.status_disconnecting)
+            ConnectionUiState.IDLE -> toggleButton.setText(
+                if (controller.state == Tunnel.State.UP) R.string.btn_disconnect else R.string.btn_connect
+            )
+        }
         resetRow.isEnabled = !busy
         // LinearLayout tak punya status visual seperti Button, jadi keadaan
         // nonaktif ditandai dengan peredupan agar tetap terlihat jelas.
