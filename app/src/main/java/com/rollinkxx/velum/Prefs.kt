@@ -79,6 +79,15 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getLong(K_UPDATE_AT, 0L)
         set(v) = sp.edit().putLong(K_UPDATE_AT, v).apply()
 
+    /** Rilis yang terakhir ditemukan; dipakai agar banner bertahan saat Activity dibuat ulang. */
+    var updateAvailableVersion: String?
+        get() = sp.getString(K_UPDATE_VERSION, null)
+        set(v) = sp.edit().putString(K_UPDATE_VERSION, v).apply()
+
+    var updateApkUrl: String?
+        get() = sp.getString(K_UPDATE_APK_URL, null)
+        set(v) = sp.edit().putString(K_UPDATE_APK_URL, v).apply()
+
     /** Endpoint tercepat hasil proba (null = pakai endpoint registrasi). */
     var speedEndpoint: String?
         get() = sp.getString(K_SPEED_EP, null)
@@ -305,6 +314,8 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         const val K_DOH_EP = "doh_ep"
         const val K_DOH_AT = "doh_at"
         const val K_UPDATE_AT = "update_at"
+        const val K_UPDATE_VERSION = "update_version"
+        const val K_UPDATE_APK_URL = "update_apk_url"
 
         /** Membuka storage tanpa pernah menghapus data pada exception yang belum terklasifikasi. */
         @Throws(KeystoreUnavailableException::class)

@@ -33,8 +33,10 @@ internal class ConnectionUiStateMachine {
      */
     fun cancelConnect(cancelOperation: () -> Unit): Boolean {
         if (state != ConnectionUiState.CONNECTING) return false
-        cancelOperation()
+        // Set fase dulu: Operation.cancel() memanggil completion secara sinkron,
+        // dan completion itu tidak boleh menyalakan kembali tombol.
         state = ConnectionUiState.DISCONNECTING
+        cancelOperation()
         return true
     }
 }

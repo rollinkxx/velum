@@ -285,13 +285,21 @@ class VelumController(context: Context, private val ui: Ui) {
                     }
                 }
                 if (stale(gen)) {
-                    cleanupPendingNewRegistration()
+                    if (VelumTunnel.desiredUp) {
+                        pendingNewRegistration = null
+                    } else {
+                        cleanupPendingNewRegistration()
+                    }
                     return@submit
                 }
                 onUi { ui.setStatusText(R.string.status_probing) }
                 EndpointProbe.refresh(prefs)
                 if (stale(gen)) {
-                    cleanupPendingNewRegistration()
+                    if (VelumTunnel.desiredUp) {
+                        pendingNewRegistration = null
+                    } else {
+                        cleanupPendingNewRegistration()
+                    }
                     return@submit
                 }
                 onUi {
@@ -413,20 +421,30 @@ class VelumController(context: Context, private val ui: Ui) {
      * fase DISCONNECTING tidak boleh dibatalkan dengan tombol yang sama.
      */
     fun cancelConnect() {
+        if (connectionUi.state != ConnectionUiState.CONNECTING) return
+        // Naikkan generation SEBELUM Operation.cancel(): callback cancel berjalan
+        // sinkron dan harus melihat operasi ini sudah stale, bukan sebagai kegagalan
+        // connect yang masih berlaku (yang bisa memanggil down/unregister di UI thread).
+        val gen = VelumTunnel.bumpIntent(false)
         val cancelled = connectionUi.cancelConnect {
             connectionOperation.getAndSet(null)?.cancel()
         }
         if (!cancelled) return
-        disconnectInternal(cancelled = true, operationAlreadyCancelled = true)
+        disconnectInternal(
+            cancelled = true,
+            operationAlreadyCancelled = true,
+            intentGen = gen
+        )
     }
 
     private fun disconnectInternal(
         cancelled: Boolean,
-        operationAlreadyCancelled: Boolean = false
+        operationAlreadyCancelled: Boolean = false,
+        intentGen: Int? = null
     ) {
         // Main thread hanya menaikkan generasi (atomik). Commit disk dan lock tunnel
         // dijalankan di worker agar tidak memblokir UI / memicu ANR.
-        val gen = VelumTunnel.bumpIntent(false)
+        val gen = intentGen ?: VelumTunnel.bumpIntent(false)
         if (!operationAlreadyCancelled) connectionOperation.getAndSet(null)?.cancel()
         // Putuskan juga harus membatalkan retry uji yang tertunda; jika tidak, retry
         // dapat menulis kembali status uji setelah tunnel sudah dimatikan pengguna.

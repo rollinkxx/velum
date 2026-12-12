@@ -154,6 +154,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         endpointRow.setOnClickListener { showEndpointDialog() }
 
         refreshStaticInfo()
+        restoreUpdateBanner()
         requestNotificationPermissionIfNeeded()
         checkForUpdates(manual = false)
     }
@@ -213,7 +214,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // shutdown(), BUKAN shutdownNow(): memotong restart() di tengah berarti
         // membiarkan tunnel turun padahal pengguna tidak pernah memintanya.
         endpointWorker.shutdown()
-        updateWorker.shutdownNow()
+        // shutdown(), bukan shutdownNow(): biarkan pemeriksaan yang sudah berjalan
+        // menyimpan hasil/timestamp agar Activity baru tidak kehilangan banner.
+        updateWorker.shutdown()
         stopTicker()
         pulse?.cancel()
         super.onDestroy()
@@ -256,19 +259,46 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
      */
     private fun checkForUpdates(manual: Boolean) {
         val prefs = Prefs.of(this)
-        val now = System.currentTimeMillis()
-        if (!UpdateChecker.shouldCheck(prefs.lastUpdateCheckMs, now, manual)) return
-        prefs.lastUpdateCheckMs = now
+        if (!UpdateChecker.shouldCheck(prefs.lastUpdateCheckMs, System.currentTimeMillis(), manual)) {
+            return
+        }
         if (manual) Toast.makeText(this, R.string.update_checking, Toast.LENGTH_SHORT).show()
         runCatching {
             updateWorker.execute {
                 val abi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
                 val result = UpdateChecker.check(BuildConfig.VERSION_NAME, abi)
+                // Simpan timestamp hanya setelah pemeriksaan selesai; Activity yang
+                // dibuat ulang saat request berjalan tidak boleh kehilangan jatah cek.
+                prefs.lastUpdateCheckMs = System.currentTimeMillis()
+                persistUpdateResult(prefs, result)
                 main.post {
                     if (!isFinishing && !isDestroyed) renderUpdate(result, manual)
                 }
             }
         }
+    }
+
+    private fun persistUpdateResult(prefs: Prefs, result: UpdateResult) {
+        when (result) {
+            is UpdateResult.Available -> {
+                prefs.updateAvailableVersion = result.version
+                prefs.updateApkUrl = result.apkUrl
+            }
+            UpdateResult.UpToDate -> {
+                prefs.updateAvailableVersion = null
+                prefs.updateApkUrl = null
+            }
+            UpdateResult.Unavailable -> Unit
+        }
+    }
+
+    private fun restoreUpdateBanner() {
+        val prefs = Prefs.of(this)
+        val version = prefs.updateAvailableVersion ?: return
+        val url = prefs.updateApkUrl ?: return
+        pendingUpdateUrl = url
+        updateText.text = getString(R.string.update_available, version)
+        updateBanner.visibility = View.VISIBLE
     }
 
     private fun renderUpdate(result: UpdateResult, manual: Boolean) {

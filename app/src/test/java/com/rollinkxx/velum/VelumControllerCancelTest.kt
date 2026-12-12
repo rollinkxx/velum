@@ -20,7 +20,10 @@ class VelumControllerCancelTest {
         assertTrue(machine.busy)
         assertEquals(ConnectionUiState.CONNECTING, machine.state)
 
-        assertTrue(machine.cancelConnect { cancelCalls++ })
+        assertTrue(machine.cancelConnect {
+            cancelCalls++
+            assertEquals(ConnectionUiState.DISCONNECTING, machine.state)
+        })
         assertEquals(1, cancelCalls)
         assertEquals(ConnectionUiState.DISCONNECTING, machine.state)
         assertTrue(machine.busy)
