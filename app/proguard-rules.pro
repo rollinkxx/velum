@@ -5,9 +5,18 @@
 # membatalkan sebagian besar manfaat R8.
 
 # --- WireGuard (JNI) ---
-# GoBackend memanggil kode Go lewat JNI: nama kelas & metode dirujuk dari sisi
-# native, sehingga obfuskasi memutus jembatan itu saat runtime.
--keep class com.wireguard.** { *; }
+# Hanya GoBackend yang menjadi jembatan JNI: libwg-go.so mengekspor
+# Java_com_wireguard_android_backend_GoBackend_wg* dan memanggil kembali
+# GoBackend$VpnService. Nama kelas/metode ini tidak boleh diobfuskasi.
+# GoBackend$AlwaysOnCallback ikut dipertahankan karena dirujuk dari
+# GoBackend$VpnService saat always-on/lockdown.
+#
+# WgQuickBackend, RootShell, dan ToolsInstaller tidak dipakai aplikasi ini
+# (backend selalu GoBackend), jadi sengaja TIDAK di-keep agar R8 dapat
+# membuangnya beserta dependensinya.
+-keep class com.wireguard.android.backend.GoBackend { *; }
+-keep class com.wireguard.android.backend.GoBackend$VpnService { *; }
+-keep class com.wireguard.android.backend.GoBackend$AlwaysOnCallback { *; }
 -dontwarn com.wireguard.**
 
 # --- Tink / EncryptedSharedPreferences ---
