@@ -4,6 +4,9 @@ Distribusi Velum saat ini hanya via GitHub Releases (tanpa Play Store).
 Job CI `assembleRelease (bertanda tangan)` membangun APK rilis bila Secrets dan
 variable di bawah disiapkan. Tanpa itu job di-skip (bukan gagal).
 
+> Velum kompatibel dengan jaringan Cloudflare WARP®. Aplikasi tidak resmi; tidak
+> berafiliasi, didukung, atau disponsori oleh Cloudflare, Inc.
+
 > ⚠️ **Keystore dan sandinya tidak boleh dibagikan kepada siapa pun** — termasuk
 > kepada agen/asisten yang membantu repo ini. Semua langkah di bawah dijalankan
 > sendiri oleh maintainer; agen tidak pernah perlu melihat isinya.
@@ -194,6 +197,9 @@ dan perbaiki penyebabnya — bukan melewati gate.
 gh release create v0.1.20 *.apk \
   --title "Velum 0.1.20" \
   --notes "Catatan rilis: salin dari CHANGELOG bagian rilis terkait.
+
+Velum kompatibel dengan jaringan Cloudflare WARP®. Aplikasi tidak resmi; tidak
+berafiliasi, didukung, atau disponsori oleh Cloudflare, Inc.
 
 Pilih berkas sesuai perangkat:
 - Ponsel Android modern (mayoritas): app-arm64-v8a-release.apk

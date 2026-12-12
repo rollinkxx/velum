@@ -12,6 +12,9 @@ Indonesia, sebagaimana seluruh dokumen repo ini.
 | `ACCESS_NETWORK_STATE` | Pemantau sambung ulang (`ReconnectMonitor`) tahu kapan jaringan berganti | Tidak dipakai untuk analitik |
 | `RECEIVE_BOOT_COMPLETED` | Menyambung ulang tunnel setelah boot/perbaruan aplikasi, hanya bila terakhir memang tersambung | Dapat dicegah pengguna: putuskan sebelum mematikan perangkat |
 | `POST_NOTIFICATIONS` | Notifikasi status "Tersambung" | Ditolak pun aplikasi tetap bekerja |
+| `FOREGROUND_SERVICE` | Menjalankan layanan tunnel di latar depan | Wajib agar tunnel VPN tidak dihentikan sistem saat aplikasi tidak terlihat |
+| `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` | Tipe layanan latar depan `systemExempted` untuk tunnel VPN | Tipe yang didokumentasikan Android untuk aplikasi VPN |
+| `REQUEST_INSTALL_PACKAGES` | Memasang APK pembaruan yang diunduh dari GitHub Releases | Izin khusus "instal aplikasi tak dikenal"; dapat dicabut pengguna dan tidak dipakai untuk analitik |
 
 **`QUERY_ALL_PACKAGES` tidak dipakai — dengan sengaja.** Layar "Kecualikan aplikasi"
 (split tunneling) hanya perlu daftar aplikasi yang bisa diluncurkan pengguna, dan itu
@@ -35,17 +38,24 @@ tanpa fallback polos (lihat `SECURITY.md`):
   "terakhir tersambung", dan rekaman diagnostik ringkas (hasil uji terakhir, rekaman
   upaya sambung ulang saat boot).
 
-Tidak ada akun, email, atau profil pengguna. Tidak ada SDK analitik, iklan, atau
-pelacak — satu-satunya dependensi jaringan adalah library tunnel WireGuard.
+Tidak ada akun, email, atau profil pengguna. Tidak ada analytics, telemetry, crash
+reporting, SDK iklan, atau pelacak. Selain endpoint Cloudflare dan pemeriksaan/unduhan
+rilis GitHub di bawah, tidak ada endpoint jaringan lain.
 
 ## Data yang keluar dari perangkat
 
 | Tujuan | Kapan | Isi |
 |---|---|---|
-| `api.cloudflareclient.com` | Registrasi/penghapusan perangkat | Kunci PUBLIK WireGuard, model "Android", locale, UUID acak sekali pakai (bukan identitas perangkat keras), token bearer pada pemanggilan berikutnya. Host ini dipin sertifikatnya (`SECURITY.md`) |
+| `api.cloudflareclient.com` | Registrasi/penghapusan perangkat | Kunci PUBLIK WireGuard; `install_id` dan `fcm_token` kosong; `tos` timestamp; `model` = `Build.MODEL`; `type` = `"Android"`; `locale` = `id_ID`; `serial_number` = UUID acak sekali pakai (bukan identitas perangkat keras); `warp_enabled` = `true`; `os_version` = `Build.VERSION.RELEASE` bila tersedia; token bearer pada pemanggilan berikutnya. Host ini dipin sertifikatnya (`SECURITY.md`) |
 | `www.cloudflare.com`, `one.one.one.one` (`/cdn-cgi/trace`) | Uji koneksi atas permintaan pengguna / otomatis setelah tersambung | Tidak ada yang dikirim selain permintaan GET standar; respons dipakai membaca status `warp=` |
 | `cloudflare-dns.com` (DoH) | Maksimal 1×/24 jam saat menyambung | Kueri DNS `A` untuk `engage.cloudflareclient.com` via HTTPS — untuk menyegarkan kandidat endpoint |
+| `api.github.com` | Cek rilis terbaru, maksimal 1×/24 jam atau saat pengguna meminta | GET tanpa kredensial; `User-Agent: Velum-Android` dan `X-GitHub-Api-Version`; tidak ada data akun/perangkat |
+| `github.com`, `objects.githubusercontent.com` | Unduh APK/`SHA256SUMS.txt` saat pengguna menekan Unduh | GET tanpa kredensial; `User-Agent: Velum-Android`; hanya berkas rilis, tidak ada data akun/perangkat |
 | PoP WARP (`162.159.x.x`, `188.114.x.x`) | Selama tunnel tersambung | Seluruh lalu lintas terenkapsulasi WireGuard — inilah layanan yang memang dipilih pengguna |
+
+Pembaruan aplikasi tidak mengirim kredensial apa pun ke GitHub. Sebelum installer
+dibuka, Velum memeriksa checksum, nama package, `versionCode`, dan signer APK terhadap
+aplikasi yang terpasang; APK yang tidak cocok dihapus.
 
 ## Ringkasan diagnostik ("Salin diagnostik")
 
