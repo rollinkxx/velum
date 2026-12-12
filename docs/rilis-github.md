@@ -17,8 +17,8 @@ Sebelum membuat tag/rilis:
 
 ```sh
 tools/verify_release_identity.sh --require-main-head
-tools/verify_release_identity.sh --tag v0.1.18
-git tag -a v0.1.18 -m "Velum 0.1.18"
+tools/verify_release_identity.sh --tag v0.1.19
+git tag -a v0.1.19 -m "Velum 0.1.19"
 ```
 
 Aturannya:
@@ -167,7 +167,7 @@ Setelah tag `vX.Y.Z` dibuat dan job `assembleRelease (bertanda tangan)` di main
 hijau untuk commit tag itu, jalankan:
 
 ```sh
-gh workflow run publish-release -f tag=v0.1.18
+gh workflow run publish-release -f tag=v0.1.19
 ```
 
 Bila tag belum ada, workflow membuat tag beranotasi di ujung `main` setelah
@@ -191,8 +191,8 @@ dan perbaiki penyebabnya — bukan melewati gate.
 ### Cara manual
 
 ```sh
-gh release create v0.1.18 *.apk \
-  --title "Velum 0.1.18" \
+gh release create v0.1.19 *.apk \
+  --title "Velum 0.1.19" \
   --notes "Catatan rilis: salin dari CHANGELOG bagian rilis terkait.
 
 Pilih berkas sesuai perangkat:
