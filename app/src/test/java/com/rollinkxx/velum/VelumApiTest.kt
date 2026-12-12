@@ -130,6 +130,16 @@ class VelumApiTest {
     }
 
     @Test
+    fun registrationPathEncodesIdAsOneSegment() {
+        assertEquals("/reg/dev-1", VelumApi.registrationPath("dev-1"))
+        assertEquals(
+            "/reg/a%2Fb%3Fc%23d%20e%25%2B",
+            VelumApi.registrationPath("a/b?c#d e%+")
+        )
+        assertEquals("/reg/id%C3%A9", VelumApi.registrationPath("idé"))
+    }
+
+    @Test
     fun fetchTraceFromParsesWarpTrace() {
         respond("/trace", 200, "warp=on\ncolo=SIN\nip=203.0.113.7\n")
 

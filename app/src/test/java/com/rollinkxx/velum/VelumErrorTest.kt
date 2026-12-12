@@ -61,6 +61,16 @@ class VelumErrorTest {
     }
 
     @Test
+    fun kegagalanPenyimpanan_bukanJaringan() {
+        assertEquals(
+            VelumError.Kind.STORAGE,
+            VelumError.kindOf(StorageException("penyimpanan lokal tidak dapat dibersihkan"))
+        )
+        // IOException generik tetap NETWORK; hanya kegagalan penyimpanan yang dipisah.
+        assertEquals(VelumError.Kind.NETWORK, VelumError.kindOf(IOException("connection reset")))
+    }
+
+    @Test
     fun penolakanLayananLatarDepan_dikenali() {
         // Bentuk pesan yang mungkin datang dari framework/library pada Android 16+.
         val contoh = listOf(

@@ -64,13 +64,22 @@ class PrefsTest {
         prefs.saveRegistration(registration(), "private-key")
         storage.failCommit = true
 
-        assertThrows(IOException::class.java) {
+        assertThrows(StorageException::class.java) {
             prefs.saveRegistration(registration(id = "dev-2", v6 = null), "private-key-2")
         }
 
         assertEquals("dev-1", prefs.deviceId)
         assertEquals("private-key", prefs.privateKey)
         assertEquals("fd00::1", prefs.addressV6)
+    }
+
+    @Test
+    fun saveRegistrationRejectsIpv6ReadBackMismatch() {
+        storage.stringReadOverrides = mapOf("addr_v6" to "fd00::corrupt")
+
+        assertThrows(StorageException::class.java) {
+            prefs.saveRegistration(registration(v6 = "fd00::1"), "private-key")
+        }
     }
 
     @Test
@@ -102,7 +111,7 @@ class PrefsTest {
         prefs.saveRegistration(registration(), "private-key")
         storage.failCommit = true
 
-        assertThrows(IOException::class.java) { prefs.clear() }
+        assertThrows(StorageException::class.java) { prefs.clear() }
 
         assertEquals("dev-1", prefs.deviceId)
         assertEquals("private-key", prefs.privateKey)
