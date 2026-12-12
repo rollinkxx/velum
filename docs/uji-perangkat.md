@@ -11,7 +11,7 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
   Isinya kini mencakup keadaan internal yang dulu hanya ada di logcat:
 
   ```
-  Velum 0.1.21
+  Velum 0.1.22
   Status      : Tersambung
   Endpoint    : 162.159.192.1:2408
   Handshake   : 42 detik lalu
@@ -41,7 +41,7 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
 Semua fakta di bawah dibaca dari `app/build.gradle.kts` dan `.github/workflows/build.yml`,
 bukan diperkirakan.
 
-**1. Versi rilis ini.** `versionName` adalah `0.1.21` dan `versionCode` dasar `22`.
+**1. Versi rilis ini.** `versionName` adalah `0.1.22` dan `versionCode` dasar `23`.
 §4 menetapkan bump versi hanya atas permintaan maintainer, jadi angka versi tidak
 berubah di antara build dari commit rilis yang sama. Untuk memastikan build baru,
 tetap periksa baris Diagnostik di langkah berikut.
@@ -53,13 +53,13 @@ kode yang sudah tidak ada.
 
 **3. Pilih berkas APK yang tepat.** Artifact `app-release` memuat **tiga** APK
 (tiga pemecahan arsitektur; `isUniversalApk = false`). Ketiganya memakai
-`versionCode` dasar yang sama, yaitu `22`:
+`versionCode` dasar yang sama, yaitu `23`:
 
 | Berkas | versionCode | Untuk |
 |---|---|---|
-| `app-arm64-v8a-release.apk` | 22 | **Hampir semua ponsel Android 14 — pilih ini** |
-| `app-armeabi-v7a-release.apk` | 22 | Perangkat 32-bit lama |
-| `app-x86_64-release.apk` | 22 | Emulator / Chromebook |
+| `app-arm64-v8a-release.apk` | 23 | **Hampir semua ponsel Android 14 — pilih ini** |
+| `app-armeabi-v7a-release.apk` | 23 | Perangkat 32-bit lama |
+| `app-x86_64-release.apk` | 23 | Emulator / Chromebook |
 
 **Pilih APK sesuai arsitektur perangkat.** Ketiga APK memakai `versionCode` yang
 sama, jadi perbedaan utama adalah ABI native di dalamnya; memasang APK dengan ABI
