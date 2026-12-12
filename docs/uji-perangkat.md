@@ -11,7 +11,7 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
   Isinya kini mencakup keadaan internal yang dulu hanya ada di logcat:
 
   ```
-  Velum 0.1.17
+  Velum 0.1.18
   Status      : Tersambung
   Endpoint    : 162.159.192.1:2408
   Handshake   : 42 detik lalu
@@ -41,30 +41,29 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
 Semua fakta di bawah dibaca dari `app/build.gradle.kts` dan `.github/workflows/build.yml`,
 bukan diperkirakan.
 
-**1. Versi tidak membedakan build.** `versionName` masih `0.1.0` dan `versionCode` dasar
-`1` — §4 menetapkan bump versi hanya atas permintaan maintainer, jadi **angka versi tidak
-akan berubah** antar-build selama semua perbaikan ini. Akibat praktis: Anda tidak bisa
-memastikan "ini build baru" dari versi.
+**1. Versi rilis ini.** `versionName` adalah `0.1.18` dan `versionCode` dasar `19`.
+§4 menetapkan bump versi hanya atas permintaan maintainer, jadi angka versi tidak
+berubah di antara build dari commit rilis yang sama. Untuk memastikan build baru,
+tetap periksa baris Diagnostik di langkah berikut.
 
 **2. Cara memastikan yang terpasang adalah build baru:** buka Diagnostik dan periksa ada
 tidaknya empat baris baru — `Niat`, `Pemantau`, `Proses`, `Boot`. Bila baris itu tidak ada,
 yang terpasang adalah build lama; jangan lanjut menguji, karena hasilnya akan menggambarkan
 kode yang sudah tidak ada.
 
-**3. Pilih berkas APK yang tepat.** Artifact `app-release` memuat **empat** APK (tiga
-pemecahan arsitektur + satu universal, karena `isUniversalApk = true`), dan tiap
-arsitektur punya `versionCode` sendiri (rumus `abiCode * 1000 + versionCode dasar`):
+**3. Pilih berkas APK yang tepat.** Artifact `app-release` memuat **tiga** APK
+(tiga pemecahan arsitektur; `isUniversalApk = false`), dan tiap arsitektur punya
+`versionCode` sendiri (rumus `abiCode * 1000 + versionCode dasar`):
 
 | Berkas | versionCode | Untuk |
 |---|---|---|
-| `app-arm64-v8a-release.apk` | 3001 | **Hampir semua ponsel Android 14 — pilih ini** |
-| `app-armeabi-v7a-release.apk` | 1001 | Perangkat 32-bit lama |
-| `app-x86_64-release.apk` | 2001 | Emulator / Chromebook |
-| `app-universal-release.apk` | 1 | Semua arsitektur, ukuran terbesar |
+| `app-arm64-v8a-release.apk` | 3019 | **Hampir semua ponsel Android 14 — pilih ini** |
+| `app-armeabi-v7a-release.apk` | 1019 | Perangkat 32-bit lama |
+| `app-x86_64-release.apk` | 2019 | Emulator / Chromebook |
 
-**Jangan berpindah arsitektur setelah terpasang.** APK universal sengaja diberi
-`versionCode` paling rendah (1), jadi memasang universal di atas arm64-v8a (3001) akan
-ditolak sebagai *downgrade*. Pakai `arm64-v8a` terus.
+**Jangan berpindah arsitektur setelah terpasang.** `versionCode` tiap arsitektur
+berbeda; memasang APK arsitektur lain di atas build yang sudah ada dapat ditolak
+sebagai *downgrade*. Pakai `arm64-v8a` terus.
 
 **4. Bila pemasangan ditolak** ("aplikasi tidak dipasang" / tanda tangan tidak cocok):
 itu berarti build lama di perangkat ditandatangani kunci yang berbeda. Satu-satunya jalan
