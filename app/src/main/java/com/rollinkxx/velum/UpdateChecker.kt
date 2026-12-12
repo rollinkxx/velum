@@ -2,8 +2,6 @@ package com.rollinkxx.velum
 
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
-import java.nio.charset.StandardCharsets
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -70,10 +68,10 @@ object UpdateChecker {
         for (i in 0 until array.length()) {
             val item = array.optJSONObject(i) ?: continue
             val name = item.optString("name").trim()
-            val url = item.optString("browser_download_url").trim()
+            val url = UpdateUrlPolicy.parseAllowed(item.optString("browser_download_url").trim())
             val size = item.optLong("size", -1L).takeIf { it >= 0L }
-            if (name.isNotEmpty() && url.startsWith("https://")) {
-                assets += UpdateAsset(name, url, size)
+            if (name.isNotEmpty() && url != null) {
+                assets += UpdateAsset(name, url.toString(), size)
             }
         }
         GitHubRelease(tag, body, assets)
@@ -119,19 +117,22 @@ object UpdateChecker {
     }
 
     internal fun fetch(url: String): String {
-        val parsed = URL(url)
-        if (parsed.protocol != "https") throw IOException("hanya HTTPS yang diizinkan")
-        val connection = parsed.openConnection() as HttpURLConnection
+        val parsed = UpdateUrlPolicy.parseAllowed(url)
+            ?: throw IOException("host pembaruan tidak diizinkan")
+        val connection = UpdateUrlPolicy.openConnection(
+            start = parsed,
+            connectTimeoutMs = 5000,
+            readTimeoutMs = 5000,
+            headers = mapOf(
+                "Accept" to "application/vnd.github+json",
+                "User-Agent" to "Velum-Android",
+                "X-GitHub-Api-Version" to "2022-11-28"
+            )
+        )
         try {
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", "Velum-Android")
-            connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-            return connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+            return connection.inputStream.use { VelumIo.readUtf8Bounded(it, 512 * 1024) }
         } finally {
             connection.disconnect()
         }

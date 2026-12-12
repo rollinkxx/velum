@@ -25,6 +25,15 @@ class UpdateChecksumTest {
     }
 
     @Test
+    fun parsesCrLfAndDuplicateEntriesDeterministically() {
+        val crlf = "$hash  Velum.apk\r\n"
+        assertEquals(hash, UpdateChecksum.parse(crlf, "Velum.apk"))
+
+        val duplicate = "b".repeat(64) + "  Velum.apk\n" + hash + "  Velum.apk\n"
+        assertEquals("b".repeat(64), UpdateChecksum.parse(duplicate, "Velum.apk"))
+    }
+
+    @Test
     fun computesKnownSha256AndMatches() {
         val file = File.createTempFile("velum-checksum", ".txt")
         try {

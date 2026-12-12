@@ -3,6 +3,9 @@ package com.rollinkxx.velum
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +26,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import com.wireguard.android.backend.Tunnel
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -557,6 +561,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun launchInstaller(file: File) {
+        val verification = verifyUpdateApk(file)
+        if (verification != UpdateApkVerification.Valid) {
+            cleanupUpdateFile(file)
+            updateDialog?.setFailed(getString(updateApkErrorText(verification)))
+            return
+        }
         runCatching {
             val uri = FileProvider.getUriForFile(
                 this,
@@ -573,6 +583,66 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             cleanupUpdateFile(file)
             updateDialog?.setFailed(getString(R.string.update_install_failed))
         }
+    }
+
+    private fun updateApkErrorText(result: UpdateApkVerification): Int = when (result) {
+        UpdateApkVerification.Valid -> R.string.update_install_opening
+        UpdateApkVerification.Unreadable -> R.string.update_apk_invalid
+        UpdateApkVerification.WrongPackage -> R.string.update_apk_package
+        UpdateApkVerification.NotNewer -> R.string.update_apk_not_newer
+        UpdateApkVerification.SignerMismatch -> R.string.update_apk_signer
+    }
+
+    /**
+     * Membaca metadata APK dari file dan membandingkannya dengan aplikasi terpasang.
+     * API 28+ memakai signing certificate; API 24-27 memakai signatures lama.
+     */
+    private fun verifyUpdateApk(file: File): UpdateApkVerification {
+        return try {
+            val flags = if (Build.VERSION.SDK_INT >= 28) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION")
+                PackageManager.GET_SIGNATURES
+            }
+            val archive = packageManager.getPackageArchiveInfo(file.absolutePath, flags)
+                ?: return UpdateApkVerification.Unreadable
+            val installed = packageManager.getPackageInfo(packageName, flags)
+            val archiveVersion = if (Build.VERSION.SDK_INT >= 28) {
+                archive.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                archive.versionCode.toLong()
+            }
+            UpdateApkVerifier.verify(
+                archive = ApkIdentity(
+                    packageName = archive.packageName.orEmpty(),
+                    versionCode = archiveVersion,
+                    signerSha256 = signerSha256(archive)
+                ),
+                expectedPackage = BuildConfig.APPLICATION_ID,
+                currentVersionCode = BuildConfig.VERSION_CODE.toLong(),
+                installedSignerSha256 = signerSha256(installed)
+            )
+        } catch (_: Exception) {
+            UpdateApkVerification.Unreadable
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun signerSha256(info: PackageInfo): Set<String> {
+        val signatures: Array<Signature>? = if (Build.VERSION.SDK_INT >= 28) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            info.signatures
+        }
+        return signatures.orEmpty().mapNotNull { signature ->
+            runCatching {
+                MessageDigest.getInstance("SHA-256")
+                    .digest(signature.toByteArray())
+                    .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            }.getOrNull()
+        }.toSet()
     }
 
     private fun canInstallPackages(): Boolean =
