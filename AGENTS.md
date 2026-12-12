@@ -101,3 +101,59 @@ Every maintenance task should state:
 For a follow-up audit, use a delta-audit approach:
 
 > Read `AGENTS.md`, `docs/audits/README.md`, the latest report, and `docs/audits/findings.md`. Inspect changes since the latest audited commit. Re-verify open or recently fixed findings and test only affected areas. Do not repeat a full audit of unchanged areas unless the new diff affects them. Do not modify production source code unless explicitly requested.
+
+## Tim spesialis (struktur Manager → Tim)
+
+Sejak 2026-12-12 workspace memakai 5 tim spesialis, satu conversation per tim, semuanya berbagi workspace `/workspace/project`. Manager memberi instruksi; tim tidak saling memberi instruksi dan tidak membuat tim baru.
+
+| Kode | Tim | Conversation ID | Skill org yang disuntikkan |
+|---|---|---|---|
+| SEC | Keamanan & Kriptografi | `b000c4fc-5b35-4b30-931f-e6c39e9140b9` | `security-review`, `coding-standards`, `error-handling`, `api-design` |
+| UIX | UI/UX & Aksesibilitas | `74e35946-f646-4a41-bb6e-5232393a66e8` | `android-clean-architecture`, `coding-standards` |
+| AUD | Audit Forensik | `9a197967-0e81-4309-808d-5247a71962b2` | `production-audit`, `codebase-onboarding`, `architecture-decision-records` (trigger-only) |
+| QAG | Kualitas & Uji | `36850803-c9b6-4f58-8a18-6cd08bd8e6e8` | `kotlin-testing`, `kotlin-patterns` (trigger-only), `verification-loop`, `e2e-testing`, `tdd-workflow`, `systematic-debugging` |
+| OPS | Runtime, CI & Rilis | `85ff9cbf-11db-4b0f-84fa-b7bd55dc7274` | `coding-standards`, `architecture-decision-records` (trigger-only), `api-design` |
+
+Setiap tim menerima **76 skill publik + subset org skill** di atas (total 79–83 skill per percakapan), disuntikkan sebagai `agent_context.skills` saat pembuatan. Katalog publik saja (`GET /api/skills/catalog`) berisi 76 skill; skill org hanya ada di snapshot percakapan Manager (`base_state.json`) dan tidak bisa di-resolve server saat runtime.
+
+Fakta teknis yang memengaruhi charter: UI Velum berbasis **Android Views/XML** (`res/layout/*.xml`, `AppCompatActivity`), bukan Jetpack Compose — 0 referensi `androidx.compose` di `app/src` dan file build (diverifikasi 2026-12-12).
+
+Manager (parent dari semua tim): conversation `91e8a29b-748d-424e-9db0-b02dd22eca51`.
+
+Sumber kebenaran instruksi:
+
+- Kontrak umum: `/workspace/project/team-charters/_KONTRAK-UMUM.md`
+- Charter per tim: `/workspace/project/team-charters/<KODE>.md`
+- Board koordinasi + lease tulis: `/workspace/project/team-reports/BOARD.md`
+- Laporan tim: `/workspace/project/team-reports/<KODE>/`
+
+Aturan delegasi wajib:
+
+1. Setiap tugas harus self-contained: konteks, path, batasan, bukti yang diminta, format laporan. Tim tidak mewarisi konteks percakapan Manager.
+2. Default READ-ONLY terhadap repo. Menulis ke repo hanya bila pesan tugas memuat `WRITE-LEASE: <KODE>`; satu lease aktif pada satu waktu, akhiri dengan `LEASE SELESAI: <KODE>`.
+3. Tim wajib menulis satu baris `Skill: <nama>` lalu memanggil `invoke_skill` di awal setiap tugas; daftar skill wajib ada di charter. Skill yang terlewat = pelanggaran kontrak.
+4. Klaim teknis wajib berlabel `[fakta]`/`[dugaan]`/`[asumsi]`/`[belum diverifikasi]` dengan bukti `path:baris`, perintah, atau output.
+5. Layer uji yang tidak dijalankan berstatus NOT RUN, bukan PASS. Klaim "gate hijau" wajib menyebut run ID dan commit SHA.
+6. Tim tidak commit, push, atau membuat PR. Manager yang mengeksekusi setelah review.
+7. Laporan ditulis ke `team-reports/<KODE>/<YYYY-MM-DD>-<slug>.md`; ringkasan chat maksimal 15 baris.
+
+Cara membuat tim baru:
+
+```bash
+cd /workspace/project/team-charters
+python3 spawn_team.py --code <KODE> --title "<judul tim>" --charter <KODE>.md \
+  --org-skills "skill-a,skill-b"
+```
+
+`--org-skills` mengambil objek skill dari `base_state.json` percakapan Manager (76 publik selalu ikut + skill org yang disebut). Alokasi per tim ada di tabel di atas; jangan menyuntik skill yang tidak relevan ke repo Android/Kotlin.
+
+Catatan operasional (terverifikasi 2026-12-12 di runtime ini):
+
+- Agent-server lokal: `http://localhost:60000`; auth `X-Session-API-Key` (nilai `SESSION_API_KEY` pada proses `openhands-agent-server`). Jangan cetak nilainya.
+- Menghapus percakapan butuh **dua lapis**: `DELETE /api/v1/app-conversations/{id}` (app-server Cloud, record yang tampil di UI) **lalu** `DELETE /api/conversations/{id}` (agent-server, runtime + event). Urutan ini dipakai agar UI langsung bersih tanpa jendela entri hantu. Endpoint app-server tidak menghentikan sandbox selama masih ada percakapan lain yang memakainya.
+- Percakapan sementara/probe wajib diberi `tags` yang menandai dirinya (mis. `kind: probe`) dan tidak boleh memakai judul default `Conversation <uuid>`. `spawn_team.py` menyediakan `--kind probe` untuk itu.
+- Kebijakan push: **jangan push ke `main`**. Buat branch dulu (`git switch -c <nama-branch>`), commit di sana, baru push branch itu; PR dibuat dari branch tersebut. `main` lokal boleh berbeda dari `origin/main` selama belum dipush.
+- `team-charters/` dan `team-reports/` sengaja disimpan **di luar repo** (`/workspace/project/`), bukan di dalam `velum/`. Kalau ingin diveRSIkan, buat repo terpisah; jangan dicampur dengan kode aplikasi.
+- `POST /api/conversations` menolak `tags` berupa list (HTTP 500, `'list' object has no attribute 'items'`); gunakan objek `{"key": "value"}`.
+- `initial_message.run: false` tidak menahan eksekusi pada versi ini; conversation tetap berjalan.
+- Judul conversation tidak tersimpan saat create; set lewat `PATCH /api/conversations/{id}` dengan `{"title": "..."}`.
