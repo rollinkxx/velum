@@ -65,6 +65,7 @@ class VpnRouteContractTest {
         if (prefs != null) runCatching { VelumTunnel.cancelIntent(prefs) }
         runCatching { ReconnectMonitor.stop(context) }
         runCatching { VelumTunnel.down(context) }
+        if (prefs != null) TestSupport.unregisterBestEffort(prefs)
         TestSupport.resetAppState(context)
     }
 
