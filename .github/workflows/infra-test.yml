@@ -24,7 +24,7 @@ jobs:
       contents: read
       checks: write
       security-events: write
-    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@d03af8a4eee9f24af344c1f6a400d8d0beb44f17
+    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@d03af8a4eee9f24af344c1f6a400d8d0beb44f17 # pinned; no tag (fix/gradle-failure-log-output)
     with:
       java-version: "17"
       api-level: 35

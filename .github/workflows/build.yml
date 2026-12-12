@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # AAR lokal adalah bagian dari supply chain aplikasi. Verifikasi checksum
         with:
@@ -55,19 +55,19 @@ jobs:
         run: tools/verify_notification_contract.sh
 
       - name: Setup JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           # `tools` sudah tidak tersedia di repository SDK modern.
           packages: "platform-tools platforms;android-37.2 build-tools;36.0.0"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       # Dijalankan lebih dulu: paling ringan, dan regresi logika (mis. false
       # negative "Belum lewat Velum") harus ketahuan sebelum waktu habis di APK.
@@ -169,7 +169,7 @@ jobs:
       # (mis. app-arm64-v8a-debug.apk), jadi path tidak boleh dipatok ke app-debug.apk.
       - name: Unggah APK
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
@@ -179,7 +179,7 @@ jobs:
       # rilis, tetapi bertanda tangan kunci debug sehingga tidak butuh keystore.
       - name: Unggah APK preview
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-preview
           path: app/build/outputs/apk/preview/*.apk
@@ -189,7 +189,7 @@ jobs:
       # tanpa berkas ini, stack trace preview/rilis tidak terbaca.
       - name: Unggah mapping R8
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mapping-preview
           path: app/build/outputs/mapping/preview/mapping.txt
@@ -197,7 +197,7 @@ jobs:
 
       - name: Unggah laporan pengujian
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: unit-test-report
           path: app/build/reports/tests/testDebugUnitTest
@@ -205,7 +205,7 @@ jobs:
 
       - name: Unggah laporan lint
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lint-report
           path: app/build/reports/lint-results-debug.html
@@ -224,25 +224,25 @@ jobs:
     # jangan menjalankan job ini pada pull_request atau push branch lain.
     if: vars.ENABLE_RELEASE_SIGNING == 'true' && github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
 
       - name: Setup JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           # Gunakan paket SDK yang sama dengan job verifikasi.
           packages: "platform-tools platforms;android-37.2 build-tools;36.0.0"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Verifikasi kebijakan pin sebelum rilis
         run: tools/verify_pin_expiry.sh --fail-days 90
@@ -319,7 +319,7 @@ jobs:
       # Beberapa APK per ABI + satu universal; unggah semuanya (lihat splits di
       # app/build.gradle.kts). Pengguna GitHub Releases memilih berkas sendiri.
       - name: Unggah APK rilis
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: app-release
           path: app/build/outputs/apk/release/*.apk

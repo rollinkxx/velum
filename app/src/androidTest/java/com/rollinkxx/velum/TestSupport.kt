@@ -43,6 +43,15 @@ object TestSupport {
     }
 
     /**
+     * Hapus registrasi Cloudflare setelah tes, best-effort. Kegagalan jaringan,
+     * server, atau penyimpanan tidak boleh menggagalkan tes; kredensial lokal tetap
+     * dibersihkan oleh [VelumApi.unregister] setelah DELETE best-effort.
+     */
+    fun unregisterBestEffort(prefs: Prefs) {
+        runCatching { VelumApi.unregister(prefs) }
+    }
+
+    /**
      * Memberi izin VPN lewat appops. Bila emulator menolak, pemanggil harus
      * menganggap tes tidak dapat dijalankan — bukan memalsukan hasil lulus.
      */
