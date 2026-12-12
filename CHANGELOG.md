@@ -3,6 +3,55 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.21] - 2026-12-12
+
+### Security
+- **Update URL allowlist + redirect manual:** `UpdateChecker`/`UpdateDownloader`
+  hanya menerima HTTPS ke `github.com`, `api.github.com`, dan
+  `objects.githubusercontent.com`. Redirect 301/302/303/307/308 ditangani manual,
+  maksimal lima lompatan, setiap `Location` divalidasi terhadap allowlist, dan
+  penurunan ke HTTP ditolak.
+- **Verifikasi APK sebelum installer:** `MainActivity` memeriksa package name,
+  `versionCode` yang lebih tinggi, dan signer SHA-256 APK terhadap aplikasi
+  terpasang sebelum `ACTION_VIEW` (API 28+ `GET_SIGNING_CERTIFICATES`, API 24-27
+  `GET_SIGNATURES`). APK yang tidak cocok dihapus dan installer tidak dibuka.
+- **Race `connectionOperation`:** completion operasi connect lama tidak lagi
+  menghapus operasi baru; `finishConnect` memakai `compareAndSet(operation, null)`
+  dengan referensi operasi milik callback.
+- **PRIVACY.md disinkronkan:** izin `REQUEST_INSTALL_PACKAGES`, foreground service
+  `systemExempted`, endpoint update GitHub, serta field registrasi aktual
+  (`Build.MODEL`, `Build.VERSION.RELEASE`, `install_id`, `fcm_token`, `tos`,
+  `locale`, `serial_number`, `warp_enabled`) didokumentasikan; ditegaskan tidak ada
+  analytics/telemetry.
+- **Disclaimer non-afiliasi Cloudflare:** frasa referensial + "tidak berafiliasi,
+  didukung, atau disponsori oleh Cloudflare, Inc." ditambahkan ke README, teks
+  rilis, resource aplikasi, dan footer utama.
+- **Gate dokumen kelima:** `periksa-dokumen.py` gagal bila README tidak memuat
+  disclaimer atau PRIVACY tidak memuat izin update, endpoint GitHub, dan
+  `Build.MODEL`; pesan menyebut file + istilah yang hilang.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**, lima pemeriksaan lulus.
+- `bash tools/verify_release_identity.sh --tag v0.1.21`: lulus
+  (`versionName=0.1.21`, `versionCode=22 > 21`).
+- `./gradlew :app:testDebugUnitTest`: **320 tes, 0 gagal, 0 error, 0 skip**.
+- `./gradlew :app:lintDebug`: **0 error, 42 warning**.
+- `./gradlew :app:assembleDebug`: **BUILD SUCCESSFUL**.
+- PR #87 dan PR #88 sudah melalui CI: instrumented API 24/29/35, CodeQL,
+  JaCoCo, build/lint/unit, MobSFScan, zizmor, actionlint, dan gate dokumen hijau.
+
+### Known residual risk
+- **Perangkat fisik/OEM tetap `NOT VERIFIED`:** alur installer, verifikasi signer,
+  Keystore, always-on/lockdown, dan perilaku foreground service belum diuji pada
+  perangkat nyata.
+- **APK rilis bertanda tangan produksi belum dibangun pada PR ini;** verifikasi
+  identitas hanya memeriksa versi/tag lokal, bukan artefak produksi.
+- `UpdateChecker` memakai GitHub API tanpa token (rate limit anonim).
+- Verifikasi signer sengaja menolak APK rilis pada varian debug/preview karena
+  package/signer berbeda; ini perilaku yang diharapkan, bukan bug.
+- Cakupan OSV masih terbatas pada dependency yang diquery; graph Gradle penuh
+  belum dijalankan pada sesi audit.
+
 ## [0.1.20] - 2026-12-12
 
 ### Added
