@@ -3,6 +3,24 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.23] - 2026-12-12
+
+### Changed
+- **Tidak ada perubahan fungsional aplikasi:** kode, tunnel, alur pembaruan,
+  verifikasi APK, dan packaging sama dengan `v0.1.22`. Rilis ini adalah build
+  ulang bertandatangan dengan `versionCode=24` dan `versionName=0.1.23`.
+- **Dokumentasi internal:** struktur tim spesialis, kebijakan push, dan catatan
+  operasional dicatat di `AGENTS.md`; dua temuan audit dokumentasi
+  (`AUD-0B85855-001`, `AUD-0B85855-002`) dicatat di `docs/audits/findings.md`.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
+- `bash tools/verify_release_identity.sh --tag v0.1.23`: lulus
+  (`versionName=0.1.23`, `versionCode=24 > 23`).
+- Bukti build/uji diambil dari gate CI pada commit tag: `Android tests
+  (infrastructure)`, `build` (`app-release` bertanda tangan), `leak-emulator`
+  pada commit tag, dan `leak-lab` di `main`.
+
 ## [0.1.22] - 2026-12-12
 
 ### Fixed

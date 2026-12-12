@@ -11,7 +11,7 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
   Isinya kini mencakup keadaan internal yang dulu hanya ada di logcat:
 
   ```
-  Velum 0.1.22
+  Velum 0.1.23
   Status      : Tersambung
   Endpoint    : 162.159.192.1:2408
   Handshake   : 42 detik lalu
@@ -41,7 +41,7 @@ perangkat saja**. Tidak ada perintah `adb`, tidak ada logcat, tidak ada `dumpsys
 Semua fakta di bawah dibaca dari `app/build.gradle.kts` dan `.github/workflows/build.yml`,
 bukan diperkirakan.
 
-**1. Versi rilis ini.** `versionName` adalah `0.1.22` dan `versionCode` dasar `23`.
+**1. Versi rilis ini.** `versionName` adalah `0.1.23` dan `versionCode` dasar `24`.
 §4 menetapkan bump versi hanya atas permintaan maintainer, jadi angka versi tidak
 berubah di antara build dari commit rilis yang sama. Untuk memastikan build baru,
 tetap periksa baris Diagnostik di langkah berikut.
