@@ -114,6 +114,30 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun disallowedAssetHostIsIgnored() {
+        val release = UpdateChecker.parseRelease(
+            """{"tag_name":"v0.1.20","assets":[
+              {"name":"Velum-0.1.20-arm64-v8a.apk","browser_download_url":"https://evil.example/apk"},
+              {"name":"SHA256SUMS.txt","browser_download_url":"https://evil.example/SHA256SUMS.txt"}
+            ]}"""
+        )
+        assertNotNull(release)
+        assertNull(UpdateChecker.selectAsset(release!!, "arm64-v8a"))
+    }
+
+    @Test
+    fun objectsHostAssetIsAccepted() {
+        val release = UpdateChecker.parseRelease(
+            """{"tag_name":"v0.1.20","assets":[
+              {"name":"Velum-0.1.20-arm64-v8a.apk","browser_download_url":"https://objects.githubusercontent.com/apk"},
+              {"name":"SHA256SUMS.txt","browser_download_url":"https://objects.githubusercontent.com/SHA256SUMS.txt"}
+            ]}"""
+        )
+        assertNotNull(release)
+        assertNotNull(UpdateChecker.selectAsset(release!!, "arm64-v8a"))
+    }
+
+    @Test
     fun changelogSummaryKeepsAtMostThreeLinesAndTruncates() {
         assertEquals(
             "A\nB\nC",

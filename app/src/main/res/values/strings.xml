@@ -38,6 +38,10 @@
     <string name="update_install_settings">Membuka pengaturan izin…</string>
     <string name="update_install_opening">Membuka pemasang…</string>
     <string name="update_install_failed">Tidak dapat membuka pemasang aplikasi.</string>
+    <string name="update_apk_invalid">Berkas pembaruan tidak valid atau bukan APK Velum.</string>
+    <string name="update_apk_package">APK pembaruan bukan untuk aplikasi ini.</string>
+    <string name="update_apk_not_newer">APK pembaruan bukan versi yang lebih baru.</string>
+    <string name="update_apk_signer">Tanda tangan APK pembaruan tidak cocok dengan aplikasi ini.</string>
     <string name="reset_confirm_title">Daftar ulang perangkat?</string>
     <string name="reset_confirm_body">Registrasi perangkat ini dihapus dari server lalu didaftarkan ulang. Sambungan diputus dan Velum tidak akan tersambung otomatis saat boot sampai Anda menekan Sambungkan lagi.</string>
     <string name="btn_vpn_settings">Selalu aktif</string>

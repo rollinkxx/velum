@@ -4,7 +4,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
 
 enum class UpdateDownloadError { NETWORK, CHECKSUM_MISSING, CHECKSUM_MISMATCH, FILE }
 
@@ -185,22 +184,18 @@ class UpdateDownloader {
     }
 
     private fun openHttps(url: String): HttpURLConnection {
-        val parsed = URL(url)
-        if (parsed.protocol != "https") throw IOException("hanya HTTPS yang diizinkan")
-        val connection = parsed.openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = true
-        connection.requestMethod = "GET"
-        connection.setRequestProperty("User-Agent", "Velum-Android")
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 30_000
+        val parsed = UpdateUrlPolicy.parseAllowed(url)
+            ?: throw IOException("host pembaruan tidak diizinkan")
+        val connection = UpdateUrlPolicy.openConnection(
+            start = parsed,
+            connectTimeoutMs = 15_000,
+            readTimeoutMs = 30_000,
+            headers = mapOf("User-Agent" to "Velum-Android")
+        )
         val code = connection.responseCode
         if (code !in 200..299) {
             connection.disconnect()
             throw IOException("HTTP $code")
-        }
-        if (connection.url.protocol != "https") {
-            connection.disconnect()
-            throw IOException("redirect bukan HTTPS")
         }
         return connection
     }
