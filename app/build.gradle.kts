@@ -128,6 +128,10 @@ android {
     }
 
     testOptions {
+        unitTests {
+            // Robolectric memuat resource/theme aplikasi untuk dialog & Activity.
+            isIncludeAndroidResources = true
+        }
         managedDevices {
             localDevices {
                 create("atd31") {
@@ -160,6 +164,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.json)
     testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
 
     // Pengujian instrumentasi: lifecycle, receiver, tile (tidak ikut ke APK).
     androidTestImplementation(libs.androidx.test.runner)

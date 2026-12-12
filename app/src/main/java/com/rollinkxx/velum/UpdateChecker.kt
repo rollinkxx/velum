@@ -7,17 +7,33 @@ import java.nio.charset.StandardCharsets
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class UpdateAsset(val name: String, val downloadUrl: String)
+data class UpdateAsset(
+    val name: String,
+    val downloadUrl: String,
+    val sizeBytes: Long?
+)
 
-data class GitHubRelease(val tagName: String, val assets: List<UpdateAsset>)
+data class GitHubRelease(
+    val tagName: String,
+    val body: String,
+    val assets: List<UpdateAsset>
+)
 
-data class SelectedUpdate(val apkUrl: String, val checksumUrl: String?)
+data class SelectedUpdate(
+    val apkName: String,
+    val apkUrl: String,
+    val checksumUrl: String,
+    val apkSizeBytes: Long?
+)
 
 sealed class UpdateResult {
     data class Available(
         val version: String,
+        val apkName: String,
         val apkUrl: String,
-        val checksumUrl: String?
+        val checksumUrl: String,
+        val apkSizeBytes: Long?,
+        val changelog: String
     ) : UpdateResult()
 
     object UpToDate : UpdateResult()
@@ -48,17 +64,19 @@ object UpdateChecker {
         val root = JSONObject(json)
         val tag = root.optString("tag_name").trim()
         if (tag.isEmpty()) return null
+        val body = root.optString("body").trim()
         val assets = mutableListOf<UpdateAsset>()
         val array: JSONArray = root.optJSONArray("assets") ?: JSONArray()
         for (i in 0 until array.length()) {
             val item = array.optJSONObject(i) ?: continue
             val name = item.optString("name").trim()
             val url = item.optString("browser_download_url").trim()
+            val size = item.optLong("size", -1L).takeIf { it >= 0L }
             if (name.isNotEmpty() && url.startsWith("https://")) {
-                assets += UpdateAsset(name, url)
+                assets += UpdateAsset(name, url, size)
             }
         }
-        GitHubRelease(tag, assets)
+        GitHubRelease(tag, body, assets)
     }.getOrNull()
 
     fun selectAsset(release: GitHubRelease, abi: String): SelectedUpdate? {
@@ -67,7 +85,8 @@ object UpdateChecker {
         val apk = release.assets.firstOrNull { it.name == "Velum-$version-$abi.apk" }
             ?: return null
         val checksum = release.assets.firstOrNull { it.name == "SHA256SUMS.txt" }
-        return SelectedUpdate(apk.downloadUrl, checksum?.downloadUrl)
+            ?: return null
+        return SelectedUpdate(apk.name, apk.downloadUrl, checksum.downloadUrl, apk.sizeBytes)
     }
 
     fun check(
@@ -80,10 +99,24 @@ object UpdateChecker {
         val selected = selectAsset(release, abi) ?: return UpdateResult.Unavailable
         UpdateResult.Available(
             version = release.tagName.removePrefix("v"),
+            apkName = selected.apkName,
             apkUrl = selected.apkUrl,
-            checksumUrl = selected.checksumUrl
+            checksumUrl = selected.checksumUrl,
+            apkSizeBytes = selected.apkSizeBytes,
+            changelog = summarizeChangelog(release.body)
         )
     }.getOrDefault(UpdateResult.Unavailable)
+
+    /** Ringkasan rilis untuk dialog: maksimal tiga baris teks biasa. */
+    fun summarizeChangelog(body: String, maxLines: Int = 3, maxChars: Int = 320): String {
+        val lines = body.lineSequence()
+            .map { it.trim().trimStart('#', '-', '*').trim() }
+            .filter { it.isNotEmpty() }
+            .take(maxLines)
+            .toList()
+        val text = lines.joinToString("\n")
+        return if (text.length > maxChars) text.take(maxChars).trimEnd() + "…" else text
+    }
 
     internal fun fetch(url: String): String {
         val parsed = URL(url)

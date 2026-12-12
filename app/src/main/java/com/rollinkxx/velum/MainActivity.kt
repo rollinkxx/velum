@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.text.InputType
 import android.view.View
 import android.widget.Button
@@ -19,8 +20,11 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import com.wireguard.android.backend.Tunnel
+import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Satu layar: merender status yang diputuskan [VelumController] dan mengurus hal yang
@@ -40,24 +44,37 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     // Baris aksi pada kartu: wadah LinearLayout yang bisa ditekan, bukan Button,
     // supaya ikon + judul + subjudul bisa disusun bebas.
     private lateinit var resetRow: View
-    private lateinit var checkUpdatesRow: View
     private lateinit var vpnSettingsRow: View
     private lateinit var copyDiagRow: View
     private lateinit var exclusionsRow: View
     private lateinit var endpointRow: View
     private lateinit var endpointSub: TextView
-    private lateinit var updateBanner: View
-    private lateinit var updateText: TextView
-    private lateinit var updateDownload: Button
-    private var pendingUpdateUrl: String? = null
     /** Penyambungan ulang sesudah endpoint manual disimpan (pola layar pengecualian). */
     private val endpointWorker = Executors.newSingleThreadExecutor()
     private val updateWorker = Executors.newSingleThreadExecutor()
+    private val downloadWorker = Executors.newSingleThreadExecutor()
+    private val downloadCancel = AtomicBoolean(false)
+    private lateinit var updatePopup: UpdatePopupController
+    private var updateDialog: UpdateDialog? = null
+    private var appDialog: AlertDialog? = null
+    private var createdFromState = false
+    private var updateQueued = false
+    private var downloadInProgress = false
+    private var pendingInstallFile: File? = null
+    private var awaitingInstallPermission = false
+    private var installerLaunched = false
+    private var permissionDialogOpen = false
+    private var updateDelayElapsed = false
     private lateinit var infoDuration: TextView
     private lateinit var infoEndpoint: TextView
     private lateinit var infoTest: TextView
     private lateinit var infoData: TextView
     private lateinit var vpnSettingsSub: TextView
+
+    private val showUpdateRunnable = Runnable {
+        updateDelayElapsed = true
+        maybeShowUpdate()
+    }
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -65,13 +82,18 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        permissionDialogOpen = false
         if (result.resultCode == Activity.RESULT_OK) controller.connect() else setMessageRes(R.string.err_vpn_denied)
+        maybeShowUpdate()
     }
 
     /** Izin notifikasi Android 13+; hasilnya tidak kritis — aplikasi tetap jalan. */
     private val notifLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* ditolak pun tidak apa-apa: hanya status bar yang hilang */ }
+    ) {
+        permissionDialogOpen = false
+        maybeShowUpdate()
+    }
 
     /** Apakah UI sedang terlihat; tiker & denyut hanya hidup bila true (hemat baterai). */
     private var visible = false
@@ -116,7 +138,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         toggleButton = findViewById(R.id.toggle)
         testButton = findViewById(R.id.test)
         resetRow = findViewById(R.id.reset)
-        checkUpdatesRow = findViewById(R.id.checkUpdates)
         vpnSettingsRow = findViewById(R.id.vpnSettings)
         copyDiagRow = findViewById(R.id.copyDiag)
         exclusionsRow = findViewById(R.id.exclusions)
@@ -127,9 +148,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         infoTest = findViewById(R.id.infoTest)
         infoData = findViewById(R.id.infoData)
         vpnSettingsSub = findViewById(R.id.subVpnSettings)
-        updateBanner = findViewById(R.id.updateBanner)
-        updateText = findViewById(R.id.updateText)
-        updateDownload = findViewById(R.id.updateDownload)
+        createdFromState = savedInstanceState != null
+        updatePopup = UpdatePopupController(appUpdateSession)
+        cleanupStaleUpdateFiles()
 
         // Controller membuka penyimpanan terenkripsi lewat Prefs.of: bila keystore
         // perangkat gagal, tidak ada tempat aman untuk kunci privat dan aplikasi tidak
@@ -146,17 +167,15 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         toggleButton.setOnClickListener { onToggle() }
         testButton.setOnClickListener { controller.runTest() }
         resetRow.setOnClickListener { onReset() }
-        checkUpdatesRow.setOnClickListener { checkForUpdates(manual = true) }
-        updateDownload.setOnClickListener { openUpdateUrl() }
         vpnSettingsRow.setOnClickListener { onOpenVpnSettings() }
         copyDiagRow.setOnClickListener { copyDiagnostics() }
         exclusionsRow.setOnClickListener { onOpenExclusions() }
         endpointRow.setOnClickListener { showEndpointDialog() }
 
         refreshStaticInfo()
-        restoreUpdateBanner()
+        loadCachedUpdate()
         requestNotificationPermissionIfNeeded()
-        checkForUpdates(manual = false)
+        checkForUpdates()
     }
 
     /**
@@ -167,12 +186,23 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
      * kembali dan mendaftar ulang.
      */
     private fun showKeystoreUnavailableDialog() {
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.err_keystore_title)
             .setMessage(R.string.err_keystore_body)
             .setCancelable(false)
             .setPositiveButton(R.string.btn_close_app) { _, _ -> finish() }
-            .show()
+            .create()
+        showTrackedDialog(dialog)
+    }
+
+    /** Dialog aplikasi lain ikut diantrekan sebelum popup update muncul. */
+    private fun showTrackedDialog(dialog: AlertDialog) {
+        appDialog = dialog
+        dialog.setOnDismissListener {
+            appDialog = null
+            maybeShowUpdate()
+        }
+        dialog.show()
     }
 
 
@@ -182,7 +212,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // controller untuk dikontak — menunggu pengguna menutup aplikasi dari dialog.
         if (!::controller.isInitialized) return
         visible = true
+        updatePopup.onForegroundStart(createdFromState)
+        updatePopup.onTunnelState(controller.state, controller.connectionState)
+        updateDelayElapsed = false
         controller.applyCurrentState()
+        main.removeCallbacks(showUpdateRunnable)
+        main.postDelayed(showUpdateRunnable, UPDATE_POPUP_DELAY_MS)
         // Pulihkan tiker & denyut bila tunnel masih UP dari sesi sebelumnya.
         startTicker()
         if (controller.state == Tunnel.State.UP) {
@@ -204,19 +239,44 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
      */
     override fun onStop() {
         visible = false
+        main.removeCallbacks(showUpdateRunnable)
+        updatePopup.onForegroundStop(isChangingConfigurations)
+        if (!isChangingConfigurations) {
+            if (downloadInProgress) {
+                downloadCancel.set(true)
+                downloadInProgress = false
+            }
+            updateDialog?.dismiss()
+            updateDialog = null
+            updatePopup.setDialogOpen(false)
+        }
         stopTicker()
         stopPulse() // animasi per-frame tak perlu berjalan saat UI tak terlihat
         super.onStop()
     }
 
+    override fun onResume() {
+        super.onResume()
+        resumePendingInstall()
+    }
+
     override fun onDestroy() {
         if (::controller.isInitialized) controller.destroy()
+        downloadCancel.set(true)
+        downloadWorker.shutdownNow()
+        if (!installerLaunched && !awaitingInstallPermission) {
+            pendingInstallFile?.delete()
+            pendingInstallFile = null
+        }
+        updateDialog?.dismiss()
+        updateDialog = null
         // shutdown(), BUKAN shutdownNow(): memotong restart() di tengah berarti
         // membiarkan tunnel turun padahal pengguna tidak pernah memintanya.
         endpointWorker.shutdown()
         // shutdown(), bukan shutdownNow(): biarkan pemeriksaan yang sudah berjalan
-        // menyimpan hasil/timestamp agar Activity baru tidak kehilangan banner.
+        // menyimpan hasil/timestamp agar Activity baru tidak kehilangan data.
         updateWorker.shutdown()
+        main.removeCallbacks(showUpdateRunnable)
         stopTicker()
         pulse?.cancel()
         super.onDestroy()
@@ -238,97 +298,297 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             return
         }
         val intent = controller.vpnIntent()
-        if (intent != null) vpnLauncher.launch(intent) else controller.connect()
+        if (intent != null) {
+            permissionDialogOpen = true
+            vpnLauncher.launch(intent)
+        } else {
+            controller.connect()
+        }
     }
 
     /** Daftar ulang menghapus registrasi: minta konfirmasi dulu. */
     private fun onReset() {
-        if (controller.busy) return
-        AlertDialog.Builder(this)
+        if (controller.busy || updateDialog?.isShowing() == true) return
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.reset_confirm_title)
             .setMessage(R.string.reset_confirm_body)
             .setNegativeButton(R.string.btn_cancel, null)
             .setPositiveButton(R.string.btn_reset) { _, _ -> controller.reset() }
-            .show()
+            .create()
+        showTrackedDialog(dialog)
     }
 
     /**
-     * Cek rilis GitHub di latar. Otomatis dibatasi 24 jam; aksi manual selalu
-     * melewati throttle. Kegagalan jaringan/JSON tidak menampilkan apa pun kecuali
-     * saat pengguna memintanya secara manual.
+     * Cek rilis GitHub di latar. Hanya otomatis, dibatasi 24 jam. Hasil rilis
+     * disimpan di prefs; popup memakai cache itu sehingga rotasi tidak memicu
+     * request atau popup baru.
      */
-    private fun checkForUpdates(manual: Boolean) {
+    private fun checkForUpdates() {
         val prefs = Prefs.of(this)
-        if (!UpdateChecker.shouldCheck(prefs.lastUpdateCheckMs, System.currentTimeMillis(), manual)) {
+        if (!UpdateChecker.shouldCheck(prefs.lastUpdateCheckMs, System.currentTimeMillis(), false)) {
             return
         }
-        if (manual) Toast.makeText(this, R.string.update_checking, Toast.LENGTH_SHORT).show()
         runCatching {
             updateWorker.execute {
                 val abi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
                 val result = UpdateChecker.check(BuildConfig.VERSION_NAME, abi)
-                // Simpan timestamp hanya setelah pemeriksaan selesai; Activity yang
-                // dibuat ulang saat request berjalan tidak boleh kehilangan jatah cek.
                 prefs.lastUpdateCheckMs = System.currentTimeMillis()
                 persistUpdateResult(prefs, result)
                 main.post {
-                    if (!isFinishing && !isDestroyed) renderUpdate(result, manual)
+                    if (isFinishing || isDestroyed) return@post
+                    when (result) {
+                        is UpdateResult.Available -> {
+                            updatePopup.setAvailable(result)
+                            maybeShowUpdate()
+                        }
+                        UpdateResult.UpToDate -> updatePopup.setAvailable(null)
+                        UpdateResult.Unavailable -> Unit
+                    }
                 }
             }
         }
+    }
+
+    private fun loadCachedUpdate() {
+        val prefs = Prefs.of(this)
+        val version = prefs.updateAvailableVersion ?: return
+        if (!UpdateChecker.isNewer(BuildConfig.VERSION_NAME, version)) {
+            clearCachedUpdate(prefs)
+            return
+        }
+        val name = prefs.updateApkName
+        val apkUrl = prefs.updateApkUrl
+        val checksumUrl = prefs.updateChecksumUrl
+        if (name.isNullOrEmpty() || apkUrl == null || checksumUrl == null ||
+            !apkUrl.startsWith("https://") || !checksumUrl.startsWith("https://")
+        ) {
+            clearCachedUpdate(prefs)
+            return
+        }
+        updatePopup.setAvailable(
+            UpdateResult.Available(
+                version = version,
+                apkName = name,
+                apkUrl = apkUrl,
+                checksumUrl = checksumUrl,
+                apkSizeBytes = prefs.updateApkSize.takeIf { it > 0L },
+                changelog = prefs.updateChangelog.orEmpty()
+            )
+        )
     }
 
     private fun persistUpdateResult(prefs: Prefs, result: UpdateResult) {
         when (result) {
             is UpdateResult.Available -> {
                 prefs.updateAvailableVersion = result.version
+                prefs.updateApkName = result.apkName
                 prefs.updateApkUrl = result.apkUrl
+                prefs.updateChecksumUrl = result.checksumUrl
+                prefs.updateApkSize = result.apkSizeBytes ?: -1L
+                prefs.updateChangelog = result.changelog
             }
-            UpdateResult.UpToDate -> {
-                prefs.updateAvailableVersion = null
-                prefs.updateApkUrl = null
-            }
+            UpdateResult.UpToDate -> clearCachedUpdate(prefs)
             UpdateResult.Unavailable -> Unit
         }
     }
 
-    private fun restoreUpdateBanner() {
-        val prefs = Prefs.of(this)
-        val version = prefs.updateAvailableVersion ?: return
-        val url = prefs.updateApkUrl ?: return
-        pendingUpdateUrl = url
-        updateText.text = getString(R.string.update_available, version)
-        updateBanner.visibility = View.VISIBLE
+    private fun clearCachedUpdate(prefs: Prefs) {
+        prefs.updateAvailableVersion = null
+        prefs.updateApkName = null
+        prefs.updateApkUrl = null
+        prefs.updateChecksumUrl = null
+        prefs.updateApkSize = -1L
+        prefs.updateChangelog = null
     }
 
-    private fun renderUpdate(result: UpdateResult, manual: Boolean) {
-        when (result) {
-            is UpdateResult.Available -> {
-                pendingUpdateUrl = result.apkUrl
-                updateText.text = getString(R.string.update_available, result.version)
-                updateBanner.visibility = View.VISIBLE
+    private fun maybeShowUpdate() {
+        if (!::controller.isInitialized || !::updatePopup.isInitialized) return
+        if (!visible || isFinishing || isDestroyed || !updateDelayElapsed) return
+        if (permissionDialogOpen || appDialog?.isShowing == true) {
+            updateQueued = true
+            return
+        }
+        if (updateDialog?.isShowing() == true) return
+        if (!updatePopup.canShow()) return
+        val release = updatePopup.available ?: return
+        val dialog = UpdateDialog(this, release, object : UpdateDialog.Listener {
+            override fun onDownload() {
+                if (downloadInProgress) cancelDownload() else startDownload(release)
             }
-            UpdateResult.UpToDate -> {
-                pendingUpdateUrl = null
-                updateBanner.visibility = View.GONE
-                if (manual) Toast.makeText(this, R.string.update_latest, Toast.LENGTH_SHORT).show()
+
+            override fun onLater() {
+                if (downloadInProgress) {
+                    downloadCancel.set(true)
+                    downloadInProgress = false
+                }
+                if (!installerLaunched) pendingInstallFile?.let(::cleanupUpdateFile)
+                updatePopup.markLater()
+                updateDialog?.dismiss()
             }
-            UpdateResult.Unavailable -> {
-                if (manual) {
-                    Toast.makeText(this, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
+        })
+        updateDialog = dialog
+        updatePopup.setDialogOpen(true)
+        updatePopup.markShown()
+        dialog.setOnDismissListener {
+            updateDialog = null
+            updatePopup.setDialogOpen(false)
+            if (updateQueued) {
+                updateQueued = false
+                maybeShowUpdate()
+            }
+        }
+        dialog.show()
+        updateQueued = false
+    }
+
+    private fun startDownload(release: UpdateResult.Available) {
+        if (downloadInProgress) return
+        val safeName = File(release.apkName).name
+        if (safeName.isEmpty() || safeName != release.apkName) {
+            updateDialog?.setFailed(getString(R.string.update_file_failed))
+            return
+        }
+        val target = File(updateDir(), safeName)
+        target.delete()
+        downloadCancel.set(false)
+        downloadInProgress = true
+        updateDialog?.setDownloading()
+        runCatching {
+            downloadWorker.execute {
+                val state = UpdateDownloader().download(
+                    apkUrl = release.apkUrl,
+                    checksumUrl = release.checksumUrl,
+                    target = target,
+                    onState = { value ->
+                        main.post {
+                            if (!isFinishing && !isDestroyed) {
+                                when (value) {
+                                    is UpdateDownloadState.Running ->
+                                        updateDialog?.setProgress(value.bytes, value.total)
+                                    UpdateDownloadState.Verifying -> updateDialog?.setVerifying()
+                                    else -> Unit
+                                }
+                            }
+                        }
+                    },
+                    isCancelled = { downloadCancel.get() }
+                )
+                main.post {
+                    if (!isFinishing && !isDestroyed) handleDownloadFinished(state)
                 }
             }
+        }.onFailure {
+            downloadInProgress = false
+            target.delete()
+            updateDialog?.setFailed(getString(R.string.update_network_failed))
         }
     }
 
-    private fun openUpdateUrl() {
-        val url = pendingUpdateUrl ?: return
-        if (!url.startsWith("https://")) return
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        }.onFailure {
-            Toast.makeText(this, R.string.update_open_failed, Toast.LENGTH_SHORT).show()
+    private fun cancelDownload() {
+        downloadCancel.set(true)
+        updateDialog?.setVerifying()
+    }
+
+    private fun handleDownloadFinished(state: UpdateDownloadState) {
+        downloadInProgress = false
+        if (!visible) {
+            (state as? UpdateDownloadState.Ready)?.file?.delete()
+            return
         }
+        if (downloadCancel.get()) {
+            (state as? UpdateDownloadState.Ready)?.file?.delete()
+            if (state is UpdateDownloadState.Cancelled) updateDialog?.setCancelled()
+            return
+        }
+        when (state) {
+            is UpdateDownloadState.Ready -> installOrRequestPermission(state.file)
+            is UpdateDownloadState.Failed -> updateDialog?.setFailed(downloadErrorText(state.error))
+            UpdateDownloadState.Cancelled -> updateDialog?.setCancelled()
+            else -> Unit
+        }
+    }
+
+    private fun downloadErrorText(error: UpdateDownloadError): String = getString(
+        when (error) {
+            UpdateDownloadError.CHECKSUM_MISSING -> R.string.update_checksum_missing
+            UpdateDownloadError.CHECKSUM_MISMATCH -> R.string.update_checksum_mismatch
+            UpdateDownloadError.NETWORK -> R.string.update_network_failed
+            UpdateDownloadError.FILE -> R.string.update_file_failed
+        }
+    )
+
+    private fun installOrRequestPermission(file: File) {
+        pendingInstallFile = file
+        if (canInstallPackages()) {
+            updateDialog?.setStatus(getString(R.string.update_install_opening))
+            installerLaunched = true
+            launchInstaller(file)
+            return
+        }
+        awaitingInstallPermission = true
+        updateDialog?.setStatus(getString(R.string.update_install_settings))
+        Toast.makeText(this, R.string.update_install_permission, Toast.LENGTH_LONG).show()
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:$packageName")
+        )
+        runCatching { startActivity(intent) }.onFailure {
+            awaitingInstallPermission = false
+            cleanupUpdateFile(file)
+            updateDialog?.setFailed(getString(R.string.update_install_failed))
+        }
+    }
+
+    private fun resumePendingInstall() {
+        val file = pendingInstallFile ?: return
+        if (installerLaunched) {
+            cleanupUpdateFile(file)
+            return
+        }
+        if (awaitingInstallPermission) {
+            if (canInstallPackages()) {
+                awaitingInstallPermission = false
+                installerLaunched = true
+                launchInstaller(file)
+            } else {
+                updateDialog?.setStatus(getString(R.string.update_install_permission))
+            }
+        }
+    }
+
+    private fun launchInstaller(file: File) {
+        runCatching {
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file
+            )
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(intent)
+            updateDialog?.dismiss()
+        }.onFailure {
+            installerLaunched = false
+            cleanupUpdateFile(file)
+            updateDialog?.setFailed(getString(R.string.update_install_failed))
+        }
+    }
+
+    private fun canInstallPackages(): Boolean =
+        Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+
+    private fun cleanupUpdateFile(file: File) {
+        file.delete()
+        if (pendingInstallFile == file) pendingInstallFile = null
+        installerLaunched = false
+        awaitingInstallPermission = false
+    }
+
+    private fun updateDir(): File = File(cacheDir, "updates").apply { mkdirs() }
+
+    private fun cleanupStaleUpdateFiles() {
+        updateDir().listFiles()?.forEach { it.delete() }
     }
 
     /**
@@ -339,7 +599,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         if (Build.VERSION.SDK_INT < 33) return
         val granted = checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!granted) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (!granted) {
+            permissionDialogOpen = true
+            notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     /** Membuka layar pemilihan aplikasi yang dikecualikan dari tunnel. */
@@ -356,6 +619,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
      * menghapus pilihan manual dan mengembalikan pemilihan otomatis.
      */
     private fun showEndpointDialog() {
+        if (updateDialog?.isShowing() == true) return
         val prefs = Prefs.of(this)
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -375,7 +639,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             .setNegativeButton(R.string.btn_cancel, null)
             .setNeutralButton(R.string.endpoint_clear) { _, _ -> applyManualEndpoint(null) }
             .setPositiveButton(R.string.btn_save, null)
-            .show()
+            .create()
+        showTrackedDialog(dialog)
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val raw = input.text.toString().trim()
             if (raw.isEmpty()) {
@@ -548,6 +813,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // nonaktif ditandai dengan peredupan agar tetap terlihat jelas.
         resetRow.alpha = if (busy) 0.45f else 1f
         testButton.isEnabled = !busy
+        if (::updatePopup.isInitialized) {
+            updatePopup.onTunnelState(controller.state, state)
+            if (state != ConnectionUiState.IDLE) {
+                updateDialog?.dismiss()
+            } else {
+                maybeShowUpdate()
+            }
+        }
     }
 
     override fun setStatusText(resId: Int) {
@@ -611,6 +884,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onConnectedVisual() {
+        if (::updatePopup.isInitialized) {
+            updatePopup.onTunnelState(Tunnel.State.UP, controller.connectionState)
+            updateDialog?.dismiss()
+        }
         resetTrafficBaseline()
         startTicker()
         startPulse()
@@ -640,6 +917,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onDisconnectedVisual() {
+        if (::updatePopup.isInitialized) {
+            updatePopup.onTunnelState(Tunnel.State.DOWN, controller.connectionState)
+            maybeShowUpdate()
+        }
         stopTicker()
         stopPulse()
         // Pembersihan notifikasi status lama dilakukan oleh VelumTunnel saat callback
@@ -767,5 +1048,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
         /** Deteksi basi: tanpa perubahan trafik selama ini (ms) + handshake tua/tiada. */
         const val STALE_MS = 30_000L
+
+        /** Sesi foreground bertahan lintas rotasi, tetapi reset saat aplikasi dibuka lagi. */
+        val appUpdateSession = UpdatePopupSession()
+        const val UPDATE_POPUP_DELAY_MS = 2_000L
     }
 }

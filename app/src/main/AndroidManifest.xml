@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <!-- Pembaruan diunduh dari GitHub Releases dan dipasang lewat pemasang sistem. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Batas visibilitas paket: hanya aplikasi peluncur yang perlu dibaca
          untuk layar pengecualian, tanpa izin QUERY_ALL_PACKAGES yang dibatasi. -->
@@ -21,6 +23,10 @@
              visibilitas paket (aplikasi tidak "melihat" aplikasi Pengaturan). -->
         <intent>
             <action android:name="android.settings.VPN_SETTINGS" />
+        </intent>
+        <!-- Halaman izin "instal aplikasi tak dikenal" untuk paket ini. -->
+        <intent>
+            <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
         </intent>
     </queries>
 
@@ -50,6 +56,16 @@
             android:name=".AppExclusionActivity"
             android:exported="false"
             android:label="@string/title_excluded" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- Ubin pengaturan cepat: sambung/putus tanpa membuka aplikasi (API 24+). -->
         <service
