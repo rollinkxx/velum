@@ -152,7 +152,8 @@ Catatan operasional (terverifikasi 2026-12-12 di runtime ini):
 - Agent-server lokal: `http://localhost:60000`; auth `X-Session-API-Key` (nilai `SESSION_API_KEY` pada proses `openhands-agent-server`). Jangan cetak nilainya.
 - Menghapus percakapan butuh **dua lapis**: `DELETE /api/v1/app-conversations/{id}` (app-server Cloud, record yang tampil di UI) **lalu** `DELETE /api/conversations/{id}` (agent-server, runtime + event). Urutan ini dipakai agar UI langsung bersih tanpa jendela entri hantu. Endpoint app-server tidak menghentikan sandbox selama masih ada percakapan lain yang memakainya.
 - Percakapan sementara/probe wajib diberi `tags` yang menandai dirinya (mis. `kind: probe`) dan tidak boleh memakai judul default `Conversation <uuid>`. `spawn_team.py` menyediakan `--kind probe` untuk itu.
+- Kebijakan push: **jangan push ke `main`**. Buat branch dulu (`git switch -c <nama-branch>`), commit di sana, baru push branch itu; PR dibuat dari branch tersebut. `main` lokal boleh berbeda dari `origin/main` selama belum dipush.
+- `team-charters/` dan `team-reports/` sengaja disimpan **di luar repo** (`/workspace/project/`), bukan di dalam `velum/`. Kalau ingin diveRSIkan, buat repo terpisah; jangan dicampur dengan kode aplikasi.
 - `POST /api/conversations` menolak `tags` berupa list (HTTP 500, `'list' object has no attribute 'items'`); gunakan objek `{"key": "value"}`.
 - `initial_message.run: false` tidak menahan eksekusi pada versi ini; conversation tetap berjalan.
 - Judul conversation tidak tersimpan saat create; set lewat `PATCH /api/conversations/{id}` dengan `{"title": "..."}`.
-
