@@ -79,14 +79,30 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getLong(K_UPDATE_AT, 0L)
         set(v) = sp.edit().putLong(K_UPDATE_AT, v).apply()
 
-    /** Rilis yang terakhir ditemukan; dipakai agar banner bertahan saat Activity dibuat ulang. */
+    /** Rilis yang terakhir ditemukan; dipakai popup lintas Activity/rotasi. */
     var updateAvailableVersion: String?
         get() = sp.getString(K_UPDATE_VERSION, null)
         set(v) = sp.edit().putString(K_UPDATE_VERSION, v).apply()
 
+    var updateApkName: String?
+        get() = sp.getString(K_UPDATE_APK_NAME, null)
+        set(v) = sp.edit().putString(K_UPDATE_APK_NAME, v).apply()
+
     var updateApkUrl: String?
         get() = sp.getString(K_UPDATE_APK_URL, null)
         set(v) = sp.edit().putString(K_UPDATE_APK_URL, v).apply()
+
+    var updateChecksumUrl: String?
+        get() = sp.getString(K_UPDATE_CHECKSUM_URL, null)
+        set(v) = sp.edit().putString(K_UPDATE_CHECKSUM_URL, v).apply()
+
+    var updateApkSize: Long
+        get() = sp.getLong(K_UPDATE_SIZE, -1L)
+        set(v) = sp.edit().putLong(K_UPDATE_SIZE, v).apply()
+
+    var updateChangelog: String?
+        get() = sp.getString(K_UPDATE_CHANGELOG, null)
+        set(v) = sp.edit().putString(K_UPDATE_CHANGELOG, v).apply()
 
     /** Endpoint tercepat hasil proba (null = pakai endpoint registrasi). */
     var speedEndpoint: String?
@@ -315,7 +331,11 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         const val K_DOH_AT = "doh_at"
         const val K_UPDATE_AT = "update_at"
         const val K_UPDATE_VERSION = "update_version"
+        const val K_UPDATE_APK_NAME = "update_apk_name"
         const val K_UPDATE_APK_URL = "update_apk_url"
+        const val K_UPDATE_CHECKSUM_URL = "update_checksum_url"
+        const val K_UPDATE_SIZE = "update_size"
+        const val K_UPDATE_CHANGELOG = "update_changelog"
 
         /** Membuka storage tanpa pernah menghapus data pada exception yang belum terklasifikasi. */
         @Throws(KeystoreUnavailableException::class)

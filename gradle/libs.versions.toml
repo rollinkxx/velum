@@ -24,6 +24,7 @@ securityCrypto = "1.1.0"
 junit = "4.13.2"
 json = "20260814"
 mockk = "1.14.13"
+robolectric = "4.18.1"
 # Instrumentation tests (androidTest). Stabil per 2026-12-01.
 androidxTestRunner = "1.7.0"
 androidxTestCore = "1.7.0"
@@ -40,6 +41,7 @@ androidx-security-crypto = { module = "androidx.security:security-crypto", versi
 # Hanya untuk pengujian unit JVM (tidak ikut ke APK).
 junit = { module = "junit:junit", version.ref = "junit" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 # org.json di android.jar bisa jadi rintisan di unit test JVM; pakai
 # implementasi nyata KHUSUS untuk pengujian (tidak ikut ke APK).
 json = { module = "org.json:json", version.ref = "json" }
