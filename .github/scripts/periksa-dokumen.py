@@ -7,7 +7,7 @@ menulisnya melanggar Gerbang 0 (§3) dan mengarang angka versi di dokumen (TODO 
 CI adalah satu-satunya penegakan yang selamat dari daur ulang sandbox, jadi pemeriksaan
 yang bisa dimekaniskan dipindah ke sini.
 
-Empat pemeriksaan, masing-masing lahir dari kesalahan nyata:
+Lima pemeriksaan, masing-masing lahir dari kesalahan nyata:
 
 1. Angka versi di `docs/` harus sama dengan `versionName` di `version.properties`.
    (TODO 95: contoh keluaran diagnostik menulis "Velum 0.5.0" padahal versionName 0.1.0.)
@@ -18,6 +18,9 @@ Empat pemeriksaan, masing-masing lahir dari kesalahan nyata:
    (Item 84/85 pernah tersisip sebelum 82 saat penyuntingan.)
 4. Setiap `docs/adr/NNN-*.md` terdaftar di `docs/adr/README.md`.
    (Pencegahan: keputusan arsitektur yang "hilang" dari indeks tidak akan ditemukan lagi.)
+5. README memuat disclaimer non-afiliasi ADR 002; PRIVACY memuat izin update,
+   endpoint GitHub, dan field model perangkat yang benar.
+   (Pencegahan: disclosure privasi/legal yang tertinggal dari kode.)
 
 Dijalankan lokal maupun di CI:
 
@@ -204,6 +207,51 @@ def periksa_indeks_adr() -> int:
     return salah
 
 
+README_DISCLAIMER = (
+    "tidak berafiliasi",
+    "didukung, atau disponsori oleh Cloudflare, Inc.",
+)
+PRIVACY_WAJIB = (
+    "REQUEST_INSTALL_PACKAGES",
+    "api.github.com",
+    "objects.githubusercontent.com",
+    "Build.MODEL",
+)
+
+
+def periksa_disclaimer_dan_privasi() -> int:
+    """5. README disclaimer ADR 002 + PRIVACY sinkron dengan kode."""
+    salah = 0
+    if not os.path.exists("README.md"):
+        error("README.md", 1, "README.md tidak ada; disclaimer non-afiliasi wajib ada")
+        salah += 1
+    else:
+        teks = " ".join(baca("README.md").lower().split())
+        for istilah in README_DISCLAIMER:
+            if istilah.lower() not in teks:
+                error(
+                    "README.md",
+                    1,
+                    f"README.md tidak memuat disclaimer non-afiliasi: '{istilah}'",
+                )
+                salah += 1
+    if not os.path.exists("PRIVACY.md"):
+        error("PRIVACY.md", 1, "PRIVACY.md tidak ada; disclosure update wajib ada")
+        salah += 1
+    else:
+        teks = baca("PRIVACY.md")
+        for istilah in PRIVACY_WAJIB:
+            if istilah not in teks:
+                error(
+                    "PRIVACY.md",
+                    1,
+                    f"PRIVACY.md tidak memuat istilah wajib: '{istilah}'",
+                )
+                salah += 1
+    print(f"  privasi/legal: README+PRIVACY, pelanggaran={salah}")
+    return salah
+
+
 def utama() -> int:
     print("Gerbang konsistensi dokumen (.github/scripts/periksa-dokumen.py)")
     total = 0
@@ -212,6 +260,7 @@ def utama() -> int:
         periksa_aksara,
         periksa_tabel_todo,
         periksa_indeks_adr,
+        periksa_disclaimer_dan_privasi,
     ):
         try:
             total += periksa()
@@ -222,7 +271,7 @@ def utama() -> int:
         print(f"\nGAGAL: {total} pelanggaran.")
         print("Perbaiki isinya — jangan melonggarkan pemeriksaannya.")
         return 1
-    print("\nBERSIH: keempat pemeriksaan lulus.")
+    print("\nBERSIH: kelima pemeriksaan lulus.")
     return 0
 
 

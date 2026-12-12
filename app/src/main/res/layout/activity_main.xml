@@ -643,6 +643,17 @@
                     app:tint="@color/outline" />
             </LinearLayout>
         </LinearLayout>
+        <TextView
+            android:id="@+id/disclaimer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="4dp"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.2"
+            android:text="@string/app_disclaimer"
+            android:textColor="@color/muted"
+            android:textSize="11sp" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
