@@ -3,6 +3,54 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.19] - 2026-12-12
+
+### Added
+- **Tombol Batal saat menyambung (PR #82):**
+  controller kini membedakan fase `CONNECTING` dan `DISCONNECTING`. Selama
+  menyambung, tombol utama tetap aktif bertuliskan **Batal**; ketuk Batal
+  membatalkan operasi handshake, mematikan tunnel/notifikasi, dan
+  membersihkan registrasi baru secara best-effort. Selama memutus, tombol
+  tetap nonaktif.
+- **Cek pembaruan fase 1 (PR #82):**
+  `UpdateChecker` mengambil rilis terbaru dari GitHub Releases tanpa token,
+  membandingkan semver (termasuk pre-release), dan memilih APK sesuai ABI
+  serta `SHA256SUMS.txt`. UI menampilkan banner **Versi X tersedia** dengan
+  tombol **Unduh** ke browser, aksi **Periksa pembaruan** manual, dan cek
+  otomatis maksimal sekali per 24 jam. Tidak ada auto-install dan tidak ada
+  izin berbahaya baru.
+
+### Changed
+- **Persistensi hasil cek pembaruan:** timestamp throttle disimpan setelah
+  pemeriksaan selesai, dan versi/URL rilis disimpan di prefs agar banner
+  bertahan saat Activity dibuat ulang.
+- **Pembatalan aman terhadap callback sinkron:** intent generation dinaikkan
+  sebelum `Operation.cancel()`; completion lama tidak menyalakan kembali
+  tombol saat fase `DISCONNECTING`. Cleanup registrasi baru tidak berjalan
+  bila intent yang lebih baru ingin tunnel UP.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**, 4 pemeriksaan lulus.
+- `tools/verify_release_identity.sh --tag v0.1.19`: lulus (versionName cocok,
+  versionCode 20 > 19).
+- `./gradlew :app:testDebugUnitTest`: **292 tes, 0 gagal, 0 skip**.
+- `./gradlew :app:lintDebug`: **BUILD SUCCESSFUL**.
+- PR #82 CI: `android / Build, lint, unit and instrumented tests`,
+  instrumentasi emulator, API 24/29/35, CodeQL, MobSFScan, coverage, zizmor,
+  actionlint, dan Dependency review **sukses**.
+- Tes baru: `UpdateCheckerTest` (9 tes) dan `VelumControllerCancelTest` (2 tes).
+
+### Known residual risk
+- Lapisan **REAL DEVICE/OEM** tetap `NOT VERIFIED`; tombol Batal dan banner
+  pembaruan belum diuji visual pada perangkat fisik.
+- `UpdateChecker` memakai GitHub API tanpa token (rate limit anonim) dan hanya
+  memeriksa rilis stabil terbaru; pre-release tidak ditawarkan sebagai update.
+- Checksum `SHA256SUMS.txt` dipilih tetapi belum diverifikasi otomatis dan
+  tidak ada auto-install; pengguna mengunduh lewat browser.
+- APK rilis bertanda tangan produksi belum dibangun pada PR ini; job
+  `assembleRelease (bertanda tangan)` hanya berjalan di `main` dengan Secrets
+  dan Variable rilis.
+
 ## [0.1.18] - 2026-12-12
 
 ### Fixed
