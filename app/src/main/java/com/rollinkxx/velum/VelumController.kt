@@ -379,8 +379,9 @@ class VelumController(context: Context, private val ui: Ui) {
         val (id, token) = registration
         if (id == null || token == null) return
         if (prefs.deviceId != id || prefs.token != token) return
-        runCatching { VelumApi.unregister(prefs) }
-            .onFailure { VelumLog.w(TAG, "gagal membersihkan registrasi yang dibatalkan", it) }
+        runCatching {
+            VelumApi.unregister(prefs) { prefs.deviceId == id && prefs.token == token }
+        }.onFailure { VelumLog.w(TAG, "gagal membersihkan registrasi yang dibatalkan", it) }
     }
 
     /**
