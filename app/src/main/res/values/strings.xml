@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Velum</string>
     <string name="app_tagline">Privat, cepat, ringan</string>
-    <string name="app_disclaimer">Velum kompatibel dengan jaringan Cloudflare WARP®. Aplikasi tidak resmi; tidak berafiliasi, didukung, atau disponsori oleh Cloudflare, Inc.</string>
     <string name="cd_app_logo">Logo Velum</string>
     <string name="status_disconnected">Terputus</string>
     <string name="status_connecting">Menyambung…</string>
