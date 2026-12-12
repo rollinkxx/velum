@@ -3,14 +3,15 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Unreleased]
+## [0.1.20] - 2026-12-12
 
 ### Added
-- **Popup pembaruan in-app (fase A):** dialog tampil sekali per sesi
-  foreground setelah layar siap ±2 detik, hanya saat tunnel DOWN/idle. Popup
-  ditunda selama tunnel UP/CONNECTING/DISCONNECTING dan diantrekan bila dialog
-  lain terbuka. Isi: versi, ukuran APK, ringkasan changelog maksimal tiga
-  baris, tombol **Unduh** dan **Nanti**.
+- **Popup pembaruan in-app:** dialog tampil setiap aplikasi dibuka (foreground)
+  bila ada versi lebih baru dan tunnel DOWN/idle, sekali per sesi foreground
+  setelah layar siap ±2 detik. Popup ditunda selama tunnel
+  UP/CONNECTING/DISCONNECTING dan diantrekan bila dialog lain terbuka. Isi:
+  versi, ukuran APK, ringkasan changelog maksimal tiga baris, tombol **Unduh**
+  dan **Nanti**.
 - **Unduh + verifikasi + instal di dalam aplikasi:** APK diunduh dari aset
   rilis HTTPS sesuai ABI, progress dapat dibatalkan, `SHA256SUMS.txt`
   diverifikasi dengan format `hash  nama`, lalu pemasang sistem dibuka lewat
@@ -19,18 +20,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES` untuk paket ini.
 
 ### Changed
-- Baris aksi **Periksa pembaruan** dan banner pembaruan dihapus; pemeriksaan
-  jaringan tetap otomatis dengan throttle 24 jam dan popup memakai cache.
-- Dialog memakai tipografi sans-serif sistem (judul 18sp bold, label 12sp bold
-  dengan letter spacing, isi/nilai 14sp, tombol 16sp bold), lebar maksimum,
-  area progres tetap, dan isi yang dapat digulir pada layar kecil.
+- Menu/aksi **Periksa pembaruan** beserta banner dan fallback browser dihapus;
+  pemeriksaan jaringan tetap otomatis dengan throttle 24 jam dan popup memakai
+  cache.
+- Dialog memakai tipografi sans-serif sistem dengan judul, label, dan tombol
+  bold (18sp/12sp/16sp), isi/nilai 14sp, lebar maksimum, area progres tetap,
+  dan isi yang dapat digulir pada layar kecil.
 
 ### Performance
 - Header brand: `1200x980` lossless `422.212 B` menjadi WebP lossy q85
   `900x735` sebesar `66.804 B` (rasio tetap, alpha identik).
-- Ikon launcher legacy dan lapisan adaptive/monokrom dikompres ulang tanpa
-  mengubah bentuk atau warna identitas. Ukuran `app-release` turun
-  `388.716 B` per ABI pada build lokal yang sama.
+- Ikon launcher legacy turun `29.330 B`; lapisan adaptive/monokrom ikut
+  dikompres ulang tanpa mengubah bentuk atau warna identitas.
+- Ukuran `app-release` turun **`388.716 B` per ABI** pada build lokal yang sama.
 
 ### Security
 - Hanya URL HTTPS yang diterima; checksum wajib ada dan harus cocok sebelum
@@ -38,15 +40,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   direktori cache. Tidak ada fallback browser.
 
 ### Verification
+- `./gradlew :app:assembleRelease`: BUILD SUCCESSFUL (unsigned lokal, tiga APK ABI).
 - `./gradlew :app:testDebugUnitTest`: 303 tes, 0 gagal, 0 error.
 - `./gradlew :app:lintDebug`: BUILD SUCCESSFUL, 0 error.
 - `python3 .github/scripts/periksa-dokumen.py`: BERSIH, 4 pemeriksaan lulus.
+- `bash tools/verify_release_identity.sh --tag v0.1.20`: lulus
+  (`versionName=0.1.20`, `versionCode=21 > 20`).
 - Robolectric: `UpdatePopupControllerTest` dan `UpdateDialogTest` lulus.
 
 ### Known residual risk
 - Lapisan **REAL DEVICE/OEM** tetap `NOT VERIFIED`: popup, progress unduhan,
-  verifikasi checksum, dan alur izin/installer belum diuji pada perangkat fisik.
-- APK rilis bertanda tangan produksi tidak dibangun pada PR ini.
+  verifikasi checksum, alur izin/installer, serta tampilan header/ikon baru
+  belum diuji pada perangkat fisik.
+- APK rilis bertanda tangan produksi belum dibangun pada PR ini; verifikasi
+  `verify_release_identity.sh` hanya memeriksa identitas versi/tag lokal.
+- `UpdateChecker` memakai GitHub API tanpa token (rate limit anonim).
 
 ## [0.1.19] - 2026-12-12
 
