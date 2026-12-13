@@ -149,14 +149,63 @@ class UpdateCheckerTest {
     }
 
     @Test
-    fun throttleAllowsManualAndOncePerDay() {
+    fun throttleUsesSixHourInterval() {
         val now = 1_000_000_000_000L
-        val day = UpdateChecker.CHECK_INTERVAL_MS
+        val interval = UpdateChecker.CHECK_INTERVAL_MS
 
-        assertTrue(UpdateChecker.shouldCheck(0L, now, manual = false))
-        assertFalse(UpdateChecker.shouldCheck(now - day + 1, now, manual = false))
-        assertTrue(UpdateChecker.shouldCheck(now - day, now, manual = false))
-        assertTrue(UpdateChecker.shouldCheck(now - day + 1, now, manual = true))
-        assertTrue(UpdateChecker.shouldCheck(now + 1, now, manual = false))
+        assertEquals(6L * 60L * 60L * 1000L, interval)
+        assertFalse(UpdateChecker.shouldCheck(now - interval + 1, now, manual = false))
+        assertTrue(UpdateChecker.shouldCheck(now - interval, now, manual = false))
+    }
+
+    @Test
+    fun backoffDoublesAndCapsAtTwentyFourHours() {
+        val interval = UpdateChecker.CHECK_INTERVAL_MS
+        val expected = listOf(6L, 12L, 24L, 24L, 24L, 24L)
+
+        for ((streak, hours) in expected.withIndex()) {
+            assertEquals(hours * 60L * 60L * 1000L, UpdateChecker.intervalForFailStreak(streak))
+        }
+        assertEquals(24L * 60L * 60L * 1000L, UpdateChecker.intervalForFailStreak(6))
+        assertEquals(24L * 60L * 60L * 1000L, UpdateChecker.intervalForFailStreak(99))
+        assertEquals(interval, UpdateChecker.intervalForFailStreak(-1))
+    }
+
+    @Test
+    fun backoffGatesUntilIntervalElapsed() {
+        val now = 1_000_000_000_000L
+        val interval = UpdateChecker.intervalForFailStreak(2)
+
+        assertEquals(24L * 60L * 60L * 1000L, interval)
+        assertFalse(
+            UpdateChecker.shouldCheck(
+                now - interval + 1, now, manual = false, failStreak = 2
+            )
+        )
+        assertTrue(
+            UpdateChecker.shouldCheck(now - interval, now, manual = false, failStreak = 2)
+        )
+    }
+
+    @Test
+    fun manualAlwaysChecks() {
+        val now = 1_000_000_000_000L
+
+        assertTrue(UpdateChecker.shouldCheck(now, now, manual = true, failStreak = 5))
+        assertTrue(UpdateChecker.shouldCheck(now - 1, now, manual = true, failStreak = 99))
+    }
+
+    @Test
+    fun clockBackwardsChecks() {
+        val now = 1_000_000_000_000L
+
+        assertTrue(UpdateChecker.shouldCheck(now + 1, now, manual = false, failStreak = 5))
+    }
+
+    @Test
+    fun zeroLastAttemptChecks() {
+        assertTrue(
+            UpdateChecker.shouldCheck(0L, 1_000_000_000_000L, manual = false, failStreak = 5)
+        )
     }
 }

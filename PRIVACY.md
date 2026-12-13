@@ -49,9 +49,11 @@ rilis GitHub di bawah, tidak ada endpoint jaringan lain.
 | `api.cloudflareclient.com` | Registrasi/penghapusan perangkat | Kunci PUBLIK WireGuard; `install_id` dan `fcm_token` kosong; `tos` timestamp; `model` = `Build.MODEL`; `type` = `"Android"`; `locale` = `id_ID`; `serial_number` = UUID acak sekali pakai (bukan identitas perangkat keras); `warp_enabled` = `true`; `os_version` = `Build.VERSION.RELEASE` bila tersedia; token bearer pada pemanggilan berikutnya. Host ini dipin sertifikatnya (`SECURITY.md`) |
 | `www.cloudflare.com`, `one.one.one.one` (`/cdn-cgi/trace`) | Uji koneksi atas permintaan pengguna / otomatis setelah tersambung | Tidak ada yang dikirim selain permintaan GET standar; respons dipakai membaca status `warp=` |
 | `cloudflare-dns.com` (DoH) | Maksimal 1×/24 jam saat menyambung | Kueri DNS `A` untuk `engage.cloudflareclient.com` via HTTPS — untuk menyegarkan kandidat endpoint |
-| `api.github.com` | Cek rilis terbaru, maksimal 1×/24 jam atau saat pengguna meminta | GET tanpa kredensial; `User-Agent: Velum-Android` dan `X-GitHub-Api-Version`; tidak ada data akun/perangkat |
+| `api.github.com` | Cek rilis terbaru, maksimal 1×/6 jam saat aplikasi dibuka, atau saat pengguna meminta | GET tanpa token/kredensial; `Accept`, `User-Agent: Velum-Android`, dan `X-GitHub-Api-Version`; tidak ada ID perangkat, akun, atau data pengguna |
 | `github.com`, `objects.githubusercontent.com` | Unduh APK/`SHA256SUMS.txt` saat pengguna menekan Unduh | GET tanpa kredensial; `User-Agent: Velum-Android`; hanya berkas rilis, tidak ada data akun/perangkat |
 | PoP WARP (`162.159.x.x`, `188.114.x.x`) | Selama tunnel tersambung | Seluruh lalu lintas terenkapsulasi WireGuard — inilah layanan yang memang dipilih pengguna |
+
+Pemeriksaan pembaruan otomatis berjalan paling sering sekali per 6 jam, hanya saat aplikasi dibuka, dan tidak memakai penjadwal latar belakang (WorkManager/AlarmManager). Setelah pemeriksaan gagal, jeda naik bertahap 6 → 12 → 24 jam. Permintaan berupa GET ke `api.github.com` tanpa token maupun pengenal perangkat; seperti koneksi HTTPS lain, alamat IP publik perangkat terlihat oleh server tujuan.
 
 Pembaruan aplikasi tidak mengirim kredensial apa pun ke GitHub. Sebelum installer
 dibuka, Velum memeriksa checksum, nama package, `versionCode`, dan signer APK terhadap

@@ -74,10 +74,19 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getLong(K_DOH_AT, 0L)
         set(v) = sp.edit().putLong(K_DOH_AT, v).apply()
 
-    /** Waktu pemeriksaan pembaruan terakhir (epoch ms); throttle otomatis 24 jam. */
+    /** Waktu percobaan pemeriksaan pembaruan terakhir (epoch ms), berhasil atau gagal. */
     var lastUpdateCheckMs: Long
         get() = sp.getLong(K_UPDATE_AT, 0L)
         set(v) = sp.edit().putLong(K_UPDATE_AT, v).apply()
+
+    /**
+     * Jumlah pemeriksaan pembaruan yang gagal berturut-turut (0 = pemeriksaan terakhir
+     * berhasil). Dipakai untuk menaikkan jeda cek otomatis, bukan untuk menyembunyikan
+     * kegagalan dari pengguna.
+     */
+    var updateFailStreak: Int
+        get() = sp.getInt(K_UPDATE_FAIL_STREAK, 0)
+        set(v) = sp.edit().putInt(K_UPDATE_FAIL_STREAK, v).apply()
 
     /** Rilis yang terakhir ditemukan; dipakai popup lintas Activity/rotasi. */
     var updateAvailableVersion: String?
@@ -330,6 +339,7 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         const val K_DOH_EP = "doh_ep"
         const val K_DOH_AT = "doh_at"
         const val K_UPDATE_AT = "update_at"
+        const val K_UPDATE_FAIL_STREAK = "update_fail_streak"
         const val K_UPDATE_VERSION = "update_version"
         const val K_UPDATE_APK_NAME = "update_apk_name"
         const val K_UPDATE_APK_URL = "update_apk_url"
