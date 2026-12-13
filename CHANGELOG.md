@@ -3,6 +3,43 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.26] - 2026-12-13
+
+### Added
+- **Penjaga statis jalur jaringan.** `JalurLangsungTest` memindai `app/src/main`
+  dan gagal bila muncul `Socket`, `DatagramSocket`, `HttpURLConnection`, `URL(`,
+  `WebView`, atau `setJavaScriptEnabled` pada berkas yang tidak terdaftar. Empat
+  berkas diizinkan dengan alasan tertulis: unduh pembaruan, registrasi WARP,
+  probe konektivitas, dan validasi URL unduhan. Tes kedua memastikan tidak ada
+  `WebView`. Pindaian mencakup subdirektori, `.kt` dan `.java`.
+- `docs/uji-leak.md` §3b menjelaskan penjaga ini dan batasnya: lapisan
+  WebRTC/lokal kini terbukti secara **statis**, bukan runtime.
+
+### Changed
+- `docs/uji-prarilis.md` §5: uji pembaca layar ditandai opsional dan tidak
+  memblokir rilis.
+
+### Fixed
+- Asersi `UpdateDialogTest` memakai perbandingan eksak (bukan `contains`) dan
+  menguji cabang `total = 0`.
+- **`leak-emulator` kini terpicu oleh perubahan `app/src/main/**`**
+  (`AUD-WIN-002`). Sebelumnya perubahan kode tunnel produksi bisa lolos tanpa
+  uji route/leak; hanya `version.properties` yang memicunya saat rilis.
+- **Klaim usang di dokumen dicabut** (`AUD-WIN-001`): `docs/uji-leak.md` dan
+  `docs/device-compatibility.md` menyatakan kode tes tidak berubah setelah
+  `8660ba5`, padahal `VpnRouteContractTest`, `AlwaysOnLockdownTest`, dan
+  `TestSupport` berubah. Status kini mengutip run `49097159140` pada `5323ad4`
+  dan run `48973138274` pada `40ba5ad`.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
+- Tes baru dijalankan pada gate `Android tests (infrastructure)` commit tag.
+- `bash tools/verify_release_identity.sh --tag v0.1.26`: lulus.
+
+### Risiko residual
+- Lapisan WebRTC/lokal hanya terbukti statis; uji runtime dan uji perangkat tetap
+  `NOT RUN`. DNS setelah tunnel DOWN tidak diukur.
+
 ## [0.1.25] - 2026-12-13
 
 ### Fixed

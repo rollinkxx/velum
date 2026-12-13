@@ -13,7 +13,7 @@ dijalankan dari apa yang belum.
 | Lapisan | Di mana | Apa yang dibuktikan | Status |
 |---|---|---|---|
 | **SIMULATION** | `tools/leak-lab/run.sh` (Linux netns, WireGuard kernel, nftables, tcpdump) | Konfigurasi WireGuard referensi (default route, DNS, kill switch) tidak bocor pada skenario IPv4/IPv6/DNS/kill switch/reconnect/pindah ISP. | **PASS 14/14** — lokal 2026-12-09 (kernel `6.8.0-1055-gke`) dan CI [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384) (kernel `7.0.0-1020-azure`). |
-| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (AVD API 31, KVM) + `VpnRouteContractTest` + `AlwaysOnLockdownTest` | Route IPv4/IPv6 dan resolver DNS WARP; egress WARP nyata; disconnect dan pemeriksaan route; pemulihan jalur `BootReceiver` dengan handshake WARP; Always-on/lockdown Android dengan probe dari UID androidTest terpisah. | **PASS** pada commit `8660ba5` (kode tes tidak berubah setelah commit itu) — run [`48732821221`](https://github.com/rollinkxx/velum/actions/runs/48732821221), percobaan kedua setelah kegagalan handshake transien: `VpnRouteContractTest` 2/2 dan `AlwaysOnLockdownTest` 1/1, 0 gagal, 0 skip. Bukti: `TEST-test(AVD) - 12.xml` dan `alwayson-results.xml` di artifact `leak-emulator-reports`. |
+| **EMULATOR + REAL NETWORK** | `.github/workflows/leak-emulator.yml` (AVD API 31, KVM) + `VpnRouteContractTest` + `AlwaysOnLockdownTest` | Route IPv4/IPv6 dan resolver DNS WARP; egress WARP nyata; disconnect dan pemeriksaan route; pemulihan jalur `BootReceiver` dengan handshake WARP; Always-on/lockdown Android dengan probe dari UID androidTest terpisah. | **PASS** pada `5323ad4` (rilis `v0.1.25`) — run [`49097159140`](https://github.com/rollinkxx/velum/actions/runs/49097159140). Riwayat: PASS pada `40ba5ad` — run [`48973138274`](https://github.com/rollinkxx/velum/actions/runs/48973138274), setelah `VpnRouteContractTest`, `AlwaysOnLockdownTest`, dan `TestSupport` berubah. Klaim lama "kode tes tidak berubah setelah `8660ba5`" **dicabut** (temuan `AUD-WIN-001`). Bukti: `TEST-test(AVD) - 12.xml` dan `alwayson-results.xml` di artifact `leak-emulator-reports`. |
 | **REAL DEVICE** | `.github/workflows/leak-real.yml` (self-hosted `android-device`) | Perangkat fisik/OEM: route, DNS, dan perilaku VPNService pada perangkat nyata. | **NOT VERIFIED** (template; butuh runner berlabel `android-device`). |
 
 ### KVM
@@ -133,6 +133,31 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
 
 Menjalankan: GitHub → Actions → `leak-emulator` → Run workflow. Laporan di
 artifact `leak-emulator-reports`.
+
+## 3b. STATIS (unit test, tanpa perangkat)
+
+`app/src/test/java/com/rollinkxx/velum/JalurLangsungTest.kt` menjaga agar tidak
+ada jalur jaringan langsung baru di luar tunnel. Tes memindai seluruh
+`app/src/main` (semua subdirektori, berkas `.kt` dan `.java`), mengabaikan baris
+`import` dan komentar, lalu gagal bila menemukan `java.net.Socket`,
+`DatagramSocket`, `SocketChannel`, `HttpURLConnection`/`HttpsURLConnection`
+(kecuali konstanta `HTTP_*`), `HttpClient`, `URL(`, `okhttp3.`, `WebView`,
+`setJavaScriptEnabled`, atau `RTCPeerConnection` pada berkas yang tidak terdaftar.
+
+Berkas yang diizinkan beserta alasannya:
+
+| Berkas | Alasan |
+|---|---|
+| `UpdateDownloader.kt` | unduh APK pembaruan dari GitHub lewat HTTPS |
+| `VelumApi.kt` | registrasi WARP harus terjadi sebelum tunnel aktif |
+| `EndpointProbe.kt` | probe konektivitas sebelum tunnel dibentuk |
+| `UpdateUrlPolicy.kt` | validasi URL dan kebijakan redirect unduhan pembaruan |
+
+Tes kedua memastikan tidak ada `WebView` sama sekali di `app/src/main`. Ini
+menutup lapisan "WebRTC/lokal" pada tingkat statis; pembuktian runtime tetap
+`NOT RUN` sampai ada uji perangkat. Split tunneling (`VelumTunnel.kt:350`,
+`excludeApplications`) adalah bypass yang disengaja oleh pengguna, bukan
+kebocoran.
 
 ## 4. REAL DEVICE
 
