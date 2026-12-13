@@ -93,8 +93,10 @@ jobs:
       - name: Wajibkan gate Android tests (reusable workflow)
         run: |
           set -euo pipefail
-          run_id=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&status=success&per_page=100" \
-            --jq '[.workflow_runs[] | select(.name == "Android tests (infrastructure)")] | sort_by(.created_at) | last | .id // empty')
+          # Filter conclusion di jq, bukan lewat `status=success`: indeks pencarian
+          # GitHub kadang tidak mengembalikan run reusable yang sudah sukses.
+          run_id=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100" \
+            --jq '[.workflow_runs[] | select(.name == "Android tests (infrastructure)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$run_id" ]; then
             echo "::error::tidak ada run 'Android tests (infrastructure)' sukses untuk $TAG_SHA; jalankan reusable workflow dulu"
             exit 1
@@ -107,8 +109,8 @@ jobs:
       - name: Wajibkan gate leak (emulator + simulation)
         run: |
           set -euo pipefail
-          emu=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&status=success&per_page=100" \
-            --jq '[.workflow_runs[] | select(.name == "leak-emulator")] | sort_by(.created_at) | last | .id // empty')
+          emu=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100" \
+            --jq '[.workflow_runs[] | select(.name == "leak-emulator" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$emu" ]; then
             echo "::error::tidak ada run leak-emulator sukses untuk $TAG_SHA; jalankan workflow leak-emulator pada commit tag"
             exit 1
