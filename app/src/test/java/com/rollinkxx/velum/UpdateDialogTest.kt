@@ -3,6 +3,8 @@ package com.rollinkxx.velum
 import android.app.Activity
 import android.widget.TextView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +61,50 @@ class UpdateDialogTest {
         assertEquals(18f * density, title.textSize, 0.5f)
         assertEquals(14f * density, version.textSize, 0.5f)
         assertEquals(16f * density, (downloadButton as TextView).textSize, 0.5f)
+
+        dialog.dismiss()
+    }
+
+    @Test
+    fun progressTextUpdatesOnlyEveryTenPercent() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val dialog = UpdateDialog(
+            activity,
+            UpdateResult.Available(
+                version = "0.1.25",
+                apkName = "Velum-0.1.25-arm64-v8a.apk",
+                apkUrl = "https://example.test/Velum-0.1.25-arm64-v8a.apk",
+                checksumUrl = "https://example.test/SHA256SUMS.txt",
+                apkSizeBytes = 4_300_000L,
+                changelog = "Ringkasan rilis"
+            ),
+            object : UpdateDialog.Listener {
+                override fun onDownload() = Unit
+
+                override fun onLater() = Unit
+            }
+        )
+        dialog.show()
+
+        val status = dialog.findViewById(R.id.updateDialogStatus) as TextView
+        val progress = dialog.findViewById(R.id.updateProgress) as android.widget.ProgressBar
+        val total = 1000L
+
+        dialog.setDownloading()
+        dialog.setProgress(10L, total)
+        val pertama = status.text.toString()
+
+        dialog.setProgress(20L, total)
+        assertEquals(pertama, status.text.toString())
+        assertEquals(2, progress.progress)
+
+        dialog.setProgress(120L, total)
+        assertNotEquals(pertama, status.text.toString())
+        assertEquals(12, progress.progress)
+
+        dialog.setProgress(1000L, total)
+        assertTrue(status.text.toString().contains("100"))
+        assertEquals(100, progress.progress)
 
         dialog.dismiss()
     }

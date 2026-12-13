@@ -9,8 +9,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 - **Ringkasan pembaruan tidak lagi dipotong 3 baris.** `updateDialogChangelog`
   kehilangan `maxLines="3"` dan `ellipsize="end"`; induk dialog sudah `ScrollView`,
   sehingga changelog panjang bisa dibaca utuh dan digulir.
-- **Progres unduhan diumumkan ke TalkBack.** `updateDialogStatus` diberi
-  `android:accessibilityLiveRegion="polite"` agar perubahan status dibacakan.
+- **Progres unduhan diumumkan ke TalkBack tanpa membanjirinya.** `updateDialogStatus`
+  diberi `android:accessibilityLiveRegion="polite"`, dan teks persen kini diperbarui
+  tiap 10% (bukan setiap callback 64 KiB) agar pengumuman tidak berulang puluhan kali.
 
 ### Added
 - **`tools/cek_sidik_jari_apk.py`**: membaca APK Signing Block v2 dan mencetak
