@@ -123,13 +123,13 @@ Sejak 2026-12-12 workspace memakai 5 tim spesialis, satu conversation per tim, s
 
 | Kode | Tim | Conversation ID | Skill org yang disuntikkan |
 |---|---|---|---|
-| SEC | Keamanan & Kriptografi | `b000c4fc-5b35-4b30-931f-e6c39e9140b9` | `security-review`, `coding-standards`, `error-handling`, `api-design` |
-| UIX | UI/UX & Aksesibilitas | `74e35946-f646-4a41-bb6e-5232393a66e8` | `android-clean-architecture`, `coding-standards` |
-| AUD | Audit Forensik | `9a197967-0e81-4309-808d-5247a71962b2` | `production-audit`, `codebase-onboarding`, `architecture-decision-records` (trigger-only) |
-| QAG | Kualitas & Uji | `36850803-c9b6-4f58-8a18-6cd08bd8e6e8` | `kotlin-testing`, `kotlin-patterns` (trigger-only), `verification-loop`, `e2e-testing`, `tdd-workflow`, `systematic-debugging` |
-| OPS | Runtime, CI & Rilis | `85ff9cbf-11db-4b0f-84fa-b7bd55dc7274` | `coding-standards`, `architecture-decision-records` (trigger-only), `api-design` |
+| SEC | Keamanan & Kriptografi | `2f3696c2-055a-4249-a751-cca132e0b77f` | `security-review`, `coding-standards`, `error-handling`, `api-design`, `verification-loop` |
+| UIX | UI/UX & Aksesibilitas | `20c8d0f1-62be-48ac-bf5a-e5c65323fe9d` | `android-clean-architecture`, `coding-standards`, `verification-loop` |
+| AUD | Audit Forensik | `016f7aeb-6d64-4406-8903-1bf09a625f9b` | `production-audit`, `codebase-onboarding`, `architecture-decision-records`, `verification-loop` |
+| QAG | Kualitas & Uji | `d250ee0a-d940-4b1f-aa80-1074c53a37a6` | `kotlin-testing`, `kotlin-patterns`, `verification-loop`, `e2e-testing`, `tdd-workflow`, `systematic-debugging` |
+| OPS | Runtime, CI & Rilis | `e84c308b-5853-4a7c-b3a1-7516b52fd0af` | `coding-standards`, `architecture-decision-records`, `api-design`, `verification-loop` |
 
-Setiap tim menerima **76 skill publik + subset org skill** di atas (total 79–83 skill per percakapan), disuntikkan sebagai `agent_context.skills` saat pembuatan. Katalog publik saja (`GET /api/skills/catalog`) berisi 76 skill; skill org hanya ada di snapshot percakapan Manager (`base_state.json`) dan tidak bisa di-resolve server saat runtime.
+Setiap tim menerima **76 skill publik + subset org skill** di atas, disuntikkan sebagai `agent_context.skills` saat pembuatan. Katalog publik saja (`GET /api/skills/catalog`) berisi 76 skill; skill org hanya ada di snapshot percakapan Manager (`base_state.json`) dan tidak bisa di-resolve server saat runtime — **kecuali** `verification-loop`, yang sejak 2026-12-13 dipasang ke katalog server dari plugin lokal ECC (`/var/openhands/skills/installed/verification-loop`) dan disalin ke `/workspace/project/.agents/skills/verification-loop/SKILL.md` agar ikut terversi di workspace.
 
 Fakta teknis yang memengaruhi charter: UI Velum berbasis **Android Views/XML** (`res/layout/*.xml`, `AppCompatActivity`), bukan Jetpack Compose — 0 referensi `androidx.compose` di `app/src` dan file build (diverifikasi 2026-12-12).
 
