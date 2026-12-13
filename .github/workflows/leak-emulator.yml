@@ -72,7 +72,7 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if printf '%s\n' "$changed" | grep -qE '^(app/src/androidTest/|\.github/workflows/leak-emulator\.yml$|tools/leak-emulator-post\.sh$)'; then
+          if printf '%s\n' "$changed" | grep -qE '^(app/src/(main|androidTest)/|\.github/workflows/leak-emulator\.yml$|tools/leak-emulator-post\.sh$|version\.properties$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

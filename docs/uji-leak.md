@@ -137,9 +137,12 @@ artifact `leak-emulator-reports`.
 ## 3b. STATIS (unit test, tanpa perangkat)
 
 `app/src/test/java/com/rollinkxx/velum/JalurLangsungTest.kt` menjaga agar tidak
-ada jalur jaringan langsung baru di luar tunnel. Tes memindai `app/src/main` dan
-gagal bila menemukan `java.net.Socket`, `DatagramSocket`, `HttpURLConnection`,
-`URL(`, `WebView`, atau `setJavaScriptEnabled` pada berkas yang tidak terdaftar.
+ada jalur jaringan langsung baru di luar tunnel. Tes memindai seluruh
+`app/src/main` (semua subdirektori, berkas `.kt` dan `.java`), mengabaikan baris
+`import` dan komentar, lalu gagal bila menemukan `java.net.Socket`,
+`DatagramSocket`, `SocketChannel`, `HttpURLConnection`/`HttpsURLConnection`
+(kecuali konstanta `HTTP_*`), `HttpClient`, `URL(`, `okhttp3.`, `WebView`,
+`setJavaScriptEnabled`, atau `RTCPeerConnection` pada berkas yang tidak terdaftar.
 
 Berkas yang diizinkan beserta alasannya:
 
@@ -148,6 +151,7 @@ Berkas yang diizinkan beserta alasannya:
 | `UpdateDownloader.kt` | unduh APK pembaruan dari GitHub lewat HTTPS |
 | `VelumApi.kt` | registrasi WARP harus terjadi sebelum tunnel aktif |
 | `EndpointProbe.kt` | probe konektivitas sebelum tunnel dibentuk |
+| `UpdateUrlPolicy.kt` | validasi URL dan kebijakan redirect unduhan pembaruan |
 
 Tes kedua memastikan tidak ada `WebView` sama sekali di `app/src/main`. Ini
 menutup lapisan "WebRTC/lokal" pada tingkat statis; pembuktian runtime tetap

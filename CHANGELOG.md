@@ -8,9 +8,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ### Added
 - **Penjaga statis jalur jaringan.** `JalurLangsungTest` memindai `app/src/main`
   dan gagal bila muncul `Socket`, `DatagramSocket`, `HttpURLConnection`, `URL(`,
-  `WebView`, atau `setJavaScriptEnabled` pada berkas yang tidak terdaftar. Tiga
-  berkas diizinkan dengan alasan tertulis: unduh pembaruan, registrasi WARP, dan
-  probe konektivitas. Tes kedua memastikan tidak ada `WebView`.
+  `WebView`, atau `setJavaScriptEnabled` pada berkas yang tidak terdaftar. Empat
+  berkas diizinkan dengan alasan tertulis: unduh pembaruan, registrasi WARP,
+  probe konektivitas, dan validasi URL unduhan. Tes kedua memastikan tidak ada
+  `WebView`. Pindaian mencakup subdirektori, `.kt` dan `.java`.
 - `docs/uji-leak.md` §3b menjelaskan penjaga ini dan batasnya: lapisan
   WebRTC/lokal kini terbukti secara **statis**, bukan runtime.
 
