@@ -53,13 +53,13 @@ kode yang sudah tidak ada.
 
 **3. Pilih berkas APK yang tepat.** Artifact `app-release` memuat **tiga** APK
 (tiga pemecahan arsitektur; `isUniversalApk = false`). Ketiganya memakai
-`versionCode` dasar yang sama, yaitu `23`:
+`versionCode` dasar yang sama, yaitu `25`:
 
 | Berkas | versionCode | Untuk |
 |---|---|---|
-| `app-arm64-v8a-release.apk` | 23 | **Hampir semua ponsel Android 14 — pilih ini** |
-| `app-armeabi-v7a-release.apk` | 23 | Perangkat 32-bit lama |
-| `app-x86_64-release.apk` | 23 | Emulator / Chromebook |
+| `app-arm64-v8a-release.apk` | 25 | **Hampir semua ponsel Android 14 — pilih ini** |
+| `app-armeabi-v7a-release.apk` | 25 | Perangkat 32-bit lama |
+| `app-x86_64-release.apk` | 25 | Emulator / Chromebook |
 
 **Pilih APK sesuai arsitektur perangkat.** Ketiga APK memakai `versionCode` yang
 sama, jadi perbedaan utama adalah ABI native di dalamnya; memasang APK dengan ABI
