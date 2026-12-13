@@ -69,6 +69,13 @@
   commit tag.
 - Jangan memakai pengujian lokal sebagai bukti merge/rilis; gunakan runner
   GitHub Actions.
+- **Matriks pra-rilis wajib**: sebelum setiap rilis APK, jalankan
+  `docs/uji-prarilis.md` secara utuh (identitas artefak, instalasi/pembaruan,
+  matriks perangkat, kondisi jaringan, siklus hidup/UI, keamanan otomatis).
+  Baris wajib yang `NOT RUN` memblokir rilis; baris manual yang `NOT RUN`
+  dicatat sebagai risiko residual. Delegasikan ke tim: QAG (tes + matriks
+  perangkat), SEC (keamanan + privasi), AUD (audit delta), OPS (jalur rilis),
+  UIX (regresi UI).
 
 ## Known findings and risks
 

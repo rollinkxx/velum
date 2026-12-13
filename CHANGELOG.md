@@ -29,6 +29,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 - Bukti build/uji diambil dari gate CI pada commit tag: `Android tests
   (infrastructure)`, `build` (`app-release` bertanda tangan), `leak-emulator`
   pada commit tag, dan `leak-lab` di `main`.
+- Matriks pra-rilis: `docs/uji-prarilis.md`. Baris otomatis (identitas artefak,
+  CodeQL, MobSFScan, actionlint, zizmor, dependency review, leak, dokumen, tes
+  unit/instrumented) dibuktikan CI; baris manual berstatus `NOT RUN`.
+
+### Risiko residual
+- Uji manual di perangkat fisik belum dijalankan: pasang baru, perbarui dari
+  `v0.1.23`, downgrade, unduhan terputus, checksum/signer salah, kondisi
+  jaringan (tanpa jaringan, captive portal, di belakang VPN lain, 403, timeout),
+  serta siklus hidup UI (rotasi, kembali dari layar lain, popup saat tunnel UP).
+  Bukti yang ada hanya dari emulator CI (API 24/29/31/35) dan tinjauan kode.
 
 ## [0.1.23] - 2026-12-12
 
