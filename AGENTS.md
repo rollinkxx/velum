@@ -27,6 +27,12 @@
 - Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
   (audited `main` @ `39069706cf02adbdd808fc61be2d5f4401ccf974`, tag `v0.1.13`)
 - Latest comprehensive audit: `docs/audits/2026-09-21-comprehensive-audit.md`
+- Latest release: `v0.1.23` (`0ff6f68`). Delta kode aplikasi sejak `v0.1.22`
+  (`40ba5ad`) kosong: hanya `AGENTS.md`, `CHANGELOG.md`, `docs/**`, dan
+  `version.properties`.
+- Unaudited code window: `8660ba5..40ba5ad` (87 berkas, +3222/−188, termasuk
+  `fix/update-hardening`, `fix/ui-disclaimer-footer`, dan persiapan `v0.1.21`/
+  `v0.1.22`). Jangan menganggapnya teraudit sampai ada laporan baru.
 - Audited branch: `main`
 - Audited commit: `7d1d7d0d81bc6d6e95cc43b05aa6453ae474b6cc` (`v0.1.16`)
 - Audit scope covered static code, Android configuration, tests, builds, R8, lint, CI, networking, security, lifecycle, concurrency, and resource risks.
