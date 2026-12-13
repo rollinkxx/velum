@@ -139,7 +139,7 @@ object VelumApi {
 
     /** Mengambil dan mem-parse cdn-cgi/trace (mengikuti jalur koneksi saat ini). Blocking. */
     @Throws(IOException::class)
-    fun fetchTrace(): VelumFormat.TraceInfo {
+    fun fetchTrace(): VelumTrace.TraceInfo {
         val started = SystemClock.elapsedRealtime()
         var lastError: IOException? = null
         for (url in TRACE_URLS) {
@@ -159,7 +159,7 @@ object VelumApi {
     }
 
     @Throws(IOException::class)
-    internal fun fetchTraceFrom(url: String, remainingMs: Long): VelumFormat.TraceInfo {
+    internal fun fetchTraceFrom(url: String, remainingMs: Long): VelumTrace.TraceInfo {
         val conn = (URL(url).openConnection() as HttpURLConnection)
         try {
             val perStageTimeout = VelumIo.timeoutPerStage(remainingMs, TRACE_TIMEOUT_MS)
@@ -175,12 +175,12 @@ object VelumApi {
             val code = conn.responseCode
             if (code !in 200..299) throw IOException("HTTP $code")
             val text = conn.inputStream.use { VelumIo.readUtf8Bounded(it, TRACE_MAX_BYTES) }
-            val trace = VelumFormat.parseTrace(text)
+            val trace = VelumTrace.parseTrace(text)
             // HTTP 200 belum berarti isinya trace: portal tawanan menjawab 200 dengan HTML.
             // Dibiarkan, hasilnya "Belum aktif" — menuduh tunnel padahal jaringan yang
             // meminta login. Dilempar sebagai IOException agar host cadangan dicoba, dan
             // bila keduanya gagal pengguna melihat alasan yang benar.
-            if (!VelumFormat.isUsable(trace)) {
+            if (!VelumTrace.isUsable(trace)) {
                 throw IOException("respons bukan keluaran trace (jaringan ini mungkin meminta login)")
             }
             return trace

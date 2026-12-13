@@ -3,9 +3,7 @@ package com.rollinkxx.velum
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,7 +24,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import com.wireguard.android.backend.Tunnel
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -633,74 +630,21 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         UpdateApkVerification.SignerMismatch -> R.string.update_apk_signer
     }
 
-    /**
-     * Membaca metadata APK dari file dan membandingkannya dengan aplikasi terpasang.
-     * API 28+ memakai signing certificate; API 24-27 memakai signatures lama.
-     */
-    private fun verifyUpdateApk(file: File): UpdateApkVerification {
-        return try {
-            val flags = if (Build.VERSION.SDK_INT >= 28) {
-                PackageManager.GET_SIGNING_CERTIFICATES
-            } else {
-                @Suppress("DEPRECATION")
-                PackageManager.GET_SIGNATURES
-            }
-            val archive = packageManager.getPackageArchiveInfo(file.absolutePath, flags)
-                ?: return UpdateApkVerification.Unreadable
-            val installed = packageManager.getPackageInfo(packageName, flags)
-            val archiveVersion = if (Build.VERSION.SDK_INT >= 28) {
-                archive.longVersionCode
-            } else {
-                @Suppress("DEPRECATION")
-                archive.versionCode.toLong()
-            }
-            UpdateApkVerifier.verify(
-                archive = ApkIdentity(
-                    packageName = archive.packageName.orEmpty(),
-                    versionCode = archiveVersion,
-                    signerSha256 = signerSha256(archive)
-                ),
-                expectedPackage = BuildConfig.APPLICATION_ID,
-                currentVersionCode = BuildConfig.VERSION_CODE.toLong(),
-                installedSignerSha256 = signerSha256(installed)
-            )
-        } catch (e: Exception) {
-            VelumLog.w("Velum", "verifikasi APK tidak terbaca", e)
-            UpdateApkVerification.Unreadable
-        }
-    }
+    private fun verifyUpdateApk(file: File): UpdateApkVerification =
+        UpdateInstallVerifier.verify(this, file)
 
-    @Suppress("DEPRECATION")
-    private fun signerSha256(info: PackageInfo): Set<String> {
-        val signatures: Array<Signature>? = if (Build.VERSION.SDK_INT >= 28) {
-            info.signingInfo?.apkContentsSigners
-        } else {
-            info.signatures
-        }
-        return signatures.orEmpty().mapNotNull { signature ->
-            runCatching {
-                MessageDigest.getInstance("SHA-256")
-                    .digest(signature.toByteArray())
-                    .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-            }.getOrNull()
-        }.toSet()
-    }
-
-    private fun canInstallPackages(): Boolean =
-        Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+    private fun canInstallPackages(): Boolean = UpdateInstallVerifier.canInstallPackages(packageManager)
 
     private fun cleanupUpdateFile(file: File) {
-        file.delete()
+        UpdateFileStore.delete(file)
         if (pendingInstallFile == file) pendingInstallFile = null
         installerLaunched = false
         awaitingInstallPermission = false
     }
 
-    private fun updateDir(): File = File(cacheDir, "updates").apply { mkdirs() }
+    private fun updateDir(): File = UpdateFileStore.dir(cacheDir)
 
-    private fun cleanupStaleUpdateFiles() {
-        updateDir().listFiles()?.forEach { it.delete() }
-    }
+    private fun cleanupStaleUpdateFiles() = UpdateFileStore.clear(cacheDir)
 
     /**
      * Android 13+: minta izin notifikasi hanya bila belum diberikan; versi lama

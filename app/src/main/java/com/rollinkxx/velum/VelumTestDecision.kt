@@ -33,7 +33,7 @@ object VelumTestDecision {
     fun decide(
         tunnelUp: Boolean,
         handshakeReady: Boolean,
-        trace: VelumFormat.TraceInfo?,
+        trace: VelumTrace.TraceInfo?,
         error: String?,
         attempt: Int,
         maxAttempts: Int
@@ -48,7 +48,7 @@ object VelumTestDecision {
         // sekali dengan soket baru sebelum dinyatakan gagal ke pengguna.
         error != null -> if (attempt + 1 < maxAttempts) TestAction.RETRY else TestAction.PUBLISH
         // Positif: tak perlu diulang.
-        trace != null && VelumFormat.isWarpActive(trace) -> TestAction.PUBLISH
+        trace != null && VelumTrace.isWarpActive(trace) -> TestAction.PUBLISH
         // Negatif/meragukan padahal UP dan handshake sudah ada → coba sekali lagi.
         attempt + 1 < maxAttempts -> TestAction.RETRY
         else -> TestAction.PUBLISH

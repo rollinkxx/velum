@@ -10,13 +10,13 @@ import org.junit.Test
  */
 class VelumTestDecisionTest {
 
-    private val aktif = VelumFormat.parseTrace("warp=on\ncolo=DPS\n")
-    private val nonaktif = VelumFormat.parseTrace("warp=off\ncolo=DPS\n")
+    private val aktif = VelumTrace.parseTrace("warp=on\ncolo=DPS\n")
+    private val nonaktif = VelumTrace.parseTrace("warp=off\ncolo=DPS\n")
 
     private fun decide(
         tunnelUp: Boolean = true,
         handshakeReady: Boolean = true,
-        trace: VelumFormat.TraceInfo? = null,
+        trace: VelumTrace.TraceInfo? = null,
         error: String? = null,
         attempt: Int = 0,
         maxAttempts: Int = 2

@@ -606,7 +606,7 @@ class VelumController(context: Context, private val ui: Ui) {
             // Handshake = bukti pertama ada data yang benar-benar lewat; hanya sejak itu
             // endpoint ini layak dicatat sebagai "terbukti bekerja".
             if (ready) rememberWorkingEndpoint()
-            var trace: VelumFormat.TraceInfo? = null
+            var trace: VelumTrace.TraceInfo? = null
             var error: String? = null
             if (tunnelUp && ready) {
                 onUi { ui.setTestTextRes(R.string.test_running) }
@@ -649,7 +649,7 @@ class VelumController(context: Context, private val ui: Ui) {
         job: Int,
         tunnelUp: Boolean,
         handshakeReady: Boolean,
-        trace: VelumFormat.TraceInfo?,
+        trace: VelumTrace.TraceInfo?,
         error: String?,
         fromButton: Boolean,
         attempt: Int
