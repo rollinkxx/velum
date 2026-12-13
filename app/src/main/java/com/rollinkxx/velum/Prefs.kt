@@ -377,7 +377,8 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         /** Keberadaan berkas era lama, tanpa membuka/dekripsi isinya. */
         private fun legacyFileExists(ctx: Context): Boolean = try {
             File(File(ctx.applicationInfo.dataDir, "shared_prefs"), "$LEGACY_FILE.xml").exists()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "berkas prefs lama tidak terbaca", e)
             false
         }
 

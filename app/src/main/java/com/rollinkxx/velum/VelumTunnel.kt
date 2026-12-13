@@ -309,7 +309,8 @@ object VelumTunnel : Tunnel {
                 if (p.latestHandshakeEpochMillis > hs) hs = p.latestHandshakeEpochMillis
             }
             TrafficStats(rx, tx, hs)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "statistik lalu lintas tidak terbaca", e)
             null
         }
     }
@@ -331,7 +332,8 @@ object VelumTunnel : Tunnel {
         val b = backend ?: return null
         return try {
             AlwaysOnState(b.isAlwaysOn(), b.isLockdownEnabled())
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "keadaan always-on tidak terbaca", e)
             null
         }
     }

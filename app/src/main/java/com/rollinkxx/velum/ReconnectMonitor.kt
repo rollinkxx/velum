@@ -170,7 +170,8 @@ object ReconnectMonitor {
         app.getSystemService(ConnectivityManager::class.java)
             ?.getNetworkCapabilities(network)
             ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        VelumLog.d(TAG, "kapabilitas jaringan tidak terbaca", e)
         false
     }
 

@@ -192,7 +192,8 @@ object EndpointProbe {
             conn.useCaches = false
             if (conn.responseCode !in 200..299) return emptyList()
             VelumDoh.parseAddresses(conn.inputStream.use { VelumIo.readUtf8Bounded(it, DOH_MAX_BYTES) })
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "kueri DoH gagal", e)
             emptyList()
         } finally {
             conn.disconnect()
@@ -298,7 +299,8 @@ object EndpointProbe {
                 .filter { it.second >= 0 }
                 .sortedBy { it.second }
                 .map { it.first }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "probe paralel gagal", e)
             emptyList()
         } finally {
             executor.shutdownNow()
