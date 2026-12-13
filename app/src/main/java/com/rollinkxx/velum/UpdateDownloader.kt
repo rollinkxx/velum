@@ -100,18 +100,30 @@ class UpdateDownloader {
                 emit()
                 return tracker.state
             }
-            val actual = UpdateChecksum.sha256(temp)
+            val actual = try {
+                UpdateChecksum.sha256(temp)
+            } catch (e: IOException) {
+                throw FileIoException(e)
+            }
             if (!UpdateChecksum.matches(actual, expected)) {
                 tracker.failed(UpdateDownloadError.CHECKSUM_MISMATCH)
                 emit()
                 return tracker.state
             }
             if (!temp.renameTo(target)) {
-                temp.copyTo(target, overwrite = true)
+                try {
+                    temp.copyTo(target, overwrite = true)
+                } catch (e: IOException) {
+                    throw FileIoException(e)
+                }
                 temp.delete()
             }
             temp = null
             tracker.ready(target)
+            emit()
+            tracker.state
+        } catch (_: FileIoException) {
+            tracker.failed(UpdateDownloadError.FILE)
             emit()
             tracker.state
         } catch (_: IOException) {
@@ -143,7 +155,12 @@ class UpdateDownloader {
             val total = connection.contentLengthLong
             if (total > MAX_APK_BYTES) throw IOException("APK terlalu besar")
             connection.inputStream.use { input ->
-                FileOutputStream(target).use { output ->
+                val berkas = try {
+                    FileOutputStream(target)
+                } catch (e: IOException) {
+                    throw FileIoException(e)
+                }
+                berkas.use { output ->
                     val buffer = ByteArray(64 * 1024)
                     var bytes = 0L
                     progress(0L, total)
@@ -151,7 +168,11 @@ class UpdateDownloader {
                         if (isCancelled()) return null
                         val read = input.read(buffer)
                         if (read < 0) break
-                        output.write(buffer, 0, read)
+                        try {
+                            output.write(buffer, 0, read)
+                        } catch (e: IOException) {
+                            throw FileIoException(e)
+                        }
                         bytes += read
                         if (bytes > MAX_APK_BYTES) throw IOException("APK terlalu besar")
                         progress(bytes, total)
@@ -192,7 +213,12 @@ class UpdateDownloader {
             readTimeoutMs = 30_000,
             headers = mapOf("User-Agent" to "Velum-Android")
         )
-        val code = connection.responseCode
+        val code = try {
+            connection.responseCode
+        } catch (e: IOException) {
+            connection.disconnect()
+            throw e
+        }
         if (code !in 200..299) {
             connection.disconnect()
             throw IOException("HTTP $code")
@@ -200,3 +226,6 @@ class UpdateDownloader {
         return connection
     }
 }
+
+/** Kegagalan menulis/membaca berkas lokal, bukan kegagalan jaringan. */
+internal class FileIoException(cause: Throwable) : IOException(cause)

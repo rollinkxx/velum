@@ -71,7 +71,12 @@ internal object UpdateUrlPolicy {
             connection.useCaches = false
             for ((name, value) in headers) connection.setRequestProperty(name, value)
 
-            val code = connection.responseCode
+            val code = try {
+                connection.responseCode
+            } catch (e: IOException) {
+                connection.disconnect()
+                throw e
+            }
             if (!isRedirect(code)) return connection
 
             val location = connection.getHeaderField("Location")
