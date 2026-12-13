@@ -14,7 +14,7 @@ keluaran perintah, atau tangkapan layar dengan versi aplikasi terlihat.
 | APK untuk tiap ABI terbit | halaman rilis | ya (`publish-release`) | 3 nama aset |
 | `SHA256SUMS.txt` cocok dengan APK | `sha256sum -c` | ya | keluaran perintah |
 | APK bertanda tangan kunci rilis, bukan debug | langkah verifikasi `publish-release` | ya | run ID + langkah |
-| Sidik jari sama dengan rilis sebelumnya | langkah pembanding `publish-release` | ya | sidik jari tercetak |
+| Sidik jari sama dengan rilis sebelumnya | `python3 tools/cek_sidik_jari_apk.py --harap <anchor> app-release/*.apk` | ya | keluaran `OK` per APK |
 
 ## 2. Instalasi dan pembaruan di perangkat
 
@@ -69,7 +69,7 @@ keluaran perintah, atau tangkapan layar dengan versi aplikasi terlihat.
 | Analisis kode | CodeQL | ya | run ID |
 | Pemindaian sumber seluler | MobSFScan | ya | run ID |
 | Keamanan workflow | actionlint + zizmor | ya | run ID |
-| Dependensi berisiko tinggi | dependency review | ya | run ID |
+| Dependensi berisiko tinggi | dependency review (**hanya event `pull_request`**; pada commit rilis berstatus `skipped` dan bukan bukti) | ya | run ID PR |
 | Kebocoran memori/trafik | `leak-emulator` + `leak-lab` | ya | run ID |
 | Konsistensi dokumen | `python3 .github/scripts/periksa-dokumen.py` | ya | `BERSIH` |
 | Tes unit + instrumented | `infra-test` | ya | run ID + jumlah tes |
