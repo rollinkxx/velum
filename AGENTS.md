@@ -27,9 +27,11 @@
 - Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
   (audited `main` @ `39069706cf02adbdd808fc61be2d5f4401ccf974`, tag `v0.1.13`)
 - Latest comprehensive audit: `docs/audits/2026-09-21-comprehensive-audit.md`
-- Latest release: `v0.1.23` (`0ff6f68`). Delta kode aplikasi sejak `v0.1.22`
-  (`40ba5ad`) kosong: hanya `AGENTS.md`, `CHANGELOG.md`, `docs/**`, dan
-  `version.properties`.
+- Latest release: `v0.1.24` (`b42fce0`, tag `v0.1.24`). Delta kode sejak `v0.1.22`
+  (`40ba5ad`) kini mencakup pemeriksaan pembaruan: pemicu `onStart`, jeda minimum
+  5 menit, backoff 5→160 menit, dan perbaikan recreation.
+- Audit pra-rilis `v0.1.24` (AUD) mencakup `0ff6f68..ace3279`; temuan P1/P2
+  diperbaiki setelah audit (`8ca23a7`) dan diverifikasi lewat CI, bukan audit ulang.
 - Unaudited code window: `8660ba5..40ba5ad` (87 berkas, +3222/−188, termasuk
   `fix/update-hardening`, `fix/ui-disclaimer-footer`, dan persiapan `v0.1.21`/
   `v0.1.22`). Jangan menganggapnya teraudit sampai ada laporan baru.
