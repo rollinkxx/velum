@@ -58,6 +58,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private val updateWorker = Executors.newSingleThreadExecutor()
     private val downloadWorker = Executors.newSingleThreadExecutor()
     private val downloadCancel = AtomicBoolean(false)
+
+    /** Menjaga agar dua onStart beruntun tidak mengantrekan dua cek rilis. */
+    private val updateCheckInFlight = AtomicBoolean(false)
     private lateinit var updatePopup: UpdatePopupController
     private var updateDialog: UpdateDialog? = null
     private var appDialog: AlertDialog? = null
@@ -162,7 +165,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         createdFromState = savedInstanceState != null
         skipNextUpdateCheck = createdFromState
         updatePopup = UpdatePopupController(appUpdateSession)
-        cleanupStaleUpdateFiles()
+        if (!createdFromState) cleanupStaleUpdateFiles()
 
         // Controller membuka penyimpanan terenkripsi lewat Prefs.of: bila keystore
         // perangkat gagal, tidak ada tempat aman untuk kunci privat dan aplikasi tidak
@@ -279,7 +282,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         if (::controller.isInitialized) controller.destroy()
         downloadCancel.set(true)
         downloadWorker.shutdownNow()
-        if (!installerLaunched && !awaitingInstallPermission) {
+        // Rotasi membawa Activity ini ke onDestroy; APK yang sudah terunduh harus
+        // bertahan agar pengguna tidak mengunduh ulang.
+        if (!isChangingConfigurations && !installerLaunched && !awaitingInstallPermission) {
             pendingInstallFile?.delete()
             pendingInstallFile = null
         }
@@ -340,6 +345,15 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
      * request atau popup baru.
      */
     private fun checkForUpdates() {
+        if (!updateCheckInFlight.compareAndSet(false, true)) return
+        try {
+            checkForUpdatesTerjadwal()
+        } finally {
+            updateCheckInFlight.set(false)
+        }
+    }
+
+    private fun checkForUpdatesTerjadwal() {
         val prefs = Prefs.of(this)
         val startedAt = System.currentTimeMillis()
         if (!UpdateChecker.shouldCheck(

@@ -3,6 +3,35 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.27] - 2026-12-13
+
+### Fixed
+- **Galat disk tidak lagi dilaporkan sebagai galat jaringan** (`SEC-DLERR-001`).
+  Kegagalan `FileOutputStream`, `write`, checksum, dan penyalinan berkas dipetakan
+  ke `FILE`; pengguna tidak lagi diminta memeriksa Wi-Fi saat penyimpanan penuh.
+- **Koneksi tidak bocor saat `responseCode` melempar** (`SEC-FDLEAK-001`) di
+  `UpdateUrlPolicy.openConnection` dan `UpdateDownloader.openHttps`.
+- **APK yang sudah terunduh bertahan saat rotasi layar** (`AUD-WIN-004`):
+  pembersihan berkas dilewati ketika Activity dibuat ulang, dan `onDestroy` tidak
+  menghapus APK bila `isChangingConfigurations`.
+- **Dua cek rilis tidak bisa berjalan bersamaan** (`AUD-WIN-003`):
+  `AtomicBoolean` in-flight di `checkForUpdates`.
+
+### Changed
+- Gate rilis: run `leak-lab` harus berasal dari commit leluhur `TAG_SHA`
+  (diverifikasi lewat API compare), bukan sekadar sukses di `main`
+  (`OPS-P3-04`).
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
+- CI PR dan gate `main` pada commit rilis.
+
+### Risiko residual
+- Intent installer implisit (`SEC-INTENT-001`) belum diubah; dampaknya salah
+  aplikasi/DoS, bukan penggantian APK, karena sidik jari penandatangan tetap
+  mengikat pembaruan.
+- Lapisan perangkat dan WebRTC runtime tetap `NOT RUN`.
+
 ## [0.1.26] - 2026-12-13
 
 ### Added
