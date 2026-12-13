@@ -3,6 +3,35 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.29] - 2026-12-13
+
+### Removed
+- **Jalur sambung sinkron legacy** yang tidak pernah dipanggil produksi:
+  `VelumConnectionContract.connect`/`connectWithFallback`,
+  `VelumEndpointFallback.tryPortFallback`/`tryValidatedEndpointFallback`,
+  `EndpointProbe.invalidateFailedEndpoint`, dan `VelumVerifiedChoice` beserta tesnya.
+  Produksi tetap memakai `VelumAsyncConnection`. **−428 baris**, tanpa perubahan perilaku.
+
+### Kept, dengan alasan
+- **`VelumTileService`** dipertahankan: kriteria B1/B2 gagal (satu-satunya akses Quick
+  Settings; tombol utama bukan pengganti setara). AUD, UIX, dan SEC berbeda pendapat;
+  aturan rencana menuntut keempat kriteria terpenuhi, jadi fitur tidak dibuang.
+- **Penyegaran kandidat DoH** dipertahankan: AUD menilai B2/B4 gagal (tidak ada jalur
+  pengganti; menyentuh pemilihan endpoint dan `Prefs`). SEC/UIX mengusulkan buang,
+  tetapi syarat AUD tidak terpenuhi.
+
+### Verification
+- Tes: **320 unit + 12 instrumented** (berkurang hanya tes untuk kode yang dihapus).
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
+- CI PR dan gate `main` pada commit rilis.
+
+### Risiko residual
+- `SEC-STORE-001`, `SEC-INTENT-001`, `AUD-STAB-003/004`, checksum `gradle-wrapper.jar`,
+  dan penguatan gate dokumen belum dikerjakan.
+- `libwg.so`/`libwg-quick.so` (±306 KB) disebut OPS sebagai kandidat hemat; **tidak**
+  dibuang karena belum ada bukti perangkat bahwa tunnel tetap berfungsi tanpanya.
+- Lapisan perangkat dan WebRTC runtime tetap `NOT RUN`.
+
 ## [0.1.28] - 2026-12-13
 
 ### Changed
