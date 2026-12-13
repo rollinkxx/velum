@@ -149,26 +149,26 @@ class UpdateCheckerTest {
     }
 
     @Test
-    fun throttleUsesSixHourInterval() {
+    fun throttleUsesFiveMinuteGuard() {
         val now = 1_000_000_000_000L
-        val interval = UpdateChecker.CHECK_INTERVAL_MS
+        val guard = UpdateChecker.CHECK_INTERVAL_MS
 
-        assertEquals(6L * 60L * 60L * 1000L, interval)
-        assertFalse(UpdateChecker.shouldCheck(now - interval + 1, now, manual = false))
-        assertTrue(UpdateChecker.shouldCheck(now - interval, now, manual = false))
+        assertEquals(5L * 60L * 1000L, guard)
+        assertFalse(UpdateChecker.shouldCheck(now - guard + 1, now, manual = false))
+        assertTrue(UpdateChecker.shouldCheck(now - guard, now, manual = false))
     }
 
     @Test
-    fun backoffDoublesAndCapsAtTwentyFourHours() {
-        val interval = UpdateChecker.CHECK_INTERVAL_MS
-        val expected = listOf(6L, 12L, 24L, 24L, 24L, 24L)
+    fun backoffDoublesFromFiveMinutes() {
+        val minute = 60L * 1000L
+        val expected = listOf(5L, 10L, 20L, 40L, 80L, 160L)
 
-        for ((streak, hours) in expected.withIndex()) {
-            assertEquals(hours * 60L * 60L * 1000L, UpdateChecker.intervalForFailStreak(streak))
+        for ((streak, minutes) in expected.withIndex()) {
+            assertEquals(minutes * minute, UpdateChecker.intervalForFailStreak(streak))
         }
-        assertEquals(24L * 60L * 60L * 1000L, UpdateChecker.intervalForFailStreak(6))
-        assertEquals(24L * 60L * 60L * 1000L, UpdateChecker.intervalForFailStreak(99))
-        assertEquals(interval, UpdateChecker.intervalForFailStreak(-1))
+        assertEquals(160L * minute, UpdateChecker.intervalForFailStreak(6))
+        assertEquals(160L * minute, UpdateChecker.intervalForFailStreak(99))
+        assertEquals(5L * minute, UpdateChecker.intervalForFailStreak(-1))
     }
 
     @Test
@@ -176,7 +176,7 @@ class UpdateCheckerTest {
         val now = 1_000_000_000_000L
         val interval = UpdateChecker.intervalForFailStreak(2)
 
-        assertEquals(24L * 60L * 60L * 1000L, interval)
+        assertEquals(20L * 60L * 1000L, interval)
         assertFalse(
             UpdateChecker.shouldCheck(
                 now - interval + 1, now, manual = false, failStreak = 2

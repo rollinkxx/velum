@@ -179,7 +179,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         refreshStaticInfo()
         loadCachedUpdate()
         requestNotificationPermissionIfNeeded()
-        checkForUpdates()
     }
 
     /**
@@ -222,6 +221,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         controller.applyCurrentState()
         main.removeCallbacks(showUpdateRunnable)
         main.postDelayed(showUpdateRunnable, UPDATE_POPUP_DELAY_MS)
+        // Cek pembaruan setiap aplikasi dibuka, bukan hanya saat proses dibuat.
+        // Rotasi layar juga memanggil onStart, jadi recreation dilewati agar tidak
+        // memicu permintaan jaringan hanya karena layar diputar.
+        if (!createdFromState) checkForUpdates()
         // Pulihkan tiker & denyut bila tunnel masih UP dari sesi sebelumnya.
         startTicker()
         if (controller.state == Tunnel.State.UP) {
