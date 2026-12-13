@@ -134,7 +134,8 @@ class UpdateDownloader {
             tracker.failed(UpdateDownloadError.NETWORK)
             emit()
             tracker.state
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.w("Velum", "unduhan gagal tak terduga", e)
             tracker.failed(UpdateDownloadError.FILE)
             emit()
             tracker.state
@@ -144,52 +145,55 @@ class UpdateDownloader {
         }
     }
 
-    private fun downloadFile(
-        url: String,
-        target: File,
-        isCancelled: () -> Boolean,
-        progress: (Long, Long) -> Unit
-    ): Unit? {
+    /** Membuka koneksi, menjalankan blok, lalu menutupnya walau blok melempar. */
+    private inline fun <T> withConnection(url: String, block: (HttpURLConnection) -> T): T {
         val connection = openHttps(url)
-        try {
-            val total = connection.contentLengthLong
-            if (total > MAX_APK_BYTES) throw IOException("APK terlalu besar")
-            connection.inputStream.use { input ->
-                val berkas = try {
-                    FileOutputStream(target)
-                } catch (e: IOException) {
-                    throw FileIoException(e)
-                }
-                berkas.use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var bytes = 0L
-                    progress(0L, total)
-                    while (true) {
-                        if (isCancelled()) return null
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        try {
-                            output.write(buffer, 0, read)
-                        } catch (e: IOException) {
-                            throw FileIoException(e)
-                        }
-                        bytes += read
-                        if (bytes > MAX_APK_BYTES) throw IOException("APK terlalu besar")
-                        progress(bytes, total)
-                    }
-                }
-            }
-            if (isCancelled()) return null
-            return Unit
+        return try {
+            block(connection)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun fetchText(url: String): String {
-        val connection = openHttps(url)
-        try {
-            val input = connection.inputStream
+    private fun downloadFile(
+        url: String,
+        target: File,
+        isCancelled: () -> Boolean,
+        progress: (Long, Long) -> Unit
+    ): Unit? = withConnection(url) { connection ->
+        val total = connection.contentLengthLong
+        if (total > MAX_APK_BYTES) throw IOException("APK terlalu besar")
+        connection.inputStream.use { input ->
+            val berkas = try {
+                FileOutputStream(target)
+            } catch (e: IOException) {
+                throw FileIoException(e)
+            }
+            berkas.use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var bytes = 0L
+                progress(0L, total)
+                while (true) {
+                    if (isCancelled()) return null
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    try {
+                        output.write(buffer, 0, read)
+                    } catch (e: IOException) {
+                        throw FileIoException(e)
+                    }
+                    bytes += read
+                    if (bytes > MAX_APK_BYTES) throw IOException("APK terlalu besar")
+                    progress(bytes, total)
+                }
+            }
+        }
+        if (isCancelled()) return null
+        Unit
+    }
+
+    private fun fetchText(url: String): String = withConnection(url) { connection ->
+        connection.inputStream.use { input ->
             val buffer = ByteArray(4096)
             val text = StringBuilder()
             while (true) {
@@ -198,9 +202,7 @@ class UpdateDownloader {
                 if (text.length + read > 64 * 1024) throw IOException("checksum terlalu besar")
                 text.append(String(buffer, 0, read, Charsets.UTF_8))
             }
-            return text.toString()
-        } finally {
-            connection.disconnect()
+            text.toString()
         }
     }
 

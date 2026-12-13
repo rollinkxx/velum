@@ -97,10 +97,29 @@ object ReconnectMonitor {
      * Menghentikan monitor dan seluruh pekerjaan asynchronous.
      * Dipanggil saat disconnect manual, VpnService destruction/revoke, atau intent OFF.
      */
-    @Synchronized
     fun stop(context: Context) {
-        val cb = callback
-        callback = null
+        // Snapshot di dalam kunci, aksi di luar kunci. `Operation.cancel()` memanggil
+        // callback secara sinkron dan callback itu bisa masuk kembali ke `VelumTunnel`;
+        // memegang monitor ini saat cancel membentuk urutan RM→VT yang berlawanan
+        // dengan VT→RM di `VelumTunnel.refreshState` (temuan `AUD-STAB-001`).
+        val cb: ConnectivityManager.NetworkCallback?
+        val koneksi: VelumAsyncConnection.Operation?
+        val ulang: ScheduledFuture<*>?
+        val pekerja: ExecutorService?
+        val penjadwal: ScheduledExecutorService?
+        synchronized(this) {
+            cb = callback
+            callback = null
+            koneksi = activeConnection
+            activeConnection = null
+            ulang = activeRetry
+            activeRetry = null
+            pekerja = recoveryWorker
+            recoveryWorker = null
+            penjadwal = retryScheduler
+            retryScheduler = null
+            asyncConnection = null
+        }
         if (cb != null) {
             try {
                 context.applicationContext
@@ -110,15 +129,10 @@ object ReconnectMonitor {
                 VelumLog.w(TAG, "gagal melepas network callback", e)
             }
         }
-        activeConnection?.cancel()
-        activeConnection = null
-        activeRetry?.cancel(false)
-        activeRetry = null
-        recoveryWorker?.shutdownNow()
-        retryScheduler?.shutdownNow()
-        recoveryWorker = null
-        retryScheduler = null
-        asyncConnection = null
+        koneksi?.cancel()
+        ulang?.cancel(false)
+        pekerja?.shutdownNow()
+        penjadwal?.shutdownNow()
         bouncing.release()
     }
 
@@ -170,7 +184,8 @@ object ReconnectMonitor {
         app.getSystemService(ConnectivityManager::class.java)
             ?.getNetworkCapabilities(network)
             ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        VelumLog.d(TAG, "kapabilitas jaringan tidak terbaca", e)
         false
     }
 

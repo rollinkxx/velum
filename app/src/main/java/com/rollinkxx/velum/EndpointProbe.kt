@@ -183,8 +183,11 @@ object EndpointProbe {
         (fetchDoh(DOH_URL) + fetchDoh(DOH_URL_V6)).distinct().take(VelumDoh.MAX_STORED)
 
     private fun fetchDoh(url: String): List<String> {
-        val conn = (URL(url).openConnection() as HttpURLConnection)
+        val conn: HttpURLConnection
         return try {
+            conn = (URL(url).openConnection() as HttpURLConnection)
+            // DoH tidak boleh mengikuti redirect: tujuan lain bukan resolver yang dipercaya.
+            conn.instanceFollowRedirects = false
             conn.connectTimeout = DOH_TIMEOUT_MS
             conn.readTimeout = DOH_TIMEOUT_MS
             conn.setRequestProperty("Accept", "application/dns-json")
@@ -192,10 +195,9 @@ object EndpointProbe {
             conn.useCaches = false
             if (conn.responseCode !in 200..299) return emptyList()
             VelumDoh.parseAddresses(conn.inputStream.use { VelumIo.readUtf8Bounded(it, DOH_MAX_BYTES) })
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "kueri DoH gagal", e)
             emptyList()
-        } finally {
-            conn.disconnect()
         }
     }
 
@@ -298,7 +300,8 @@ object EndpointProbe {
                 .filter { it.second >= 0 }
                 .sortedBy { it.second }
                 .map { it.first }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "probe paralel gagal", e)
             emptyList()
         } finally {
             executor.shutdownNow()

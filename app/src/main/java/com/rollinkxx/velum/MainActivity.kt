@@ -664,7 +664,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 currentVersionCode = BuildConfig.VERSION_CODE.toLong(),
                 installedSignerSha256 = signerSha256(installed)
             )
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.w("Velum", "verifikasi APK tidak terbaca", e)
             UpdateApkVerification.Unreadable
         }
     }
@@ -866,7 +867,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     @Suppress("DEPRECATION")
     private fun appVersionName(): String = try {
         packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        VelumLog.d("Velum", "versionName tidak terbaca", e)
         "?"
     }
 

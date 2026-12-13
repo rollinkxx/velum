@@ -166,6 +166,8 @@ object VelumApi {
             if (perStageTimeout <= 0) throw IOException("anggaran uji trace habis")
             conn.connectTimeout = perStageTimeout
             conn.readTimeout = perStageTimeout
+            // Trace harus datang dari host yang diminta; redirect lintas origin ditolak.
+            conn.instanceFollowRedirects = false
             conn.setRequestProperty("User-Agent", USER_AGENT)
             // Soket baru untuk setiap uji: jangan pakai koneksi dari sebelum tunnel aktif.
             conn.setRequestProperty("Connection", "close")

@@ -227,8 +227,14 @@ object VelumTunnel : Tunnel {
         }
     }
 
-    /** Sinkronkan status dengan backend (mis. setelah proses dibuat ulang). Blocking. */
-    @Synchronized
+    /**
+     * Sinkronkan status dengan backend (mis. setelah proses dibuat ulang). Blocking.
+     *
+     * Sengaja TIDAK `@Synchronized`: `onStateChange` memanggil `ReconnectMonitor`, dan
+     * `ReconnectMonitor.stop` pada gilirannya bisa memanggil kembali ke `VelumTunnel`.
+     * Memegang monitor `VelumTunnel` di sini membentuk urutan kunci VT→RM dan RM→VT
+     * (temuan `AUD-STAB-001`). State tetap dijaga `stateLock` di dalam `onStateChange`.
+     */
     fun refreshState(context: Context): Tunnel.State {
         val s = backend(context).getState(this)
         // Jangan hanya menulis field `state`: proses baru harus menjalankan bookkeeping
@@ -309,7 +315,8 @@ object VelumTunnel : Tunnel {
                 if (p.latestHandshakeEpochMillis > hs) hs = p.latestHandshakeEpochMillis
             }
             TrafficStats(rx, tx, hs)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "statistik lalu lintas tidak terbaca", e)
             null
         }
     }
@@ -331,7 +338,8 @@ object VelumTunnel : Tunnel {
         val b = backend ?: return null
         return try {
             AlwaysOnState(b.isAlwaysOn(), b.isLockdownEnabled())
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            VelumLog.d(TAG, "keadaan always-on tidak terbaca", e)
             null
         }
     }
