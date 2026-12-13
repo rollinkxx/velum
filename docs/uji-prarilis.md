@@ -61,6 +61,9 @@ keluaran perintah, atau tangkapan layar dengan versi aplikasi terlihat.
 | "Nanti" dihormati per sesi | uji manual | tidak | popup tidak muncul lagi di sesi itu |
 | Dialog lain terbuka saat update tersedia | uji manual | tidak | popup diantrekan |
 | Keystore tidak tersedia | perangkat tanpa keystore | tidak | dialog modal + aplikasi menutup |
+| Pembaca layar (TalkBack) pada dialog pembaruan | uji manual bila ada waktu | tidak (opsional, **tidak memblokir**) | persen dibacakan tiap ~10% |
+
+Baris bertanda **opsional** tidak memblokir rilis dan tidak dicatat sebagai risiko residual; nilainya untuk pengguna yang menjalankan pembaca layar, bukan untuk semua pengguna.
 
 ## 6. Keamanan dan kualitas otomatis
 
