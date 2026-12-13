@@ -3,7 +3,7 @@ package com.rollinkxx.velum
 import android.app.Activity
 import android.widget.TextView
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -67,22 +67,26 @@ class UpdateDialogTest {
 
     @Test
     fun progressTextUpdatesAtTenPercentBoundary() {
-        val (_, dialog) = dialogBaru()
+        val (activity, dialog) = dialogBaru()
         val status = dialog.findViewById(R.id.updateDialogStatus) as TextView
         val progress = dialog.findViewById(R.id.updateProgress) as android.widget.ProgressBar
         val total = 1000L
 
         dialog.setDownloading()
         dialog.setProgress(0L, total)
-        val awal = status.text.toString()
-        assertTrue("persen awal harus tampil", awal.contains("0"))
+        val awal = activity.getString(R.string.update_downloading_percent, 0)
+        assertEquals(awal, status.text.toString())
 
         dialog.setProgress(90L, total)
         assertEquals("9% masih ditahan", awal, status.text.toString())
         assertEquals(9, progress.progress)
 
         dialog.setProgress(100L, total)
-        assertNotEquals("tepat 10 poin harus memperbarui", awal, status.text.toString())
+        assertEquals(
+            "tepat 10 poin harus memperbarui",
+            activity.getString(R.string.update_downloading_percent, 10),
+            status.text.toString()
+        )
         assertEquals(10, progress.progress)
 
         dialog.dismiss()
@@ -90,33 +94,51 @@ class UpdateDialogTest {
 
     @Test
     fun progressTextAlwaysShowsHundredAndResetsAfterNewDownload() {
-        val (_, dialog) = dialogBaru()
+        val (activity, dialog) = dialogBaru()
         val status = dialog.findViewById(R.id.updateDialogStatus) as TextView
         val total = 1000L
 
         dialog.setDownloading()
         dialog.setProgress(990L, total)
-        val sembilanPuluhSembilan = status.text.toString()
+        assertEquals(
+            activity.getString(R.string.update_downloading_percent, 99),
+            status.text.toString()
+        )
 
         dialog.setProgress(1000L, total)
-        assertNotEquals("100% selalu diperbarui", sembilanPuluhSembilan, status.text.toString())
-        assertTrue(status.text.toString().contains("100"))
+        assertEquals(
+            "100% selalu diperbarui",
+            activity.getString(R.string.update_downloading_percent, 100),
+            status.text.toString()
+        )
 
         dialog.setDownloading()
         dialog.setProgress(50L, total)
-        assertTrue("setelah reset, persen pertama tampil lagi", status.text.toString().contains("5"))
+        assertEquals(
+            "setelah reset, persen pertama tampil lagi",
+            activity.getString(R.string.update_downloading_percent, 5),
+            status.text.toString()
+        )
 
         dialog.dismiss()
     }
 
     @Test
     fun progressWithUnknownTotalStaysIndeterminate() {
-        val (_, dialog) = dialogBaru()
+        val (activity, dialog) = dialogBaru()
         val progress = dialog.findViewById(R.id.updateProgress) as android.widget.ProgressBar
+        val status = dialog.findViewById(R.id.updateDialogStatus) as TextView
 
         dialog.setDownloading()
+        dialog.setProgress(500L, 1000L)
+        assertFalse("total diketahui harus determinate", progress.isIndeterminate)
+
         dialog.setProgress(500L, 0L)
-        assertTrue(progress.isIndeterminate)
+        assertTrue("total tidak diketahui harus indeterminate", progress.isIndeterminate)
+        assertEquals(
+            activity.getString(R.string.update_downloading),
+            status.text.toString()
+        )
 
         dialog.dismiss()
     }
