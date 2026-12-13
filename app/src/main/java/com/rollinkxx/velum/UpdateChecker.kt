@@ -46,15 +46,19 @@ sealed class UpdateResult {
 object UpdateChecker {
     const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/rollinkxx/velum/releases/latest"
-    const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
+    /**
+     * Jeda minimum antar pemeriksaan otomatis. Ini penjaga anti-duplikat (buka-tutup
+     * cepat, recreation), bukan interval rilis: cek dijalankan setiap aplikasi dibuka.
+     */
+    const val CHECK_INTERVAL_MS = 5L * 60L * 1000L
 
     /**
      * Interval pemeriksaan berikutnya setelah [failStreak] kegagalan berturut-turut:
-     * 6, 12, lalu 24 jam (cap). Nilai negatif diperlakukan sebagai 0.
+     * 5, 10, 20, 40, 80, lalu 160 menit (cap 6 jam). Nilai negatif dianggap 0.
      */
     fun intervalForFailStreak(failStreak: Int): Long =
         (CHECK_INTERVAL_MS * (1L shl failStreak.coerceIn(0, 5)))
-            .coerceAtMost(24L * 60L * 60L * 1000L)
+            .coerceAtMost(6L * 60L * 60L * 1000L)
 
     /**
      * Apakah pemeriksaan pembaruan boleh dijalankan. [manual] selalu boleh; jam yang
