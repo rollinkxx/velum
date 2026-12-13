@@ -21,6 +21,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ### Fixed
 - Asersi `UpdateDialogTest` memakai perbandingan eksak (bukan `contains`) dan
   menguji cabang `total = 0`.
+- **`leak-emulator` kini terpicu oleh perubahan `app/src/main/**`**
+  (`AUD-WIN-002`). Sebelumnya perubahan kode tunnel produksi bisa lolos tanpa
+  uji route/leak; hanya `version.properties` yang memicunya saat rilis.
+- **Klaim usang di dokumen dicabut** (`AUD-WIN-001`): `docs/uji-leak.md` dan
+  `docs/device-compatibility.md` menyatakan kode tes tidak berubah setelah
+  `8660ba5`, padahal `VpnRouteContractTest`, `AlwaysOnLockdownTest`, dan
+  `TestSupport` berubah. Status kini mengutip run `49097159140` pada `5323ad4`
+  dan run `48973138274` pada `40ba5ad`.
 
 ### Verification
 - `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
