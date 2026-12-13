@@ -292,6 +292,7 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         if (keepExcluded.isNotEmpty()) ed.putStringSet(K_EXCLUDED, keepExcluded)
         if (keepBoot != null) ed.putString(K_BOOT, keepBoot)
         if (keepManual != null) ed.putString(K_MANUAL_EP, keepManual)
+        pendingEndpoint = null
         if (!ed.commit()) throw StorageException("penyimpanan lokal tidak dapat dibersihkan")
     }
 

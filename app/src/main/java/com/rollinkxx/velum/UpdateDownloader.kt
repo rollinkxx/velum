@@ -193,16 +193,17 @@ class UpdateDownloader {
     }
 
     private fun fetchText(url: String): String = withConnection(url) { connection ->
-        val input = connection.inputStream
-        val buffer = ByteArray(4096)
-        val text = StringBuilder()
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            if (text.length + read > 64 * 1024) throw IOException("checksum terlalu besar")
-            text.append(String(buffer, 0, read, Charsets.UTF_8))
+        connection.inputStream.use { input ->
+            val buffer = ByteArray(4096)
+            val text = StringBuilder()
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (text.length + read > 64 * 1024) throw IOException("checksum terlalu besar")
+                text.append(String(buffer, 0, read, Charsets.UTF_8))
+            }
+            text.toString()
         }
-        text.toString()
     }
 
     private fun openHttps(url: String): HttpURLConnection {

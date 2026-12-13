@@ -183,8 +183,11 @@ object EndpointProbe {
         (fetchDoh(DOH_URL) + fetchDoh(DOH_URL_V6)).distinct().take(VelumDoh.MAX_STORED)
 
     private fun fetchDoh(url: String): List<String> {
-        val conn = (URL(url).openConnection() as HttpURLConnection)
+        val conn: HttpURLConnection
         return try {
+            conn = (URL(url).openConnection() as HttpURLConnection)
+            // DoH tidak boleh mengikuti redirect: tujuan lain bukan resolver yang dipercaya.
+            conn.instanceFollowRedirects = false
             conn.connectTimeout = DOH_TIMEOUT_MS
             conn.readTimeout = DOH_TIMEOUT_MS
             conn.setRequestProperty("Accept", "application/dns-json")
@@ -195,8 +198,6 @@ object EndpointProbe {
         } catch (e: Exception) {
             VelumLog.d(TAG, "kueri DoH gagal", e)
             emptyList()
-        } finally {
-            conn.disconnect()
         }
     }
 

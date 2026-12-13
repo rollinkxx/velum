@@ -3,6 +3,35 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.28] - 2026-12-13
+
+### Changed
+- **Observabilitas galat senyap.** Sebelas `catch (_: Exception)` kini mencatat
+  penyebab lewat `VelumLog` — level `d` untuk jalur sering (statistik, DoH, probe
+  TCP, kapabilitas jaringan), level `w` untuk kegagalan langka (unduhan, verifikasi
+  APK). Perilaku tidak berubah.
+- **Satu jalur penutupan koneksi.** `UpdateDownloader` memakai helper
+  `withConnection`, sehingga unduhan dan checksum tidak bisa lupa `disconnect()`.
+
+### Fixed
+- **DoH dan trace menolak redirect otomatis** (`SEC-NET-001/002`). Resolver dan
+  host trace tidak boleh dipindahkan ke origin lain oleh respons 3xx.
+- **Stream checksum ditutup** lewat `use`, bukan mengandalkan `disconnect()`.
+- **`Prefs.clear()` membuang `pendingEndpoint`** di memori, bukan hanya nilai di
+  penyimpanan.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
+- CI PR dan gate `main` pada commit rilis.
+
+### Risiko residual
+- `AUD-STAB-001` (dugaan lock-order pada `ReconnectMonitor`/`VelumTunnel`) belum
+  diubah: menunggu rantai kunci `file:baris` yang pasti sebelum menyentuh kode
+  konkurensi.
+- `SEC-STORE-001` (`Prefs.open` membungkus semua galat sebagai keystore) belum
+  diubah karena menuntut alur UI kedua untuk galat penyimpanan.
+- Lapisan perangkat dan WebRTC runtime tetap `NOT RUN`.
+
 ## [0.1.27] - 2026-12-13
 
 ### Fixed
