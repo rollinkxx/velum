@@ -134,6 +134,27 @@ Tes: `app/src/androidTest/.../VpnRouteContractTest.kt` dan
 Menjalankan: GitHub → Actions → `leak-emulator` → Run workflow. Laporan di
 artifact `leak-emulator-reports`.
 
+## 3b. STATIS (unit test, tanpa perangkat)
+
+`app/src/test/java/com/rollinkxx/velum/JalurLangsungTest.kt` menjaga agar tidak
+ada jalur jaringan langsung baru di luar tunnel. Tes memindai `app/src/main` dan
+gagal bila menemukan `java.net.Socket`, `DatagramSocket`, `HttpURLConnection`,
+`URL(`, `WebView`, atau `setJavaScriptEnabled` pada berkas yang tidak terdaftar.
+
+Berkas yang diizinkan beserta alasannya:
+
+| Berkas | Alasan |
+|---|---|
+| `UpdateDownloader.kt` | unduh APK pembaruan dari GitHub lewat HTTPS |
+| `VelumApi.kt` | registrasi WARP harus terjadi sebelum tunnel aktif |
+| `EndpointProbe.kt` | probe konektivitas sebelum tunnel dibentuk |
+
+Tes kedua memastikan tidak ada `WebView` sama sekali di `app/src/main`. Ini
+menutup lapisan "WebRTC/lokal" pada tingkat statis; pembuktian runtime tetap
+`NOT RUN` sampai ada uji perangkat. Split tunneling (`VelumTunnel.kt:350`,
+`excludeApplications`) adalah bypass yang disengaja oleh pengguna, bukan
+kebocoran.
+
 ## 4. REAL DEVICE
 
 Workflow: `.github/workflows/leak-real.yml` (manual, `runs-on: [self-hosted,
