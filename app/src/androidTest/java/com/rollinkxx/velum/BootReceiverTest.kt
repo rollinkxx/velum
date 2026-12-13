@@ -44,11 +44,21 @@ class BootReceiverTest {
 
         BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
-        val record = VelumDiagnostics.decodeBoot(prefs.bootRecord)
+        // Receiver menulis catatan boot di thread latar; tunggu sampai terlihat.
+        val record = VelumDiagnostics.decodeBoot(tungguCatatanBoot(prefs))
         assertNotNull(record)
         assertEquals(VelumDiagnostics.BOOT_NO_VPN, record?.outcome)
         assertTrue(prefs.wasUp)
         assertFalse(VelumTunnel.state == com.wireguard.android.backend.Tunnel.State.UP)
+    }
+
+    private fun tungguCatatanBoot(prefs: Prefs, batasMs: Long = 5_000): String? {
+        val akhir = System.currentTimeMillis() + batasMs
+        while (System.currentTimeMillis() < akhir) {
+            prefs.bootRecord?.let { return it }
+            Thread.sleep(25)
+        }
+        return prefs.bootRecord
     }
 
     @Test
