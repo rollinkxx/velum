@@ -3,6 +3,39 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.25] - 2026-12-13
+
+### Fixed
+- **Ringkasan pembaruan tidak lagi dipotong 3 baris.** `updateDialogChangelog`
+  kehilangan `maxLines="3"` dan `ellipsize="end"`; induk dialog sudah `ScrollView`,
+  sehingga changelog panjang bisa dibaca utuh dan digulir.
+- **Progres unduhan diumumkan ke TalkBack.** `updateDialogStatus` diberi
+  `android:accessibilityLiveRegion="polite"` agar perubahan status dibacakan.
+
+### Added
+- **`tools/cek_sidik_jari_apk.py`**: membaca APK Signing Block v2 dan mencetak
+  SHA-256 sertifikat penandatangan; `--harap` membandingkan dengan anchor dan keluar
+  kode 1 bila berbeda. Dipakai di matriks pra-rilis agar verifikasi sidik jari tidak
+  bergantung pada log CI.
+
+### Changed
+- `docs/uji-prarilis.md`: baris sidik jari memakai alat baru; `dependency review`
+  dicatat hanya berjalan pada event `pull_request` (pada commit rilis `skipped`).
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
+- `bash tools/verify_release_identity.sh --tag v0.1.25`: lulus
+  (`versionName=0.1.25`, `versionCode=26 > 25`).
+- `python3 tools/cek_sidik_jari_apk.py --harap <anchor> app-release/*.apk`:
+  ketiga APK `OK` (dijalankan pada artifact rilis).
+- Bukti build/uji diambil dari gate CI pada commit tag: `Android tests
+  (infrastructure)`, `build` (`app-release` bertanda tangan), `leak-emulator`
+  pada commit tag, dan `leak-lab` di `main`.
+
+### Risiko residual
+- Efek TalkBack nyata belum diuji di perangkat fisik (`NOT RUN`); yang dibuktikan
+  hanya atribut layout ada dan XML valid. Baris manual matriks lain juga `NOT RUN`.
+
 ## [0.1.24] - 2026-12-12
 
 ### Changed
