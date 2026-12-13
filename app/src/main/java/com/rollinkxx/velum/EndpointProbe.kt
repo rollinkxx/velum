@@ -255,16 +255,6 @@ object EndpointProbe {
         }
     }
 
-    /** Invalidasi endpoint RTT yang gagal pada percobaan koneksi utama. */
-    @Deprecated("Hanya dipakai VelumConnectionContract.connect yang legacy")
-    fun invalidateFailedEndpoint(prefs: Prefs, failed: String?) {
-        if (VelumProbePolicy.shouldInvalidateSpeed(prefs.speedEndpoint, failed)) {
-            prefs.speedEndpoint = null
-            prefs.speedEndpointAt = 0L
-        }
-        if (prefs.workingEndpoint == failed) prefs.workingEndpoint = null
-    }
-
     /** Host kandidat yang layak diprobe; nama domain tidak diprobe (lihat [tcpRttMs]). */
     private fun candidateHosts(prefs: Prefs): List<String> {
         val hosts = LinkedHashSet<String>()

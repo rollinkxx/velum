@@ -74,17 +74,6 @@ class EndpointProbeTest {
     }
 
     @Test
-    fun invalidateFailedEndpointClearsSpeedAndWorkingCaches() {
-        prefs.speedEndpoint = "162.159.193.1:2408"
-        prefs.workingEndpoint = "162.159.193.1:2408"
-
-        EndpointProbe.invalidateFailedEndpoint(prefs, "162.159.193.1:2408")
-
-        assertNull(prefs.speedEndpoint)
-        assertNull(prefs.workingEndpoint)
-    }
-
-    @Test
     fun applyRotationClearsPendingCandidateThatWouldMaskNewEndpoint() {
         prefs.pendingEndpoint = "162.159.193.1:4500"
         prefs.workingEndpoint = "162.159.193.1:2408"

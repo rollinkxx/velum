@@ -14,66 +14,6 @@ object VelumConnectionContract {
     fun accepted(tunnelUp: Boolean, handshakeReady: Boolean, intentStale: Boolean): Boolean =
         tunnelUp && handshakeReady && !intentStale
 
-    /**
-     * Jalur sambung SINKRON warisan (legacy), **tidak dipakai produksi**.
-     *
-     * Sejak refactor async (PR #54) UI, ubin, boot, dan recovery memakai
-     * [VelumAsyncConnection], yang menjalankan fallback port/host sebagai state machine
-     * dan menunggu handshake lewat [VelumHandshakeWatcher]. Method ini dipertahankan
-     * sementara sebagai referensi urutan fallback yang teruji unit
-     * ([connectWithFallback]); jangan menambah pemanggil baru. Callee-nya
-     * ([VelumEndpointFallback.tryPortFallback], [VelumEndpointFallback.tryValidatedEndpointFallback],
-     * [EndpointProbe.invalidateFailedEndpoint]) ikut ditandai deprecated.
-     */
-    @Deprecated("Tidak dipakai produksi sejak refactor async; gunakan VelumAsyncConnection.connect()")
-    @Suppress("DEPRECATION")
-    fun connect(
-        context: Context,
-        prefs: Prefs,
-        maxWaitMs: Long = HANDSHAKE_WAIT_MS,
-        cancelled: () -> Boolean = { false }
-    ): Boolean {
-        val attemptedEndpoint = prefs.effectiveEndpoint
-        val connected = connectWithFallback(
-            cancelled = cancelled,
-            primary = {
-                establishAndVerify(context, prefs, maxWaitMs, cancelled) {
-                    VelumTunnel.up(context, prefs)
-                }
-            },
-            portFallback = {
-                EndpointProbe.invalidateFailedEndpoint(prefs, attemptedEndpoint)
-                VelumEndpointFallback.tryPortFallback(context, prefs, attemptedEndpoint, cancelled)
-            },
-            endpointFallback = {
-                VelumEndpointFallback.tryValidatedEndpointFallback(context, prefs, cancelled)
-            }
-        )
-        if (connected) VelumEndpointFallback.rememberWorkingEndpoint(prefs)
-        return connected
-    }
-
-    /**
-     * Urutan fallback yang dapat diuji tanpa Android: koneksi utama, lalu port resmi,
-     * lalu kandidat host lain. Setiap tahap berhenti bila niat pengguna sudah berubah.
-     *
-     * Warisan jalur sinkron; produksi memakai urutan yang sama di
-     * [VelumAsyncConnection]. Dipertahankan sebagai spesifikasi yang teruji unit.
-     */
-    @Deprecated("Jalur sinkron legacy; produksi memakai VelumAsyncConnection")
-    internal fun connectWithFallback(
-        cancelled: () -> Boolean,
-        primary: () -> Boolean,
-        portFallback: () -> Boolean,
-        endpointFallback: () -> Boolean
-    ): Boolean {
-        if (primary()) return true
-        if (cancelled()) return false
-        if (portFallback()) return true
-        if (cancelled()) return false
-        return endpointFallback()
-    }
-
     /** Satu primitive restart endpoint: transisi atomik lalu handshake wajib. */
     fun reconnect(
         context: Context,
