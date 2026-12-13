@@ -164,7 +164,7 @@ class VelumApiTest {
 
         assertEquals("on", trace.warp)
         assertEquals("SIN", trace.colo)
-        assertTrue(VelumFormat.isWarpActive(trace))
+        assertTrue(VelumTrace.isWarpActive(trace))
     }
 
     @Test

@@ -14,8 +14,8 @@ import org.junit.Test
  */
 class VelumTestResultTest {
 
-    private val aktif = VelumFormat.parseTrace("warp=on\ncolo=SIN\nip=1.2.3.4\n")
-    private val nonaktif = VelumFormat.parseTrace("warp=off\ncolo=SIN\n")
+    private val aktif = VelumTrace.parseTrace("warp=on\ncolo=SIN\nip=1.2.3.4\n")
+    private val nonaktif = VelumTrace.parseTrace("warp=off\ncolo=SIN\n")
     private val jam = 1_760_000_000_000L
 
     @Test
@@ -52,7 +52,7 @@ class VelumTestResultTest {
 
     @Test
     fun coloKosong_ditulisTanya() {
-        val tanpaColo = VelumFormat.parseTrace("warp=on\n")
+        val tanpaColo = VelumTrace.parseTrace("warp=on\n")
         assertEquals("?", VelumTestResult.of(true, tanpaColo, null, jam).colo)
     }
 

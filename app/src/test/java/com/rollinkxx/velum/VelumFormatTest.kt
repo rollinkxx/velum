@@ -15,7 +15,7 @@ class VelumFormatTest {
     @Test
     fun parseTrace_membacaBarisKunci() {
         val text = "fl=47f224\nip=188.114.99.7\nwarp=on\ncolo=DPS\nhttp=http/2\n"
-        val t = VelumFormat.parseTrace(text)
+        val t = VelumTrace.parseTrace(text)
         assertEquals("on", t.warp)
         assertEquals("DPS", t.colo)
         assertEquals("188.114.99.7", t.ip)
@@ -23,19 +23,19 @@ class VelumFormatTest {
 
     @Test
     fun parseTrace_kunciTakAda_jadiKosong() {
-        val t = VelumFormat.parseTrace("fl=47f224\nhttp=http/2\n")
+        val t = VelumTrace.parseTrace("fl=47f224\nhttp=http/2\n")
         assertEquals("", t.warp)
         assertEquals("", t.colo)
         assertEquals("", t.ip)
-        assertFalse(VelumFormat.isWarpActive(t))
+        assertFalse(VelumTrace.isWarpActive(t))
     }
 
     @Test
     fun isWarpActive_hanyaOnDanPlus() {
-        assertTrue(VelumFormat.isWarpActive(VelumFormat.parseTrace("warp=on")))
-        assertTrue(VelumFormat.isWarpActive(VelumFormat.parseTrace("warp=plus")))
-        assertFalse(VelumFormat.isWarpActive(VelumFormat.parseTrace("warp=off")))
-        assertFalse(VelumFormat.isWarpActive(VelumFormat.parseTrace("warp=")))
+        assertTrue(VelumTrace.isWarpActive(VelumTrace.parseTrace("warp=on")))
+        assertTrue(VelumTrace.isWarpActive(VelumTrace.parseTrace("warp=plus")))
+        assertFalse(VelumTrace.isWarpActive(VelumTrace.parseTrace("warp=off")))
+        assertFalse(VelumTrace.isWarpActive(VelumTrace.parseTrace("warp=")))
     }
 
     @Test
@@ -88,14 +88,14 @@ class VelumFormatTest {
         // Portal tawanan (captive portal) menjawab HTTP 200 dengan HTML. Tanpa penolakan
         // ini, keadaan itu dilaporkan sebagai "Belum aktif" — menuduh tunnel padahal
         // jaringannya yang meminta login lebih dulu.
-        assertFalse(VelumFormat.isUsable(VelumFormat.parseTrace("<html><body>Login Wi-Fi</body></html>")))
-        assertFalse(VelumFormat.isUsable(VelumFormat.parseTrace("")))
-        assertFalse(VelumFormat.isUsable(VelumFormat.parseTrace("warp=")))
+        assertFalse(VelumTrace.isUsable(VelumTrace.parseTrace("<html><body>Login Wi-Fi</body></html>")))
+        assertFalse(VelumTrace.isUsable(VelumTrace.parseTrace("")))
+        assertFalse(VelumTrace.isUsable(VelumTrace.parseTrace("warp=")))
         // Satu bidang yang dikenal saja sudah cukup membuktikan ini keluaran trace.
-        assertTrue(VelumFormat.isUsable(VelumFormat.parseTrace("warp=on")))
-        assertTrue(VelumFormat.isUsable(VelumFormat.parseTrace("colo=DPS")))
-        assertTrue(VelumFormat.isUsable(VelumFormat.parseTrace("ip=1.2.3.4")))
-        assertTrue(VelumFormat.isUsable(VelumFormat.parseTrace("warp=off\ncolo=SIN")))
+        assertTrue(VelumTrace.isUsable(VelumTrace.parseTrace("warp=on")))
+        assertTrue(VelumTrace.isUsable(VelumTrace.parseTrace("colo=DPS")))
+        assertTrue(VelumTrace.isUsable(VelumTrace.parseTrace("ip=1.2.3.4")))
+        assertTrue(VelumTrace.isUsable(VelumTrace.parseTrace("warp=off\ncolo=SIN")))
     }
 
     @Test

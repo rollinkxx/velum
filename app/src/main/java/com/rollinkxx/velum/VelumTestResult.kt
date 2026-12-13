@@ -64,13 +64,13 @@ data class VelumTestResult(
          */
         fun of(
             handshakeReady: Boolean,
-            trace: VelumFormat.TraceInfo?,
+            trace: VelumTrace.TraceInfo?,
             error: String?,
             atEpochMs: Long
         ): VelumTestResult = when {
             !handshakeReady -> VelumTestResult(Kind.NO_DATA, atEpochMs)
             error != null -> VelumTestResult(Kind.FAILED, atEpochMs, detail = error)
-            trace != null && VelumFormat.isWarpActive(trace) ->
+            trace != null && VelumTrace.isWarpActive(trace) ->
                 VelumTestResult(Kind.ACTIVE, atEpochMs, colo = trace.colo.ifEmpty { "?" })
             trace != null -> VelumTestResult(Kind.OFF, atEpochMs)
             else -> VelumTestResult(Kind.NO_DATA, atEpochMs)

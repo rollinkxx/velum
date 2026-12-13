@@ -87,10 +87,10 @@ class VpnRouteContractTest {
 
             // Sengaja memakai IP literal: tes ini tidak boleh gagal karena DNS
             // emulator, dan 1.1.1.1/cdn-cgi/trace tetap membuktikan egress WARP.
-            val trace = VelumFormat.parseTrace(traceText())
+            val trace = VelumTrace.parseTrace(traceText())
             assertTrue(
                 "lalu lintas IPv4 aplikasi tidak lewat WARP (warp=" + trace.warp + ", colo=" + trace.colo + ")",
-                VelumFormat.isWarpActive(trace)
+                VelumTrace.isWarpActive(trace)
             )
 
             // Pastikan resolver yang dipasang VpnService adalah resolver WARP.
@@ -118,11 +118,11 @@ class VpnRouteContractTest {
             Log.i("VelumLeakTest", "STEP=resolve_cloudflare_aaaa_start")
             val ipv6Address = resolveCloudflareIpv6()
             Log.i("VelumLeakTest", "STEP=resolve_cloudflare_aaaa_complete address=${ipv6Address.hostAddress}")
-            val ipv6Trace = VelumFormat.parseTrace(traceTextOverIpv6(ipv6Address))
+            val ipv6Trace = VelumTrace.parseTrace(traceTextOverIpv6(ipv6Address))
             assertTrue(
                 "egress IPv6 tidak menunjukkan WARP (address=" + ipv6Address.hostAddress +
                     ", warp=" + ipv6Trace.warp + ", colo=" + ipv6Trace.colo + ")",
-                VelumFormat.isWarpActive(ipv6Trace)
+                VelumTrace.isWarpActive(ipv6Trace)
             )
 
             // A unique DNS canary is sent by the app while VPN is active. The

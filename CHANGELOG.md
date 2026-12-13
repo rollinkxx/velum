@@ -3,6 +3,32 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.30] - 2026-12-13
+
+### Changed
+- **Pemisahan tanggung jawab pada kelas besar**, tanpa perubahan perilaku:
+  - `VelumTrace` memisahkan parsing/validasi `cdn-cgi/trace` dari `VelumFormat`.
+  - `UpdateFileStore` memusatkan direktori, pembersihan, dan penghapusan berkas unduhan
+    yang sebelumnya tersebar di `MainActivity`.
+  - `UpdateInstallVerifier` memuat aturan identitas APK (paket, versi, sidik jari
+    penandatangan) yang sebelumnya berada di dalam Activity.
+  - `PrefsMigration` memisahkan migrasi prefs lama dari `Prefs`.
+
+### Added
+- `UpdateFileStoreTest` (4 kasus) mengunci perilaku direktori dan pembersihan berkas.
+- Artefak CI `mapping-r8` kini memuat `mapping.txt` varian **release**, bukan hanya
+  preview, sehingga laporan crash dari APK yang dibagikan bisa dipulihkan.
+
+### Verification
+- Tes: unit + instrumented dijalankan CI pada commit rilis.
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**.
+
+### Risiko residual
+- `MainActivity` masih memuat alur dialog/unduh/instal; ekstraksi lanjutan menunggu
+  pemetaan dari AUD dan tes pengunci dari QAG.
+- `SEC-STORE-001`, `SEC-INTENT-001`, `AUD-STAB-003/004`, checksum `gradle-wrapper.jar`,
+  dan penguatan gate dokumen belum dikerjakan.
+
 ## [0.1.29] - 2026-12-13
 
 ### Removed

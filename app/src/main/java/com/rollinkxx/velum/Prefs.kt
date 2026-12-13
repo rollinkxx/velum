@@ -353,7 +353,7 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         private fun open(ctx: Context): SharedPreferences {
             try {
                 val encrypted = openEncrypted(ctx)
-                migrateLegacy(ctx, encrypted)
+                PrefsMigration.run(ctx, encrypted)
                 return encrypted
             } catch (e: Exception) {
                 // Jangan mengubah exception sementara/permission/race menjadi kehilangan
@@ -375,58 +375,5 @@ class Prefs private constructor(private val sp: SharedPreferences) {
             )
         }
 
-        /** Keberadaan berkas era lama, tanpa membuka/dekripsi isinya. */
-        private fun legacyFileExists(ctx: Context): Boolean = try {
-            File(File(ctx.applicationInfo.dataDir, "shared_prefs"), "$LEGACY_FILE.xml").exists()
-        } catch (e: Exception) {
-            VelumLog.d(TAG, "berkas prefs lama tidak terbaca", e)
-            false
-        }
-
-        /**
-         * Menyalin sekali data era polos (file "warp") ke penyimpanan terenkripsi.
-         * `commit()` dipakai sengaja: kita harus tahu pasti data sudah menetap sebelum
-         * berkas lama dikosongkan.
-         */
-        @SuppressLint("ApplySharedPref")
-        private fun migrateLegacy(ctx: Context, dst: SharedPreferences) {
-            // Cek murah dulu: bila berkas era lama tak pernah ada, tak ada yang dimigrasi
-            // dan kita terhindar dari pembacaan + dekripsi seluruh nilai (`dst.all`).
-            if (!legacyFileExists(ctx)) return
-            val legacy = ctx.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE)
-            val rencana = VelumMigration.plan(legacy.all)
-            if (rencana.isEmpty()) return
-            try {
-                val ed = dst.edit()
-                for ((k, v) in rencana) {
-                    when (v) {
-                        is String -> ed.putString(k, v)
-                        is Boolean -> ed.putBoolean(k, v)
-                        is Int -> ed.putInt(k, v)
-                        is Long -> ed.putLong(k, v)
-                        is Float -> ed.putFloat(k, v)
-                        is Set<*> -> {
-                            @Suppress("UNCHECKED_CAST")
-                            ed.putStringSet(k, v as Set<String>)
-                        }
-                    }
-                }
-                if (!ed.commit()) throw IOException("tujuan migrasi tidak dapat disimpan")
-
-                // Hapus hanya key yang benar-benar dipindah. Tipe/key tak dikenal tetap
-                // berada di source agar downgrade/versi masa depan tidak kehilangan data.
-                val sourceEdit = legacy.edit()
-                rencana.keys.forEach(sourceEdit::remove)
-                if (!sourceEdit.commit()) throw IOException("source migrasi tidak dapat dibersihkan")
-                if (rencana.keys.any { legacy.contains(it) }) {
-                    throw IOException("source migrasi masih memuat key yang dipindah")
-                }
-                VelumLog.i(TAG, "migrasi prefs lama selesai (${rencana.size} key)")
-            } catch (e: Exception) {
-                // Destination sudah aman bila commit pertama berhasil, tetapi source
-                // plaintext harus dicoba lagi pada startup berikutnya sampai bersih.
-                throw IOException("migrasi prefs lama belum selesai", e)
-            }
-        }
     }
 }

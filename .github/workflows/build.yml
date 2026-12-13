@@ -186,13 +186,16 @@ jobs:
           if-no-files-found: error
 
       # mapping.txt diperlukan untuk memulihkan laporan crash dari APK yang diperkecil;
-      # tanpa berkas ini, stack trace preview/rilis tidak terbaca.
+      # tanpa berkas ini, stack trace preview/rilis tidak terbaca. Varian rilis ikut
+      # diunggah karena APK yang dibagikan ke pengguna berasal dari varian itu.
       - name: Unggah mapping R8
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: mapping-preview
-          path: app/build/outputs/mapping/preview/mapping.txt
+          name: mapping-r8
+          path: |
+            app/build/outputs/mapping/preview/mapping.txt
+            app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
 
       - name: Unggah laporan pengujian

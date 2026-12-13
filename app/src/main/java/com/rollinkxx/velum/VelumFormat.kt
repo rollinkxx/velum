@@ -11,30 +11,6 @@ import java.util.Locale
  */
 object VelumFormat {
 
-    /** Hasil parse `cdn-cgi/trace`. Nilai yang tidak ada = string kosong. */
-    class TraceInfo(val warp: String, val colo: String, val ip: String)
-
-    /** Mem-parse teks `cdn-cgi/trace` baris demi baris (`kunci=nilai`). */
-    fun parseTrace(text: String): TraceInfo {
-        var warp = ""
-        var colo = ""
-        var ip = ""
-        for (line in text.lineSequence()) {
-            when {
-                line.startsWith("warp=") -> warp = line.removePrefix("warp=").trim()
-                line.startsWith("colo=") -> colo = line.removePrefix("colo=").trim()
-                line.startsWith("ip=") -> ip = line.removePrefix("ip=").trim()
-            }
-        }
-        return TraceInfo(warp, colo, ip)
-    }
-
-    /**
-     * Apakah trace membuktikan lalu lintas lewat jalur ingress WARP.
-     * Hanya `on` dan `plus` yang dianggap aktif; `off` dan nilai kosong tidak.
-     */
-    fun isWarpActive(trace: TraceInfo): Boolean = trace.warp == "on" || trace.warp == "plus"
-
     /**
      * Memformat jumlah byte ke satuan paling masuk akal (B/KB/MB/GB), memakai **koma**
      * sebagai pemisah desimal — sama dengan [formatSeconds] dan konvensi Indonesia.
@@ -101,23 +77,6 @@ object VelumFormat {
     /** Jam menit lokal (`HH:mm`) untuk cap waktu hasil uji. */
     fun formatClock(epochMillis: Long): String =
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(epochMillis))
-
-    /**
-     * Apakah hasil parse ini benar-benar berasal dari keluaran `cdn-cgi/trace`.
-     *
-     * Portal tawanan (captive portal) dan halaman galat proxy menjawab HTTP 200 berisi
-     * HTML, yang diparse menjadi tiga bidang kosong. Tanpa pemeriksaan ini keadaan itu
-     * dilaporkan sebagai "Belum aktif" — seolah tunnelnya tidak bekerja, padahal yang
-     * sebenarnya terjadi jaringan ini meminta login lebih dulu. Diagnosis salah arah,
-     * persis kelas masalah yang dulu membuat "Kesalahan jaringan: Unable to resolve host"
-     * menyesatkan pengguna.
-     */
-    fun isUsable(trace: TraceInfo): Boolean {
-        val validWarp = trace.warp in setOf("on", "plus", "off")
-        val validColo = trace.colo.matches(Regex("[A-Z0-9]{3}"))
-        val validIp = isIpv4(trace.ip) || isIpv6(trace.ip)
-        return validWarp || validColo || validIp
-    }
 
     /** Memisahkan host dari "host:port" (aman untuk literal IPv6 dalam kurung siku). */
     fun hostPart(endpoint: String): String {
