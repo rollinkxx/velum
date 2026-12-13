@@ -3,6 +3,37 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.31] - 2026-12-13
+
+### Investigasi (belum diperbaiki)
+- **P1 ANR boot:** `Prefs.of()` (dekripsi + migrasi) berjalan di main thread sebelum
+  `goAsync()` pada `BootReceiver.onReceive`. Percobaan memindahkannya ke thread latar
+  **dibatalkan** karena `BootReceiverTest` tidak lagi bisa membuktikan catatan boot
+  tertulis di semua API level; perubahan perilaku pada jalur boot tidak dirilis tanpa
+  bukti. Temuan tetap terbuka dan tercatat di laporan AUD.
+
+### Added
+- `UpdateInstallVerifierTest` (3 kasus): berkas hilang → `Unreadable`; izin instal
+  mengikuti `PackageManager`; SDK < 26 selalu boleh.
+
+### Audit (bukti, bukan klaim)
+- APK `v0.1.30` diperiksa dengan `androguard`: `debuggable` tidak diset, `allowBackup=false`,
+  `targetSdk=36`, `minSdk=24`; komponen `exported` semuanya terjaga
+  (`BIND_QUICK_SETTINGS_TILE`, `android.permission.DUMP`, launcher).
+- OSV: 5 dependensi runtime (appcompat, activity, core, wireguard tunnel, security-crypto)
+  → **0 temuan**. AAR WireGuard yang di-vendor tidak tercakup OSV.
+- Cakupan tes: unit 39,59% instruksi / 39,51% cabang / 32,60% baris; instrumented
+  22,29% / 10,93% / 24,74%. `ReconnectMonitor` unit 0,93% (cabang 0%).
+- Akar kegagalan CI: `API 24` dibunuh batas 60 menit (`The job has exceeded the maximum
+  execution time of 1h0m0s`), bukan masalah tes; `leak-emulator` flake tes jaringan nyata.
+
+### Ditolak / belum dikerjakan
+- Menjalankan `UpdateInstallVerifier.verify` di worker: belum, karena mengubah urutan
+  dialog/instal tanpa tes pengunci.
+- State unduh/instal saat rotasi: belum; butuh ViewModel + tes.
+- `libwg-quick.so`/`libwg.so`, signing v2-only, dan reproduksibilitas build byte-per-byte:
+  dicatat sebagai risiko, belum diubah.
+
 ## [0.1.30] - 2026-12-13
 
 ### Changed
