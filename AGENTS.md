@@ -131,6 +131,13 @@ Sejak 2026-12-12 workspace memakai 5 tim spesialis, satu conversation per tim, s
 
 Setiap tim menerima **76 skill publik + subset org skill** di atas, disuntikkan sebagai `agent_context.skills` saat pembuatan. Katalog publik saja (`GET /api/skills/catalog`) berisi 76 skill; skill org hanya ada di snapshot percakapan Manager (`base_state.json`) dan tidak bisa di-resolve server saat runtime — **kecuali** `verification-loop`, yang sejak 2026-12-13 dipasang ke katalog server dari plugin lokal ECC (`/var/openhands/skills/installed/verification-loop`) dan disalin ke `/workspace/project/.agents/skills/verification-loop/SKILL.md` agar ikut terversi di workspace.
 
+Dua skill gate Manager juga terpasang di `/workspace/project/.agents/skills/` dan wajib dipakai tim sebelum melapor selesai (lihat `team-charters/_KONTRAK-UMUM.md` §3):
+
+- `verification-before-completion` — tidak ada klaim selesai tanpa bukti segar.
+- `definition-of-done` — status resmi `IMPLEMENTED`/`REVIEW_PENDING`/`CI_PENDING`/`MERGED`/`RELEASED`/`VERIFIED`/`PARTIAL`/`BLOCKED`; verdict pada commit A tidak berlaku untuk commit B.
+
+Jumlah skill per percakapan bertambah mengikuti skill project yang aktif; angka 79–83 hanya berlaku untuk konfigurasi sebelum 2026-12-13.
+
 Fakta teknis yang memengaruhi charter: UI Velum berbasis **Android Views/XML** (`res/layout/*.xml`, `AppCompatActivity`), bukan Jetpack Compose — 0 referensi `androidx.compose` di `app/src` dan file build (diverifikasi 2026-12-12).
 
 Manager (parent dari semua tim): conversation `91e8a29b-748d-424e-9db0-b02dd22eca51`.

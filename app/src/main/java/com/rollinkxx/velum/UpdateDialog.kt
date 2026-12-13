@@ -33,6 +33,7 @@ class UpdateDialog(
     private val laterButton: Button = content.findViewById(R.id.updateLaterButton)
     private val progress: ProgressBar = content.findViewById(R.id.updateProgress)
     private val status: TextView = content.findViewById(R.id.updateDialogStatus)
+    private var lastPercentShown = -1
 
     init {
         content.findViewById<TextView>(R.id.updateDialogVersion).text = release.version
@@ -82,6 +83,7 @@ class UpdateDialog(
         progress.isIndeterminate = true
         status.visibility = View.VISIBLE
         status.setText(R.string.update_downloading)
+        lastPercentShown = -1
     }
 
     fun setProgress(bytes: Long, total: Long) {
@@ -92,7 +94,12 @@ class UpdateDialog(
             progress.isIndeterminate = false
             progress.max = 100
             progress.progress = percent
-            status.text = activity.getString(R.string.update_downloading_percent, percent)
+            // Teks status adalah live region: perbarui tiap 10% agar TalkBack tidak
+            // mengumumkan setiap callback unduhan (satu per 64 KiB).
+            if (percent == 100 || lastPercentShown < 0 || percent - lastPercentShown >= 10) {
+                lastPercentShown = percent
+                status.text = activity.getString(R.string.update_downloading_percent, percent)
+            }
         } else {
             progress.isIndeterminate = true
             status.setText(R.string.update_downloading)
