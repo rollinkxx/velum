@@ -40,6 +40,11 @@ class BootReceiverTest {
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand("appops set ${context.packageName} ACTIVATE_VPN ignore")
             .close()
+        // appops berlaku asinkron di emulator; tunggu sampai consent benar-benar dicabut.
+        val batas = System.currentTimeMillis() + 5_000
+        while (VpnService.prepare(context) == null && System.currentTimeMillis() < batas) {
+            Thread.sleep(50)
+        }
         assertNotNull("test requires VPN consent to be revoked", VpnService.prepare(context))
 
         BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
