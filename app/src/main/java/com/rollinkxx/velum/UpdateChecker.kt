@@ -54,7 +54,8 @@ object UpdateChecker {
 
     /**
      * Interval pemeriksaan berikutnya setelah [failStreak] kegagalan berturut-turut:
-     * 5, 10, 20, 40, 80, lalu 160 menit (cap 6 jam). Nilai negatif dianggap 0.
+     * 5, 10, 20, 40, 80, lalu 160 menit. [failStreak] dibatasi 5, jadi 160 menit
+     * adalah nilai maksimum; cap 6 jam hanya jaring pengaman bila batas itu diubah.
      */
     fun intervalForFailStreak(failStreak: Int): Long =
         (CHECK_INTERVAL_MS * (1L shl failStreak.coerceIn(0, 5)))
@@ -63,7 +64,7 @@ object UpdateChecker {
     /**
      * Apakah pemeriksaan pembaruan boleh dijalankan. [manual] selalu boleh; jam yang
      * mundur dan belum pernah mencoba juga dianggap boleh. [failStreak] memperpanjang
-     * interval secara eksponensial sampai 24 jam.
+     * interval secara eksponensial sampai 160 menit.
      */
     fun shouldCheck(
         lastAttemptMs: Long,

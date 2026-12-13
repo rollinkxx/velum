@@ -3,6 +3,43 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.24] - 2026-12-12
+
+### Changed
+- **Pemeriksaan pembaruan berjalan setiap aplikasi dibuka.** Pemicu pindah dari
+  `onCreate` ke `onStart`, sehingga hasil cek tidak lagi basi sampai 24 jam seperti
+  pada `v0.1.23`. Recreation Activity (rotasi layar) dilewati lewat
+  `createdFromState` agar tidak memicu permintaan jaringan.
+- **Jeda minimum 5 menit** antar permintaan sebagai penjaga anti-duplikat, dengan
+  backoff `5 → 10 → 20 → 40 → 80 → 160` menit setelah pemeriksaan gagal. Cache
+  pembaruan tidak dihapus saat pemeriksaan gagal.
+- **`PRIVACY.md`**: frekuensi pemeriksaan pembaruan, backoff, dan konsekuensi IP
+  publik terlihat oleh `api.github.com` dicatat eksplisit.
+- **`SECURITY.md`**: sidik jari sertifikat penandatangan rilis dicatat sebagai anchor
+  (SHA-256 `651e09a6…c6c2a`, berlaku sejak `v0.1.22`).
+- **`docs/audits`**: tabel ledger dirapikan tanpa mengubah ID/klaim temuan; aturan
+  status `Fixed`/`Documented`/`Potential` ditetapkan di `README.md`.
+- **Tes**: kanari `errorMessageDoesNotEchoSensitiveResponseBody` dan tes interval,
+  backoff, serta bypass manual untuk pemeriksaan pembaruan.
+
+### Verification
+- `python3 .github/scripts/periksa-dokumen.py`: **BERSIH**, lima pemeriksaan lulus.
+- `bash tools/verify_release_identity.sh --tag v0.1.24`: lulus
+  (`versionName=0.1.24`, `versionCode=25 > 24`).
+- Bukti build/uji diambil dari gate CI pada commit tag: `Android tests
+  (infrastructure)`, `build` (`app-release` bertanda tangan), `leak-emulator`
+  pada commit tag, dan `leak-lab` di `main`.
+- Matriks pra-rilis: `docs/uji-prarilis.md`. Baris otomatis (identitas artefak,
+  CodeQL, MobSFScan, actionlint, zizmor, dependency review, leak, dokumen, tes
+  unit/instrumented) dibuktikan CI; baris manual berstatus `NOT RUN`.
+
+### Risiko residual
+- Uji manual di perangkat fisik belum dijalankan: pasang baru, perbarui dari
+  `v0.1.23`, downgrade, unduhan terputus, checksum/signer salah, kondisi
+  jaringan (tanpa jaringan, captive portal, di belakang VPN lain, 403, timeout),
+  serta siklus hidup UI (rotasi, kembali dari layar lain, popup saat tunnel UP).
+  Bukti yang ada hanya dari emulator CI (API 24/29/31/35) dan tinjauan kode.
+
 ## [0.1.23] - 2026-12-12
 
 ### Changed

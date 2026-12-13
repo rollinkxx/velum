@@ -33,6 +33,12 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun isNewerHandlesRelease024() {
+        assertTrue(UpdateChecker.isNewer("0.1.23", "v0.1.24"))
+        assertFalse(UpdateChecker.isNewer("0.1.24", "v0.1.24"))
+    }
+
+    @Test
     fun selectsApkForAbiAndChecksum() {
         val release = UpdateChecker.parseRelease(releaseJson)
         assertNotNull(release)
@@ -58,6 +64,31 @@ class UpdateCheckerTest {
         val selected = UpdateChecker.selectAsset(release!!, "x86_64")
         assertNotNull(selected)
         assertTrue(selected!!.apkUrl.endsWith("Velum-0.1.20-x86_64.apk"))
+    }
+
+    @Test
+    fun selectsRelease024AssetsForEveryAbi() {
+        val json = """
+            {
+              "tag_name": "v0.1.24",
+              "assets": [
+                {"name":"Velum-0.1.24-arm64-v8a.apk","browser_download_url":"https://github.com/rollinkxx/velum/releases/download/v0.1.24/Velum-0.1.24-arm64-v8a.apk"},
+                {"name":"Velum-0.1.24-armeabi-v7a.apk","browser_download_url":"https://github.com/rollinkxx/velum/releases/download/v0.1.24/Velum-0.1.24-armeabi-v7a.apk"},
+                {"name":"Velum-0.1.24-x86_64.apk","browser_download_url":"https://github.com/rollinkxx/velum/releases/download/v0.1.24/Velum-0.1.24-x86_64.apk"},
+                {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/rollinkxx/velum/releases/download/v0.1.24/SHA256SUMS.txt"}
+              ]
+            }
+        """.trimIndent()
+        val release = UpdateChecker.parseRelease(json)
+        assertNotNull(release)
+
+        for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64")) {
+            val selected = UpdateChecker.selectAsset(release!!, abi)
+            assertNotNull("aset $abi hilang", selected)
+            assertEquals("Velum-0.1.24-$abi.apk", selected!!.apkName)
+            assertTrue(selected.apkUrl.endsWith("/Velum-0.1.24-$abi.apk"))
+            assertTrue(selected.checksumUrl.endsWith("/SHA256SUMS.txt"))
+        }
     }
 
     @Test

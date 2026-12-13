@@ -62,6 +62,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private var updateDialog: UpdateDialog? = null
     private var appDialog: AlertDialog? = null
     private var createdFromState = false
+
+    /**
+     * Recreation (rotasi, tema, ukuran font) tidak boleh memicu permintaan jaringan,
+     * tetapi instance hasil recreation tetap harus memeriksa saat dibuka lagi.
+     * Flag ini dilepas sekali di onStart pertama setelah recreation.
+     */
+    private var skipNextUpdateCheck = false
     private var updateQueued = false
     private var downloadInProgress = false
     private var pendingInstallFile: File? = null
@@ -153,6 +160,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         infoData = findViewById(R.id.infoData)
         vpnSettingsSub = findViewById(R.id.subVpnSettings)
         createdFromState = savedInstanceState != null
+        skipNextUpdateCheck = createdFromState
         updatePopup = UpdatePopupController(appUpdateSession)
         cleanupStaleUpdateFiles()
 
@@ -222,9 +230,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         main.removeCallbacks(showUpdateRunnable)
         main.postDelayed(showUpdateRunnable, UPDATE_POPUP_DELAY_MS)
         // Cek pembaruan setiap aplikasi dibuka, bukan hanya saat proses dibuat.
-        // Rotasi layar juga memanggil onStart, jadi recreation dilewati agar tidak
-        // memicu permintaan jaringan hanya karena layar diputar.
-        if (!createdFromState) checkForUpdates()
+        // Recreation melepas flag sekali agar instance hasil rotasi tidak memicu
+        // permintaan, tetapi pembukaan berikutnya tetap memeriksa.
+        if (skipNextUpdateCheck) skipNextUpdateCheck = false else checkForUpdates()
         // Pulihkan tiker & denyut bila tunnel masih UP dari sesi sebelumnya.
         startTicker()
         if (controller.state == Tunnel.State.UP) {
@@ -333,20 +341,23 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
      */
     private fun checkForUpdates() {
         val prefs = Prefs.of(this)
+        val startedAt = System.currentTimeMillis()
         if (!UpdateChecker.shouldCheck(
                 prefs.lastUpdateCheckMs,
-                System.currentTimeMillis(),
+                startedAt,
                 false,
                 prefs.updateFailStreak
             )
         ) {
             return
         }
+        // Waktu percobaan ditulis sebelum dispatch supaya dua onStart beruntun tidak
+        // mengantrekan dua permintaan ke worker.
+        prefs.lastUpdateCheckMs = startedAt
         runCatching {
             updateWorker.execute {
                 val abi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
                 val result = UpdateChecker.check(BuildConfig.VERSION_NAME, abi)
-                prefs.lastUpdateCheckMs = System.currentTimeMillis()
                 when (result) {
                     is UpdateResult.Available, UpdateResult.UpToDate -> prefs.updateFailStreak = 0
                     UpdateResult.Unavailable ->
