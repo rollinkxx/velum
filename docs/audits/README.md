@@ -26,3 +26,11 @@ Agen berikutnya harus membaca `AGENTS.md`, indeks ini, laporan terbaru, dan ledg
 ## Aturan pemeliharaan
 
 Setiap laporan harus mencatat branch, commit, tanggal, environment, scope, evidence yang benar-benar dijalankan, confirmed findings, potential findings, blocked/not-verified areas, residual risks, dan verification matrix. Jangan mengubah laporan historis untuk menghapus temuan. Jika remediasi dilakukan setelah audit, catat commit perbaikannya dan hasil verifikasi sebagai status terpisah di ledger.
+
+## Status temuan
+
+Sumber kebenaran status adalah [`findings.md`](findings.md). Ringkasan pada tabel `Current baseline` adalah snapshot historis; status terkini selalu ada di ledger. Status memakai tiga kategori:
+
+- `Fixed (...)` — remediasi ada; qualifier menyebut bukti (`CI verification passed`, `CI verification pending`, `device verification pending`, `static verification`, atau commit perbaikan).
+- `Documented (...)` — temuan sudah diselidiki/diterima (`not a defect`, `removal deferred`, `deferred`, atau `superseded by ...`).
+- `Potential (...)` — indikasi kredibel tanpa bukti runtime (`not verified` atau skenario yang sudah diuji dengan matrix perangkat pending).

@@ -65,6 +65,26 @@ atribut `expiration` dipasang kembali, gate itu kembali memeriksa sisa hari
    kegagalannya adalah `SSLHandshakeException` pada koneksi pertama — terlihat
    langsung sebagai galat jaringan, bukan kegagalan senyap.
 
+## Sidik jari APK rilis
+
+Setiap APK yang diterbitkan harus ditandatangani kunci rilis yang sama. Android
+menolak pembaruan bila sertifikat berbeda, sehingga perubahan kunci memaksa
+pengguna mencopot-pasang aplikasi dan kehilangan data (`allowBackup=false`).
+
+- Sidik jari sertifikat penandatangan (SHA-256): `651e09a6de933f9a37e349011415bd2e646152eaed46fd387cefab3ed15c6c2a`
+- Berlaku sejak `v0.1.22`; terverifikasi identik pada `v0.1.23` (run
+  `48997541949`, langkah "Bandingkan sidik jari dengan rilis publik sebelumnya").
+- `publish-release.yml` menolak rilis bila APK berkunci debug, bila sidik jari
+  antar-APK berbeda, atau bila berbeda dari rilis publik sebelumnya.
+- Verifikasi manual:
+
+  ```sh
+  apksigner verify --print-certs Velum-X.Y.Z-arm64-v8a.apk | grep -i "SHA-256 digest"
+  ```
+
+- Perubahan sidik jari hanya sah bila disengaja (rotasi kunci) dan harus
+  disertai catatan rilis + pembaruan bagian ini.
+
 ## Penyimpanan kredensial
 
 Kunci privat WireGuard, token, dan identitas perangkat disimpan **hanya** di
