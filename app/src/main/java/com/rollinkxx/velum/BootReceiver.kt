@@ -25,10 +25,13 @@ class BootReceiver : BroadcastReceiver() {
 
         // Membuka prefs terenkripsi (dekripsi + migrasi) mahal. Dulu ini berjalan di main
         // thread sebelum goAsync(), sehingga siaran boot bisa melewati batas ANR.
-        val pending = goAsync()
+        // goAsync() hanya sah saat siaran asli; pemanggilan langsung (mis. tes) tidak punya
+        // PendingResult. Tanpa PendingResult pekerjaan tetap berjalan, hanya tanpa penundaan
+        // penghentian proses.
+        val pending = runCatching { goAsync() }.getOrNull()
         val appContext = context.applicationContext
         val finished = AtomicBoolean(false)
-        val finishOnce = { if (finished.compareAndSet(false, true)) pending.finish() }
+        val finishOnce = { if (finished.compareAndSet(false, true)) pending?.finish() }
 
         Thread {
             try {
