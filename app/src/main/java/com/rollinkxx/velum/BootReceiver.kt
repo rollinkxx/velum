@@ -23,6 +23,25 @@ class BootReceiver : BroadcastReceiver() {
             action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) return
 
+        // Membuka prefs terenkripsi (dekripsi + migrasi) mahal. Dulu ini berjalan di main
+        // thread sebelum goAsync(), sehingga siaran boot bisa melewati batas ANR.
+        val pending = goAsync()
+        val appContext = context.applicationContext
+        val finished = AtomicBoolean(false)
+        val finishOnce = { if (finished.compareAndSet(false, true)) pending.finish() }
+
+        Thread {
+            try {
+                resume(appContext, action, finishOnce)
+            } catch (e: Exception) {
+                VelumLog.w(TAG, "$action: sambung ulang gagal", e)
+            } finally {
+                finishOnce()
+            }
+        }.apply { name = "velum-boot" }.start()
+    }
+
+    private fun resume(context: Context, action: String?, finishOnce: () -> Unit) {
         val prefs = try {
             Prefs.of(context)
         } catch (e: KeystoreUnavailableException) {
@@ -41,8 +60,6 @@ class BootReceiver : BroadcastReceiver() {
             )
             return
         }
-
-        val pending = goAsync()
         val startElapsed = SystemClock.elapsedRealtime()
         val startEpoch = System.currentTimeMillis()
         val gen = VelumTunnel.bumpIntent()
@@ -90,7 +107,7 @@ class BootReceiver : BroadcastReceiver() {
                 } catch (e: Exception) {
                     VelumLog.w(TAG, "$action: gagal merekam hasil boot", e)
                 } finally {
-                    pending.finish()
+                    finishOnce()
                 }
             }
         }
