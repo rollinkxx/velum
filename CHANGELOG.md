@@ -5,11 +5,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [0.1.31] - 2026-12-13
 
-### Fixed
-- **`BootReceiver` tidak lagi membuka prefs terenkripsi di main thread.** `Prefs.of()`
-  (dekripsi + migrasi) dipanggil sebelum `goAsync()`, sehingga siaran `BOOT_COMPLETED`
-  bisa melewati batas ANR. Kini seluruh pekerjaan berjalan di thread `velum-boot`, dan
-  `PendingResult` selalu ditutup tepat sekali lewat `finishOnce()`.
+### Investigasi (belum diperbaiki)
+- **P1 ANR boot:** `Prefs.of()` (dekripsi + migrasi) berjalan di main thread sebelum
+  `goAsync()` pada `BootReceiver.onReceive`. Percobaan memindahkannya ke thread latar
+  **dibatalkan** karena `BootReceiverTest` tidak lagi bisa membuktikan catatan boot
+  tertulis di semua API level; perubahan perilaku pada jalur boot tidak dirilis tanpa
+  bukti. Temuan tetap terbuka dan tercatat di laporan AUD.
 
 ### Added
 - `UpdateInstallVerifierTest` (3 kasus): berkas hilang → `Unreadable`; izin instal

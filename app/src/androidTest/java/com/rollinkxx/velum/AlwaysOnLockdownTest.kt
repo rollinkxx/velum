@@ -28,9 +28,7 @@ class AlwaysOnLockdownTest {
 
     @Before
     fun setUp() {
-        // Uji khusus leak-emulator. Di jalur instrumentasi biasa, kelas ini berhenti
-        // sebagai no-op (hijau) — bukan assumption, karena AGP mencatatnya sebagai gagal.
-        if (!TestSupport.isLeakRun()) return
+        assumeTrue("leak-only test; run via leak-emulator", TestSupport.isLeakRun())
         assertTrue(
             "VPN/policy state sebelumnya tidak bersih",
             TestSupport.resetVpnState(context)
@@ -55,7 +53,6 @@ class AlwaysOnLockdownTest {
 
     @Test
     fun alwaysOnLockdownBlocksSeparateTestAppUidWhenVpnServiceIsUnavailable() {
-        if (!TestSupport.isLeakRun()) return
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             TestSupport.connectWithUi(scenario)
             val state = VelumTunnel.alwaysOnState()

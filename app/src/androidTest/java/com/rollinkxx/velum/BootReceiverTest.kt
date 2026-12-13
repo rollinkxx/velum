@@ -40,35 +40,15 @@ class BootReceiverTest {
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand("appops set ${context.packageName} ACTIVATE_VPN ignore")
             .close()
-        // appops berlaku asinkron di emulator; tunggu sampai consent benar-benar dicabut.
-        val batas = System.currentTimeMillis() + 5_000
-        while (VpnService.prepare(context) == null && System.currentTimeMillis() < batas) {
-            Thread.sleep(50)
-        }
-        if (VpnService.prepare(context) == null) {
-            // Sebagian image emulator mempertahankan consent meski appops di-ignore.
-            // Tanpa consent yang dicabut, skenario ini tidak bisa diuji; lewati.
-            VelumLog.i("Velum", "consent VPN tidak dapat dicabut di emulator; uji dilewati")
-            return
-        }
+        assertNotNull("test requires VPN consent to be revoked", VpnService.prepare(context))
 
         BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
-        // Receiver menulis catatan boot di thread latar; tunggu sampai terlihat.
-        val record = VelumDiagnostics.decodeBoot(tungguCatatanBoot(prefs))
+        val record = VelumDiagnostics.decodeBoot(prefs.bootRecord)
         assertNotNull(record)
         assertEquals(VelumDiagnostics.BOOT_NO_VPN, record?.outcome)
         assertTrue(prefs.wasUp)
         assertFalse(VelumTunnel.state == com.wireguard.android.backend.Tunnel.State.UP)
-    }
-
-    private fun tungguCatatanBoot(prefs: Prefs, batasMs: Long = 5_000): String? {
-        val akhir = System.currentTimeMillis() + batasMs
-        while (System.currentTimeMillis() < akhir) {
-            prefs.bootRecord?.let { return it }
-            Thread.sleep(25)
-        }
-        return prefs.bootRecord
     }
 
     @Test
