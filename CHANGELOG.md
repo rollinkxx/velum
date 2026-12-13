@@ -14,6 +14,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   `withConnection`, sehingga unduhan dan checksum tidak bisa lupa `disconnect()`.
 
 ### Fixed
+- **Inversi urutan kunci `VelumTunnel` ↔ `ReconnectMonitor`** (`AUD-STAB-001`).
+  `refreshState` tidak lagi memegang monitor `VelumTunnel` saat memanggil
+  `onStateChange`, dan `ReconnectMonitor.stop` mengambil snapshot di dalam kunci
+  lalu menjalankan `cancel`/`shutdown` di luar kunci. Ini menghapus pasangan
+  VT→RM dan RM→VT yang bisa membuat main thread menunggu.
 - **DoH dan trace menolak redirect otomatis** (`SEC-NET-001/002`). Resolver dan
   host trace tidak boleh dipindahkan ke origin lain oleh respons 3xx.
 - **Stream checksum ditutup** lewat `use`, bukan mengandalkan `disconnect()`.
@@ -25,9 +30,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 - CI PR dan gate `main` pada commit rilis.
 
 ### Risiko residual
-- `AUD-STAB-001` (dugaan lock-order pada `ReconnectMonitor`/`VelumTunnel`) belum
-  diubah: menunggu rantai kunci `file:baris` yang pasti sebelum menyentuh kode
-  konkurensi.
 - `SEC-STORE-001` (`Prefs.open` membungkus semua galat sebagai keystore) belum
   diubah karena menuntut alur UI kedua untuk galat penyimpanan.
 - Lapisan perangkat dan WebRTC runtime tetap `NOT RUN`.
