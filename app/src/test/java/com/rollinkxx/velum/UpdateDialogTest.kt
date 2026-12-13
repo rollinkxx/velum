@@ -66,7 +66,62 @@ class UpdateDialogTest {
     }
 
     @Test
-    fun progressTextUpdatesOnlyEveryTenPercent() {
+    fun progressTextUpdatesAtTenPercentBoundary() {
+        val (_, dialog) = dialogBaru()
+        val status = dialog.findViewById(R.id.updateDialogStatus) as TextView
+        val progress = dialog.findViewById(R.id.updateProgress) as android.widget.ProgressBar
+        val total = 1000L
+
+        dialog.setDownloading()
+        dialog.setProgress(0L, total)
+        val awal = status.text.toString()
+        assertTrue("persen awal harus tampil", awal.contains("0"))
+
+        dialog.setProgress(90L, total)
+        assertEquals("9% masih ditahan", awal, status.text.toString())
+        assertEquals(9, progress.progress)
+
+        dialog.setProgress(100L, total)
+        assertNotEquals("tepat 10 poin harus memperbarui", awal, status.text.toString())
+        assertEquals(10, progress.progress)
+
+        dialog.dismiss()
+    }
+
+    @Test
+    fun progressTextAlwaysShowsHundredAndResetsAfterNewDownload() {
+        val (_, dialog) = dialogBaru()
+        val status = dialog.findViewById(R.id.updateDialogStatus) as TextView
+        val total = 1000L
+
+        dialog.setDownloading()
+        dialog.setProgress(990L, total)
+        val sembilanPuluhSembilan = status.text.toString()
+
+        dialog.setProgress(1000L, total)
+        assertNotEquals("100% selalu diperbarui", sembilanPuluhSembilan, status.text.toString())
+        assertTrue(status.text.toString().contains("100"))
+
+        dialog.setDownloading()
+        dialog.setProgress(50L, total)
+        assertTrue("setelah reset, persen pertama tampil lagi", status.text.toString().contains("5"))
+
+        dialog.dismiss()
+    }
+
+    @Test
+    fun progressWithUnknownTotalStaysIndeterminate() {
+        val (_, dialog) = dialogBaru()
+        val progress = dialog.findViewById(R.id.updateProgress) as android.widget.ProgressBar
+
+        dialog.setDownloading()
+        dialog.setProgress(500L, 0L)
+        assertTrue(progress.isIndeterminate)
+
+        dialog.dismiss()
+    }
+
+    private fun dialogBaru(): Pair<Activity, UpdateDialog> {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val dialog = UpdateDialog(
             activity,
@@ -85,27 +140,6 @@ class UpdateDialogTest {
             }
         )
         dialog.show()
-
-        val status = dialog.findViewById(R.id.updateDialogStatus) as TextView
-        val progress = dialog.findViewById(R.id.updateProgress) as android.widget.ProgressBar
-        val total = 1000L
-
-        dialog.setDownloading()
-        dialog.setProgress(10L, total)
-        val pertama = status.text.toString()
-
-        dialog.setProgress(20L, total)
-        assertEquals(pertama, status.text.toString())
-        assertEquals(2, progress.progress)
-
-        dialog.setProgress(120L, total)
-        assertNotEquals(pertama, status.text.toString())
-        assertEquals(12, progress.progress)
-
-        dialog.setProgress(1000L, total)
-        assertTrue(status.text.toString().contains("100"))
-        assertEquals(100, progress.progress)
-
-        dialog.dismiss()
+        return activity to dialog
     }
 }
