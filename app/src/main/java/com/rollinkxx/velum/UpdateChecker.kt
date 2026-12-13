@@ -46,11 +46,29 @@ sealed class UpdateResult {
 object UpdateChecker {
     const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/rollinkxx/velum/releases/latest"
-    const val CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
+    const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
 
-    fun shouldCheck(lastCheckMs: Long, nowMs: Long, manual: Boolean): Boolean =
-        manual || lastCheckMs <= 0L || nowMs < lastCheckMs ||
-            nowMs - lastCheckMs >= CHECK_INTERVAL_MS
+    /**
+     * Interval pemeriksaan berikutnya setelah [failStreak] kegagalan berturut-turut:
+     * 6, 12, lalu 24 jam (cap). Nilai negatif diperlakukan sebagai 0.
+     */
+    fun intervalForFailStreak(failStreak: Int): Long =
+        (CHECK_INTERVAL_MS * (1L shl failStreak.coerceIn(0, 5)))
+            .coerceAtMost(24L * 60L * 60L * 1000L)
+
+    /**
+     * Apakah pemeriksaan pembaruan boleh dijalankan. [manual] selalu boleh; jam yang
+     * mundur dan belum pernah mencoba juga dianggap boleh. [failStreak] memperpanjang
+     * interval secara eksponensial sampai 24 jam.
+     */
+    fun shouldCheck(
+        lastAttemptMs: Long,
+        nowMs: Long,
+        manual: Boolean,
+        failStreak: Int = 0
+    ): Boolean =
+        manual || lastAttemptMs <= 0L || nowMs < lastAttemptMs ||
+            nowMs - lastAttemptMs >= intervalForFailStreak(failStreak)
 
     fun isNewer(currentVersion: String, latestTag: String): Boolean {
         val current = parseSemVer(currentVersion) ?: return false

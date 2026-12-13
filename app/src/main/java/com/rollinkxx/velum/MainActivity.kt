@@ -323,13 +323,20 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     /**
-     * Cek rilis GitHub di latar. Hanya otomatis, dibatasi 24 jam. Hasil rilis
+     * Cek rilis GitHub di latar. Jeda otomatis 6 jam ([UpdateChecker.shouldCheck]),
+     * diperpanjang bertahap sampai 24 jam setelah kegagalan berturut-turut. Hasil
      * disimpan di prefs; popup memakai cache itu sehingga rotasi tidak memicu
      * request atau popup baru.
      */
     private fun checkForUpdates() {
         val prefs = Prefs.of(this)
-        if (!UpdateChecker.shouldCheck(prefs.lastUpdateCheckMs, System.currentTimeMillis(), false)) {
+        if (!UpdateChecker.shouldCheck(
+                prefs.lastUpdateCheckMs,
+                System.currentTimeMillis(),
+                false,
+                prefs.updateFailStreak
+            )
+        ) {
             return
         }
         runCatching {
@@ -337,6 +344,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 val abi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
                 val result = UpdateChecker.check(BuildConfig.VERSION_NAME, abi)
                 prefs.lastUpdateCheckMs = System.currentTimeMillis()
+                when (result) {
+                    is UpdateResult.Available, UpdateResult.UpToDate -> prefs.updateFailStreak = 0
+                    UpdateResult.Unavailable ->
+                        prefs.updateFailStreak = (prefs.updateFailStreak + 1).coerceAtMost(5)
+                }
                 persistUpdateResult(prefs, result)
                 main.post {
                     if (isFinishing || isDestroyed) return@post
