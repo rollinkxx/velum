@@ -16,6 +16,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ### Added
 - `UpdateFileStoreTest` (4 kasus) mengunci perilaku direktori dan pembersihan berkas.
+- Artefak CI `mapping-r8` kini memuat `mapping.txt` varian **release**, bukan hanya
+  preview, sehingga laporan crash dari APK yang dibagikan bisa dipulihkan.
 
 ### Verification
 - Tes: unit + instrumented dijalankan CI pada commit rilis.
