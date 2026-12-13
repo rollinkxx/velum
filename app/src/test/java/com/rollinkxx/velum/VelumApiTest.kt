@@ -108,6 +108,23 @@ class VelumApiTest {
     }
 
     @Test
+    fun errorMessageDoesNotEchoSensitiveResponseBody() {
+        val canary = "canary-token-7f3a9c1d"
+        respond("/reject-with-secret", 403, "{\"token\":\"$canary\",\"private_key\":\"$canary\"}")
+
+        val error = assertThrows(VelumApi.HttpError::class.java) {
+            VelumApi.requestOnce("GET", "$baseUrl/reject-with-secret", null, null, emptyMap())
+        }
+
+        assertEquals(403, error.code)
+        assertEquals("HTTP 403", error.message)
+        assertTrue(
+            "pesan galat tidak boleh memuat isi respons",
+            canary !in error.message.orEmpty()
+        )
+    }
+
+    @Test
     fun requestOnceMapsServerFailureToIoException() {
         respond("/server-error", 500, "no")
 
