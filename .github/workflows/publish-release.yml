@@ -103,33 +103,10 @@ jobs:
           fi
           echo "gate Android tests: run $run_id"
 
-      # Leak evidence is part of the release contract: the emulator layer must pass
-      # on the exact tag commit, and the reference simulation must have a green run
-      # on main. Without this, a release can ship while a leak check is red.
-      - name: Wajibkan gate leak (emulator + simulation)
-        run: |
-          set -euo pipefail
-          emu=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100" \
-            --jq '[.workflow_runs[] | select(.name == "leak-emulator" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty')
-          if [ -z "$emu" ]; then
-            echo "::error::tidak ada run leak-emulator sukses untuk $TAG_SHA; jalankan workflow leak-emulator pada commit tag"
-            exit 1
-          fi
-          lab=$(gh api "repos/$REPO/actions/workflows/leak-lab.yml/runs?branch=main&status=success&per_page=1" \
-            --jq '.workflow_runs[0].id // empty')
-          if [ -z "$lab" ]; then
-            echo "::error::tidak ada run leak-lab sukses di main"
-            exit 1
-          fi
-          # Run di main tidak cukup: commit run itu harus leluhur TAG_SHA, agar bukti
-          # simulasi benar-benar mencakup kode yang dirilis (AUD-OPS-P3-04).
-          lab_sha=$(gh api "repos/$REPO/actions/runs/$lab" --jq '.head_sha')
-          status=$(gh api "repos/$REPO/compare/$lab_sha...$TAG_SHA" --jq '.status')
-          if [ "$status" != "ahead" ] && [ "$status" != "identical" ]; then
-            echo "::error::run leak-lab $lab ($lab_sha) bukan leluhur $TAG_SHA (status: $status)"
-            exit 1
-          fi
-          echo "gate leak: leak-emulator=$emu leak-lab=$lab ($lab_sha, status $status)"
+      # Gate leak (leak-emulator/leak-lab) dihapus pada 1.0.0: aplikasi minimal tidak lagi
+      # mengirim uji boot, Always-on/lockdown, atau uji jaringan nyata, dan workflow
+      # sumbernya sudah dihapus. Gate yang tersisa: tag, keanggotaan commit di main, dan
+      # run "Android tests (infrastructure)" pada commit tag.
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4

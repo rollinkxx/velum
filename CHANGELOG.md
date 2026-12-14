@@ -31,6 +31,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   tidak lagi dikirim (boot receiver, Always-on/lockdown, uji jaringan nyata).
 - `VpnRouteContractTest`, `AlwaysOnLockdownTest`, `BootReceiverTest`,
   `ReconnectMonitorLifecycleTest`, `TestSupport`, dan `VelumTestCommandReceiver` dihapus.
+- `publish-release.yml` tidak lagi mewajibkan run `leak-emulator`/`leak-lab`; keduanya
+  menguji fitur yang sudah dihapus. Gate tag, keanggotaan commit di `main`, dan
+  "Android tests (infrastructure)" tetap berlaku.
 - Gerbang ambang cakupan instrumentasi dihapus (laporan tetap diunggah). Setelah
   pemangkasan, laporan itu hanya mencakup satu tes UI sehingga 7,7% tidak mengukur jalur
   koneksi; gerbang cakupan unit 35/30 tetap berlaku.
