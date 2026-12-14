@@ -1,7 +1,7 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
-import android.net.NetworkInterface
+import java.net.NetworkInterface
 import android.net.TrafficStats
 import android.os.Build
 import android.os.Bundle
@@ -207,8 +207,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         val counters = iface?.let(::readInterfaceCounters)
         VelumTrafficSession.begin(
             iface,
-            counters?.first ?: TrafficStats.UNSUPPORTED,
-            counters?.second ?: TrafficStats.UNSUPPORTED,
+            counters?.first ?: -1L,
+            counters?.second ?: -1L,
             SystemClock.elapsedRealtime()
         )
     }
@@ -229,8 +229,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             val counters = iface?.let(::readInterfaceCounters)
             VelumTrafficSession.update(
                 iface,
-                counters?.first ?: TrafficStats.UNSUPPORTED,
-                counters?.second ?: TrafficStats.UNSUPPORTED,
+                counters?.first ?: -1L,
+                counters?.second ?: -1L,
                 SystemClock.elapsedRealtime()
             )
             session = VelumTrafficSession.snapshot()
@@ -295,7 +295,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     private fun readInterfaceCounters(iface: String): Pair<Long, Long> = runCatching {
         TrafficStats.getRxBytes(iface) to TrafficStats.getTxBytes(iface)
-    }.getOrDefault(TrafficStats.UNSUPPORTED to TrafficStats.UNSUPPORTED)
+    }.getOrDefault(-1L to -1L)
 
     private companion object {
         const val REQ_VPN = 1001
