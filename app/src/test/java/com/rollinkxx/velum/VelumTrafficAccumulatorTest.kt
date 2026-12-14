@@ -51,15 +51,24 @@ class VelumTrafficAccumulatorTest {
     }
 
     @Test
-    fun rebasePreservesTotalsAcrossInterfaceReplacement() {
+    fun counterRestartDoesNotReduceTotalsAndNextDeltaContinues() {
         val counter = VelumTrafficAccumulator()
-        counter.begin(100L, 100L, 0L)
-        counter.sample(300L, 400L, 1_000L)
-        counter.rebase(10L, 20L, 2_000L)
-        val reading = counter.sample(60L, 90L, 3_000L)!!
-        assertEquals(250L, reading.rxTotalBytes)
-        assertEquals(370L, reading.txTotalBytes)
+        counter.begin(1_000L, 1_000L, 0L)
+        counter.sample(2_000L, 2_000L, 1_000L)
+
+        val reset = counter.sample(50L, 80L, 2_000L)!!
+        assertEquals(1_000L, reset.rxTotalBytes)
+        assertEquals(1_000L, reset.txTotalBytes)
+        assertEquals(0L, reset.rxBytesPerSecond)
+        assertEquals(0L, reset.txBytesPerSecond)
+
+        val resumed = counter.sample(150L, 280L, 3_000L)!!
+        assertEquals(1_100L, resumed.rxTotalBytes)
+        assertEquals(1_200L, resumed.txTotalBytes)
+        assertEquals(100L, resumed.rxBytesPerSecond)
+        assertEquals(200L, resumed.txBytesPerSecond)
     }
+
     @Test
     fun processSessionBeginDoesNotResetWhileTunnelRemainsUp() {
         VelumTrafficSession.end()
