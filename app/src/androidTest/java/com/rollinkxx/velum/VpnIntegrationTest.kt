@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet6Address
@@ -44,6 +45,7 @@ class VpnIntegrationTest {
         runCatching { VelumTunnel.cancelIntent(prefs) }
         runCatching { ReconnectMonitor.stop(context) }
         runCatching { VelumTunnel.down(context) }
+        waitFor(20_000) { VelumTunnel.state != Tunnel.State.UP }
         prefs.clear()
         prefs.wasUp = false
 
@@ -66,12 +68,13 @@ class VpnIntegrationTest {
     @Test
     fun realRegistrationHandshakeDualStackAndWarpEgress() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val sessionStartedAtMs = System.currentTimeMillis()
             scenario.onActivity { it.findViewById<Button>(R.id.action).performClick() }
 
             val prefs = Prefs.of(context)
             val connected = waitFor(240_000) {
                 VelumTunnel.state == Tunnel.State.UP &&
-                    (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
+                    (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > sessionStartedAtMs
             }
             assertTrue(
                 "Registrasi/handshake gagal; endpoint=" + prefs.effectiveEndpoint +
@@ -157,10 +160,31 @@ class VpnIntegrationTest {
             check(headers.startsWith("HTTP/1.1 200") || headers.startsWith("HTTP/1.0 200")) {
                 "HTTP trace IPv6 gagal: " + headers.lineSequence().firstOrNull().orEmpty()
             }
-            return response.substring(split + 4)
+            val body = response.substring(split + 4)
+            return if (headers.contains("transfer-encoding: chunked", ignoreCase = true)) {
+                decodeChunkedBody(body)
+            } else {
+                body
+            }
         } finally {
             tls.close()
         }
+    }
+
+    private fun decodeChunkedBody(raw: String): String {
+        val out = StringBuilder()
+        var offset = 0
+        while (offset < raw.length) {
+            val end = raw.indexOf("\r\n", offset)
+            if (end < 0) break
+            val size = raw.substring(offset, end).substringBefore(";").trim().toIntOrNull(16) ?: break
+            offset = end + 2
+            if (size == 0 || offset + size > raw.length) break
+            out.append(raw, offset, offset + size)
+            offset += size
+            if (raw.startsWith("\r\n", offset)) offset += 2
+        }
+        return out.toString()
     }
 
     private fun sendDnsCanary() {
