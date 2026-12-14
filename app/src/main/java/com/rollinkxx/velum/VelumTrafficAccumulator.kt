@@ -78,3 +78,60 @@ internal class VelumTrafficAccumulator {
     private fun saturatingAdd(left: Long, right: Long): Long =
         if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right
 }
+
+/** State sesi berada di level proses agar rotasi/recreation Activity tidak menghapus total. */
+internal data class VelumTrafficSessionSnapshot(
+    val active: Boolean,
+    val available: Boolean,
+    val reading: VelumTrafficReading
+)
+
+internal object VelumTrafficSession {
+    private val accumulator = VelumTrafficAccumulator()
+    private var active = false
+    private var available = false
+    private var interfaceName: String? = null
+    private var reading = accumulator.snapshot()
+
+    @Synchronized
+    fun begin(name: String?, rxBytes: Long, txBytes: Long, nowMs: Long) {
+        if (active) return
+        active = true
+        interfaceName = name
+        available = rxBytes >= 0L && txBytes >= 0L
+        accumulator.begin(rxBytes, txBytes, nowMs)
+        reading = accumulator.snapshot()
+    }
+
+    @Synchronized
+    fun update(name: String?, rxBytes: Long, txBytes: Long, nowMs: Long) {
+        if (!active) return
+        if (name == null) {
+            available = false
+            return
+        }
+        if (name != interfaceName) {
+            interfaceName = name
+            accumulator.rebase(rxBytes, txBytes, nowMs)
+        }
+        val next = accumulator.sample(rxBytes, txBytes, nowMs)
+        if (next != null) {
+            reading = next
+            available = true
+        } else {
+            available = false
+        }
+    }
+
+    @Synchronized
+    fun end() {
+        if (!active) return
+        active = false
+        accumulator.end()
+        reading = accumulator.snapshot()
+    }
+
+    @Synchronized
+    fun snapshot(): VelumTrafficSessionSnapshot =
+        VelumTrafficSessionSnapshot(active, available, reading)
+}
