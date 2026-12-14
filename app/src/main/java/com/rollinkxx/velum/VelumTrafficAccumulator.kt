@@ -1,8 +1,8 @@
 package com.rollinkxx.velum
 
 /**
- * Akumulator trafik satu sesi tunnel. Nilai dihitung dari delta penghitung interface,
- * bukan total trafik perangkat atau perkiraan berdasarkan trafik aplikasi.
+ * Akumulator trafik satu sesi tunnel. Nilai dihitung dari delta statistik byte peer
+ * WireGuard, bukan total trafik perangkat atau perkiraan berdasarkan trafik aplikasi.
  */
 internal data class VelumTrafficReading(
     val rxTotalBytes: Long,
@@ -23,14 +23,6 @@ internal class VelumTrafficAccumulator {
         active = true
         totalRx = 0L
         totalTx = 0L
-        lastRx = rxBytes.takeIf { it >= 0L } ?: -1L
-        lastTx = txBytes.takeIf { it >= 0L } ?: -1L
-        lastAtMs = nowMs
-    }
-
-    /** Pindahkan titik awal saat interface berubah tanpa menghapus total sesi. */
-    fun rebase(rxBytes: Long, txBytes: Long, nowMs: Long) {
-        if (!active) return
         lastRx = rxBytes.takeIf { it >= 0L } ?: -1L
         lastTx = txBytes.takeIf { it >= 0L } ?: -1L
         lastAtMs = nowMs
