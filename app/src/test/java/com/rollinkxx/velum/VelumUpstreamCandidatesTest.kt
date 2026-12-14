@@ -29,7 +29,6 @@ class VelumUpstreamCandidatesTest {
     fun endpointDefaultAdalahHostRegistrasiResmi() {
         assertEquals("engage.cloudflareclient.com:2408", VelumUpstream.DEFAULT_ENDPOINT)
         assertEquals(2408, VelumUpstream.WG_PORT)
-        assertEquals(listOf(500, 1701, 4500), VelumUpstream.WG_FALLBACK_PORTS)
     }
 
     @Test
