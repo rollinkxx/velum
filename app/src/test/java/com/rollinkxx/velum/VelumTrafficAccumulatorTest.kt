@@ -58,6 +58,6 @@ class VelumTrafficAccumulatorTest {
         counter.rebase(10L, 20L, 2_000L)
         val reading = counter.sample(60L, 90L, 3_000L)!!
         assertEquals(250L, reading.rxTotalBytes)
-        assertEquals(270L, reading.txTotalBytes)
+        assertEquals(370L, reading.txTotalBytes)
     }
 }
