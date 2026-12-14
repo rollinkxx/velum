@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.3 — 2026-12-14
+
+### Changed
+- Dashboard utama memakai layout tetap satu layar tanpa scroll; grafik memakai sisa ruang yang tersedia.
+- Tombol power dan label status dibedakan untuk terputus (netral), menyambung (emas), tersambung (hijau), dan memutus (merah).
+- WireGuard memakai UDP 2408 saja. Percobaan port alternatif dihapus; host ingress alternatif tetap dicoba pada port 2408.
+- Endpoint tersimpan dari versi lama dinormalisasi ke port 2408 sebelum tunnel dibangun.
+
+### Tests
+- Ditambahkan pengujian regresi untuk warna fase koneksi, port tunggal, normalisasi endpoint lama, dan layout dashboard tetap.
+
+
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
