@@ -5,16 +5,11 @@ import android.content.Context
 /**
  * Fallback endpoint untuk jalur sambung otomatis.
  *
- * Produksi memakai [VelumAsyncConnection], yang memakai [portCandidates],
- * [rankedEndpointCandidates], dan [rememberWorkingEndpoint] di sini. Jalur sinkron
- * warisan sudah dihapus pada v0.1.29 agar tidak ada dua urutan fallback yang harus
- * dijaga sinkron.
+ * Produksi memakai [VelumAsyncConnection], yang mempertahankan port WireGuard
+ * tunggal dan hanya memeringkat host alternatif ketika handshake endpoint utama gagal.
  */
 object VelumEndpointFallback {
     private const val TAG = "Velum"
-
-    /** Batas kandidat port resmi yang dicoba per host. */
-    const val MAX_PORT_FALLBACKS = 3
 
     /** Batas kandidat host yang diverifikasi handshake per rotasi. */
     const val MAX_ENDPOINT_FALLBACKS = 3
@@ -26,21 +21,6 @@ object VelumEndpointFallback {
      * yang sebenarnya sehat. 7 detik memberi ruang satu pengiriman ulang.
      */
     const val VERIFIED_HANDSHAKE_WAIT_MS = 7_000L
-
-    /** Kandidat port resmi yang dapat dicoba oleh state machine asynchronous. */
-    fun portCandidates(attemptedEndpoint: String?, prefs: Prefs): List<String> {
-        if (!prefs.manualEndpoint.isNullOrBlank()) return emptyList()
-        val host = attemptedEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
-            ?: prefs.effectiveEndpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }
-            ?: return emptyList()
-        return VelumPortFallback.candidates(portHost(host, prefs)).take(MAX_PORT_FALLBACKS)
-    }
-
-    private fun portHost(host: String, prefs: Prefs): String =
-        VelumPortFallback.hostFor(
-            host,
-            VelumProbePolicy.candidatesFor(prefs.dohCandidates, VelumUpstream.CANDIDATES)
-        )
 
     /**
      * Mengukur kandidat sekali di worker lalu mengembalikan urutan host yang boleh diuji.

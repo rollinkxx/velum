@@ -46,17 +46,16 @@ object VelumEndpointChoice {
      *   bila pemanggil tidak tahu (semua kandidat lalu dianggap layak).
      * @param registrationHost host dari endpoint registrasi — tujuan jatuh tempo bila
      *   tidak ada `speedEndpoint` yang dipasang.
-     * @param wgPort port WireGuard yang dipakai menyusun `speedEndpoint`.
      */
     fun rotate(
         ranked: List<String>,
         currentHost: String?,
-        registrationHost: String?,
-        wgPort: Int
+        registrationHost: String?
     ): Decision {
         val next = ranked.firstOrNull { it != currentHost }
             ?: return Decision(host = null, speedEndpoint = null, effectiveHost = currentHost, changed = false)
-        val speed = if (VelumFormat.isIpLiteral(next)) endpointFor(next, wgPort) else null
+        val safe = if (VelumFormat.isIpv6(next)) "[$next]" else next
+        val speed = if (VelumFormat.isIpLiteral(next)) safe + ":" + VelumUpstream.WG_PORT else null
         // workingEndpoint dianggap sudah dikosongkan, jadi urutan jatuhnya adalah
         // speedEndpoint lalu endpoint registrasi — sama dengan Prefs.effectiveEndpoint.
         val effective = speed?.let(VelumFormat::hostPart) ?: registrationHost
@@ -68,10 +67,4 @@ object VelumEndpointChoice {
         )
     }
 
-    /** Bentuk `host:port` yang sah, dengan kurung siku untuk IPv6; null bila tidak sah. */
-    fun endpointFor(host: String, port: Int): String? {
-        if (host.isBlank()) return null
-        val safe = if (VelumFormat.isIpv6(host)) "[$host]" else host
-        return VelumFormat.normalizeEndpoint("$safe:$port", null)
-    }
 }

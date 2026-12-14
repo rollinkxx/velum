@@ -6,6 +6,8 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.ScrollView
+import android.widget.LinearLayout
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -23,7 +25,8 @@ class MainActivityLayoutTest {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
 
-        assertNotNull(root as? ScrollView)
+        assertNotNull(root as? LinearLayout)
+        assertFalse(root is ScrollView)
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
         assertNotNull(root.findViewById<TrafficGraphView>(R.id.trafficGraph))
         assertNotNull(root.findViewById<Button>(R.id.action))

@@ -147,7 +147,15 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun setStatusText(resId: Int) {
         statusView.setText(resId)
-        statusView.setTextColor(ContextCompat.getColor(this, R.color.accent))
+        statusView.setTextColor(
+            ContextCompat.getColor(
+                this,
+                VelumConnectionAppearance.statusColor(
+                    controller.connectionState,
+                    controller.state == Tunnel.State.UP
+                )
+            )
+        )
     }
 
     override fun setMessageRes(resId: Int) {
@@ -164,26 +172,21 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun render(state: Tunnel.State) {
         val up = state == Tunnel.State.UP
-        val busy = controller.connectionState != ConnectionUiState.IDLE
+        val phase = controller.connectionState
         statusView.setText(
-            when (controller.connectionState) {
+            when (phase) {
                 ConnectionUiState.CONNECTING -> R.string.ui_status_connecting
                 ConnectionUiState.DISCONNECTING -> R.string.ui_status_disconnecting
                 ConnectionUiState.IDLE -> if (up) R.string.ui_status_connected else R.string.ui_status_off
             }
         )
         statusView.setTextColor(
-            ContextCompat.getColor(
-                this,
-                when {
-                    busy -> R.color.accent
-                    up -> R.color.ok
-                    else -> R.color.off
-                }
-            )
+            ContextCompat.getColor(this, VelumConnectionAppearance.statusColor(phase, up))
         )
-        actionButton.isEnabled = controller.connectionState != ConnectionUiState.DISCONNECTING
-        actionButton.text = if (busy) "…" else POWER_GLYPH
+        actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
+        actionButton.setTextColor(ContextCompat.getColor(this, R.color.fg))
+        actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
+        actionButton.text = if (phase == ConnectionUiState.IDLE) POWER_GLYPH else "…"
         actionButton.contentDescription = getString(
             when (controller.connectionState) {
                 ConnectionUiState.CONNECTING -> R.string.ui_power_cancel

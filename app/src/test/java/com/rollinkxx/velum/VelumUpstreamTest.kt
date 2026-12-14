@@ -78,7 +78,6 @@ class VelumUpstreamTest {
     fun endpointDefault_danPortWireGuard() {
         assertEquals("engage.cloudflareclient.com:2408", VelumUpstream.DEFAULT_ENDPOINT)
         assertEquals(2408, VelumUpstream.WG_PORT)
-        assertEquals(listOf(500, 1701, 4500), VelumUpstream.WG_FALLBACK_PORTS)
     }
 
     @Test
@@ -110,12 +109,6 @@ class VelumUpstreamTest {
     @Test
     fun kandidatIpv6_mengikutiIngressResmi() {
         assertTrue(VelumUpstream.CANDIDATES.any { it.startsWith("2606:4700:100:") })
-    }
-
-    @Test
-    fun portFallback_resmiCloudflare() {
-        assertEquals(listOf(500, 1701, 4500), VelumUpstream.WG_FALLBACK_PORTS)
-        assertEquals(2408, VelumUpstream.WG_PORT)
     }
 
     @Test

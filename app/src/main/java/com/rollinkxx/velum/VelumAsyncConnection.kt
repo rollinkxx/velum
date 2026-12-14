@@ -32,7 +32,11 @@ class VelumAsyncConnection(
         val isCancelled: Boolean get() = cancelled.get()
     }
 
-    private enum class Stage { PRIMARY, PORT, HOST }
+    private enum class Stage { PRIMARY, HOST }
+
+    private companion object {
+        const val PRIMARY_HANDSHAKE_WAIT_MS = 12_000L
+    }
 
     fun connect(
         context: Context,
@@ -90,10 +94,7 @@ class VelumAsyncConnection(
             finish(false)
         }
 
-        val attemptedEndpoint = prefs.effectiveEndpoint
-        val portCandidates = VelumEndpointFallback.portCandidates(attemptedEndpoint, prefs)
         var hostCandidates: List<String>? = null
-        var portIndex = 0
         var hostIndex = 0
 
         fun isCancelled(): Boolean =
@@ -129,11 +130,6 @@ class VelumAsyncConnection(
                 finish(false)
                 return
             }
-            if (portIndex < portCandidates.size) {
-                val endpoint = portCandidates[portIndex++]
-                attempt(Stage.PORT, endpoint)
-                return
-            }
             nextHostCandidates()
             val hosts = hostCandidates.orEmpty()
             if (hostIndex < hosts.size) {
@@ -149,10 +145,11 @@ class VelumAsyncConnection(
                 finish(false)
                 return
             }
-            // The registration endpoint receives the caller's full initial wait budget.
-            // Alternate endpoints use their own documented budget so retries stay bounded.
+            // Do not let an unresponsive primary ingress consume the entire operation
+            // budget: host failover must start promptly. Respect shorter caller budgets;
+            // alternate ingress hosts keep their separately bounded verification window.
             val candidateWaitMs =
-                if (stage == Stage.PRIMARY) maxWaitMs
+                if (stage == Stage.PRIMARY) minOf(maxWaitMs, PRIMARY_HANDSHAKE_WAIT_MS)
                 else VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS
             // watcher.await may invoke its callback before returning the handle. Track
             // that race so an already-finished handle is never installed over a newer
@@ -228,18 +225,6 @@ class VelumAsyncConnection(
                             } else {
                                 VelumTunnel.up(context, prefs)
                             }
-                        }
-                        Stage.PORT -> {
-                            val endpoint = requireNotNull(candidate)
-                            // hostPart paham kurung siku IPv6; substringBeforeLast(':')
-                            // menghasilkan "[2606:...]" yang ditolak isIpv6/endpointFor.
-                            val host = VelumFormat.hostPart(endpoint)
-                            val port = endpoint.substringAfterLast(':').toIntOrNull()
-                            if (port == null || !EndpointProbe.applyPortCandidate(prefs, host, port)) {
-                                nextFallback()
-                                return@submit
-                            }
-                            VelumTunnel.restart(context, prefs, shouldContinue = { !isCancelled() })
                         }
                         Stage.HOST -> {
                             val host = requireNotNull(candidate)

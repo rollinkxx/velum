@@ -1,15 +1,15 @@
-# Uji Perangkat Velum 1.0.2
+# Uji Perangkat Velum 1.0.3
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.2 menggunakan dashboard satu layar: logo Velum, status, durasi, endpoint,
+UI 1.0.3 menggunakan dashboard satu layar: logo Velum, status, durasi, endpoint,
 satu tombol power, kecepatan download/upload, total transfer per sesi, dan grafik
 trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.2-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.2 dan cocok dengan checksum
+  gunakan Velum-1.0.3-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.3 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -21,14 +21,14 @@ trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 | ID | Langkah | Hasil yang diharapkan | Status |
 |---|---|---|---|
 | M1 | Buka Velum. | Dashboard terbuka tanpa crash; logo dan status tampil; hanya ada satu tombol power. | NOT RUN |
-| M2 | Saat VPN terputus, amati tombol. | Tombol memiliki deskripsi aksesibilitas Sambungkan dan petunjuk menyambungkan. | NOT RUN |
-| M3 | Sambungkan VPN. | Status berubah mengikuti state tunnel; durasi mulai bertambah setelah tunnel UP. | NOT RUN |
+| M2 | Saat VPN terputus, amati tombol. | Tombol berwarna netral/abu-abu dan memiliki deskripsi aksesibilitas Sambungkan. | NOT RUN |
+| M3 | Sambungkan VPN. | Selama proses tombol berwarna emas; setelah UP tombol/status menjadi hijau dan durasi mulai bertambah. | NOT RUN |
 | M4 | Amati kecepatan dan grafik saat ada lalu lintas. | Download/upload diperbarui; grafik bergerak; jika statistik TUN tidak didukung, UI menampilkan —. | NOT RUN |
 | M5 | Amati total transfer. | Total download/upload bertambah selama sesi dan tidak memakai total trafik perangkat. | NOT RUN |
-| M6 | Putuskan lalu sambungkan kembali. | Durasi mulai dari sesi baru dan total transfer direset. | NOT RUN |
+| M6 | Putuskan lalu sambungkan kembali. Saat memutus, tombol memberi indikator merah. | Durasi mulai dari sesi baru dan total transfer direset. | NOT RUN |
 | M7 | Putar layar atau tinggalkan lalu kembali ke aplikasi. | Status dan durasi mengikuti tunnel; Activity tidak mereset sesi yang masih aktif. | NOT RUN |
-| M8 | Gunakan ukuran font besar/layar pendek. | ScrollView memungkinkan seluruh dashboard dijangkau; tidak ada kontrol tertutup. | NOT RUN |
-| M9 | Aktifkan TalkBack dan fokuskan tombol power. | TalkBack mengumumkan aksi Sambungkan/Putuskan sesuai keadaan. | NOT RUN |
+| M8 | Gunakan ukuran font besar/layar pendek. | dashboard tetap dalam satu layar tanpa scroll; grafik tetap tampak dan tidak ada komponen yang terpotong. | NOT RUN |
+| M9 | Pastikan koneksi WireGuard hanya menggunakan UDP 2408; saat handshake gagal, aplikasi tidak mencoba port lain. | Endpoint utama dan host alternatif tetap menggunakan UDP 2408. | NOT RUN |\n| M10 | Aktifkan TalkBack dan fokuskan tombol power. | TalkBack mengumumkan aksi Sambungkan/Putuskan sesuai keadaan. | NOT RUN |
 
 ## Batas verifikasi
 

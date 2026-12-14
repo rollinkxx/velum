@@ -64,7 +64,7 @@ object EndpointProbe {
             if (ranked.isEmpty()) return // gagal total: jangan sentuh apa pun
             val best = VelumProbePolicy.primaryChoice(ranked) ?: return // hanya IPv6: biarkan endpoint registrasi
             val regHost = prefs.endpoint?.let(VelumFormat::hostPart)
-            prefs.speedEndpoint = VelumProbePolicy.speedEndpointFor(best, regHost, WG_PORT)
+            prefs.speedEndpoint = VelumProbePolicy.speedEndpointFor(best, regHost)
             prefs.speedEndpointAt = System.currentTimeMillis()
             VelumLog.d(TAG, "endpoint tercepat: ${prefs.effectiveEndpoint} (${ranked.size} terukur)")
         } catch (e: Exception) {
@@ -103,7 +103,6 @@ object EndpointProbe {
                 ranked = ranked,
                 currentHost = current,
                 registrationHost = prefs.endpoint?.let(VelumFormat::hostPart),
-                wgPort = WG_PORT
             )
             if (d.host == null) {
                 VelumLog.w(TAG, "putar endpoint: tidak ada kandidat lain yang terukur; Prefs tidak disentuh")
@@ -221,7 +220,6 @@ object EndpointProbe {
             ranked = listOf(host),
             currentHost = failingHost,
             registrationHost = prefs.endpoint?.let(VelumFormat::hostPart),
-            wgPort = WG_PORT
         )
         if (d.host == null || !d.changed) return false
         prefs.pendingEndpoint = d.speedEndpoint ?: prefs.endpoint
@@ -253,14 +251,6 @@ object EndpointProbe {
         }
         if (berubah) VelumLog.i(TAG, "endpoint tersimpan di luar ingress WARP dibersihkan")
         return berubah
-    }
-
-    /** Memasang kandidat port fallback resmi untuk host yang gagal handshake. */
-    fun applyPortCandidate(prefs: Prefs, host: String, port: Int): Boolean {
-        val endpoint = VelumEndpointChoice.endpointFor(host, port) ?: return false
-        if (prefs.pendingEndpoint == endpoint || prefs.effectiveEndpoint == endpoint) return false
-        prefs.pendingEndpoint = endpoint
-        return true
     }
 
     /** Promosikan kandidat pending hanya setelah handshake baru terbukti. */
