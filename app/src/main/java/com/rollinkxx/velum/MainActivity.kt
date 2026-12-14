@@ -256,12 +256,24 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         stats: VelumTunnel.TrafficStats? = null,
         sampleArrived: Boolean = false
     ) {
+        val session = VelumTrafficSession.snapshot()
+        // Setelah intent Putuskan diterima, jangan pernah membuat sesi statistik
+        // baru dari sampel ticker yang kebetulan selesai saat tunnel masih UP.
+        if (controller.connectionState == ConnectionUiState.DISCONNECTING) {
+            if (session.available) {
+                updateTrafficLabels(session.reading, 0L, 0L)
+            } else {
+                showUnavailableTraffic()
+            }
+            return
+        }
+
         val isUp = controller.state == Tunnel.State.UP
-        var session = VelumTrafficSession.snapshot()
+        var currentSession = session
         if (isUp) {
             if (!session.active) {
                 beginTrafficSession()
-                session = VelumTrafficSession.snapshot()
+                currentSession = VelumTrafficSession.snapshot()
             }
             if (sampleArrived) {
                 if (stats != null) {
@@ -276,23 +288,23 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                     VelumTrafficSession.unavailable()
                 }
             }
-            session = VelumTrafficSession.snapshot()
+            currentSession = VelumTrafficSession.snapshot()
             val now = SystemClock.elapsedRealtime()
             val startedAt = VelumTunnel.upSinceElapsedMs
             durationView.text = VelumFormat.formatDuration(
                 if (startedAt > 0L) now - startedAt else 0L
             )
-            if (session.available) {
+            if (currentSession.available) {
                 updateTrafficLabels(
-                    session.reading,
-                    session.reading.rxBytesPerSecond,
-                    session.reading.txBytesPerSecond
+                    currentSession.reading,
+                    currentSession.reading.rxBytesPerSecond,
+                    currentSession.reading.txBytesPerSecond
                 )
             } else {
                 showUnavailableTraffic()
             }
         } else {
-            if (session.active && sampleArrived) {
+            if (currentSession.active && sampleArrived) {
                 // Ambil delta terakhir jika backend masih mengembalikan statistik setelah DOWN.
                 if (stats != null) {
                     VelumTrafficSession.update(
@@ -303,11 +315,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                     )
                 }
                 endTrafficSession()
-                session = VelumTrafficSession.snapshot()
+                currentSession = VelumTrafficSession.snapshot()
             }
             durationView.text = "00:00"
-            if (session.available) {
-                updateTrafficLabels(session.reading, 0L, 0L)
+            if (currentSession.available) {
+                updateTrafficLabels(currentSession.reading, 0L, 0L)
             } else {
                 showUnavailableTraffic()
             }
