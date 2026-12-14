@@ -21,6 +21,29 @@ Rujukan resmi:
 - Cloudflare API Zero Trust: https://developers.cloudflare.com/api/resources/zero_trust/
 - Cloudflare One Client firewall: https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/
 
+## 1A. Perbedaan API konsumen dan API Cloudflare One resmi
+
+Dokumentasi firewall Cloudflare One yang diperbarui 28 Oktober 2026 menerangkan
+jalur orchestration HTTPS untuk **Cloudflare One Client yang dikelola organisasi**:
+IP API IPv4 `162.159.137.105` dan `162.159.138.105`, IPv6
+`2606:4700:7::a29f:8969` dan `2606:4700:7::a29f:8a69`; SNI
+`api.devices.cloudflare.com` untuk versi client 2026.6.0 ke atas, sedangkan versi
+lebih lama memakai `zero-trust-client.cloudflareclient.com` dan
+`notifications.cloudflareclient.com`. Ini adalah jalur orchestration untuk
+produk Cloudflare One; **jangan menggantinya secara otomatis** dengan API
+registrasi konsumen `/v0a.../reg` yang dipakai Velum. Keduanya bukan endpoint
+yang dapat dipertukarkan tanpa perubahan protokol autentikasi/registrasi.
+
+Dokumentasi resmi yang sama membedakan ingress WireGuard organisasi
+(`162.159.193.0/24`, `2606:4700:100::/48`) dan port UDP 2408 dengan fallback
+500/1701/4500, dari alamat konsumen `162.159.192.0/24` yang dapat terlihat
+sebelum pengguna masuk ke organisasi Zero Trust. Karena Velum adalah klien
+konsumen WARP, rentang `162.159.192.0/24` relevan bagi jalur konsumen; jangan
+menyimpulkan bahwa seluruh rentang konsumen adalah endpoint Cloudflare One
+untuk perangkat organisasi. Sumber: Cloudflare, *Cloudflare One Client with
+firewall*, diperbarui 28 Oktober 2026:
+https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/
+
 ## 2. Konfigurasi peer dan endpoint WireGuard
 
 Pada registrasi, Velum mengirim public key dari keypair yang dibuat lokal. Respons yang dipakai harus berisi identitas perangkat, bearer token, alamat interface, public key peer, dan endpoint peer yang valid. Private key tetap berada di perangkat dan disimpan melalui penyimpanan terenkripsi Android.
