@@ -32,7 +32,7 @@ class VelumAsyncConnection(
         val isCancelled: Boolean get() = cancelled.get()
     }
 
-    private enum class Stage { PRIMARY, PORT, HOST }
+    private enum class Stage { PRIMARY, HOST }
 
     fun connect(
         context: Context,
@@ -90,10 +90,7 @@ class VelumAsyncConnection(
             finish(false)
         }
 
-        val attemptedEndpoint = prefs.effectiveEndpoint
-        val portCandidates = VelumEndpointFallback.portCandidates(attemptedEndpoint, prefs)
         var hostCandidates: List<String>? = null
-        var portIndex = 0
         var hostIndex = 0
 
         fun isCancelled(): Boolean =
@@ -127,11 +124,6 @@ class VelumAsyncConnection(
         fun nextFallback() {
             if (isCancelled()) {
                 finish(false)
-                return
-            }
-            if (portIndex < portCandidates.size) {
-                val endpoint = portCandidates[portIndex++]
-                attempt(Stage.PORT, endpoint)
                 return
             }
             nextHostCandidates()
@@ -228,18 +220,6 @@ class VelumAsyncConnection(
                             } else {
                                 VelumTunnel.up(context, prefs)
                             }
-                        }
-                        Stage.PORT -> {
-                            val endpoint = requireNotNull(candidate)
-                            // hostPart paham kurung siku IPv6; substringBeforeLast(':')
-                            // menghasilkan "[2606:...]" yang ditolak isIpv6/endpointFor.
-                            val host = VelumFormat.hostPart(endpoint)
-                            val port = endpoint.substringAfterLast(':').toIntOrNull()
-                            if (port == null || !EndpointProbe.applyPortCandidate(prefs, host, port)) {
-                                nextFallback()
-                                return@submit
-                            }
-                            VelumTunnel.restart(context, prefs, shouldContinue = { !isCancelled() })
                         }
                         Stage.HOST -> {
                             val host = requireNotNull(candidate)
