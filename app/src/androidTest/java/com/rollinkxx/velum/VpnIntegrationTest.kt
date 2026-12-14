@@ -1,0 +1,220 @@
+package com.rollinkxx.velum
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import android.widget.Button
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.wireguard.android.backend.Tunnel
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SNIHostName
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
+
+/**
+ * Uji integrasi black-box menggunakan layanan Cloudflare WARP nyata.
+ * Registrasi, handshake baru, route dual-stack, DNS, dan egress WARP diverifikasi
+ * dari emulator GitHub Actions; tidak ada mock jaringan pada tes ini.
+ */
+@RunWith(AndroidJUnit4::class)
+class VpnIntegrationTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Before
+    fun setUp() {
+        val prefs = Prefs.of(context)
+        runCatching { VelumTunnel.cancelIntent(prefs) }
+        runCatching { ReconnectMonitor.stop(context) }
+        runCatching { VelumTunnel.down(context) }
+        prefs.clear()
+        prefs.wasUp = false
+
+        val pkg = context.packageName
+        shell("appops set $pkg ACTIVATE_VPN allow")
+        val appOp = shell("appops get $pkg ACTIVATE_VPN")
+        assertTrue("ACTIVATE_VPN tidak diizinkan: $appOp", appOp.contains("allow", true))
+    }
+
+    @After
+    fun tearDown() {
+        val prefs = runCatching { Prefs.of(context) }.getOrNull() ?: return
+        runCatching { VelumTunnel.cancelIntent(prefs) }
+        runCatching { ReconnectMonitor.stop(context) }
+        runCatching { VelumTunnel.down(context) }
+        waitFor(20_000) { VelumTunnel.state != Tunnel.State.UP }
+        runCatching { VelumApi.unregister(prefs) }
+    }
+
+    @Test
+    fun realRegistrationHandshakeDualStackAndWarpEgress() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<Button>(R.id.action).performClick() }
+
+            val prefs = Prefs.of(context)
+            val connected = waitFor(240_000) {
+                VelumTunnel.state == Tunnel.State.UP &&
+                    (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > 0L
+            }
+            assertTrue(
+                "Registrasi/handshake gagal; endpoint=" + prefs.effectiveEndpoint +
+                    " state=" + VelumTunnel.state,
+                connected
+            )
+            assertTrue("Registrasi WARP tidak tersimpan", prefs.isRegistered)
+
+            val endpoint = prefs.effectiveEndpoint
+                ?: throw AssertionError("Endpoint efektif kosong setelah handshake")
+            assertTrue(
+                "Endpoint bukan host ingress yang diizinkan: " + endpoint,
+                VelumProbePolicy.isWarpIngressHost(VelumFormat.hostPart(endpoint))
+            )
+
+            val routes4 = shell("ip route show table all")
+            val routes6 = shell("ip -6 route show table all")
+            assertTrue(
+                "Default route IPv4 tidak melalui VPN:\n" + routes4,
+                Regex("default.*dev (tun|wg)[0-9]*").containsMatchIn(routes4)
+            )
+            assertTrue(
+                "Default route IPv6 tidak melalui VPN:\n" + routes6,
+                Regex("default.*dev (tun|wg)[0-9]*").containsMatchIn(routes6)
+            )
+
+            val cm = context.getSystemService(ConnectivityManager::class.java)
+            val active = cm.activeNetwork ?: throw AssertionError("active network kosong")
+            val caps = cm.getNetworkCapabilities(active)
+                ?: throw AssertionError("NetworkCapabilities kosong")
+            assertTrue("Active network bukan VPN", caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+            val dns = cm.getLinkProperties(active)?.dnsServers
+                ?.mapNotNull { it.hostAddress?.substringBefore("%") }?.toSet().orEmpty()
+            assertTrue("DNS VPN tidak sesuai: " + dns, dns.containsAll(setOf("1.1.1.1", "1.0.0.1")))
+
+            val trace4 = VelumApi.fetchTrace()
+            assertTrue(
+                "Egress IPv4 bukan WARP: " + trace4.warp + "/" + trace4.colo,
+                VelumTrace.isWarpActive(trace4)
+            )
+            val trace6 = VelumTrace.parseTrace(traceOverIpv6(resolveIpv6()))
+            assertTrue(
+                "Egress IPv6 bukan WARP: " + trace6.warp + "/" + trace6.colo,
+                VelumTrace.isWarpActive(trace6)
+            )
+            sendDnsCanary()
+        }
+    }
+
+    private fun resolveIpv6(): Inet6Address {
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            return executor.submit<Inet6Address> {
+                InetAddress.getAllByName("www.cloudflare.com")
+                    .filterIsInstance<Inet6Address>().firstOrNull()
+                    ?: throw AssertionError("Tidak ada record AAAA www.cloudflare.com")
+            }.get(20, TimeUnit.SECONDS)
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    private fun traceOverIpv6(address: Inet6Address): String {
+        val tcp = Socket()
+        tcp.connect(InetSocketAddress(address, 443), 15_000)
+        val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory)
+            .createSocket(tcp, "www.cloudflare.com", 443, true) as SSLSocket
+        try {
+            tls.soTimeout = 15_000
+            val parameters = tls.sslParameters
+            parameters.endpointIdentificationAlgorithm = "HTTPS"
+            parameters.serverNames = listOf(SNIHostName("www.cloudflare.com"))
+            tls.sslParameters = parameters
+            tls.startHandshake()
+            tls.outputStream.write((
+                "GET /cdn-cgi/trace HTTP/1.1\r\n" +
+                    "Host: www.cloudflare.com\r\nConnection: close\r\n\r\n"
+                ).toByteArray(Charsets.US_ASCII))
+            val response = tls.inputStream.bufferedReader().use { it.readText() }
+            val split = response.indexOf("\r\n\r\n")
+            check(split >= 0) { "Respons trace IPv6 tidak memiliki pemisah header/body" }
+            val headers = response.substring(0, split)
+            check(headers.startsWith("HTTP/1.1 200") || headers.startsWith("HTTP/1.0 200")) {
+                "HTTP trace IPv6 gagal: " + headers.lineSequence().firstOrNull().orEmpty()
+            }
+            return response.substring(split + 4)
+        } finally {
+            tls.close()
+        }
+    }
+
+    private fun sendDnsCanary() {
+        val name = "velum-" + UUID.randomUUID().toString().replace("-", "") + ".invalid"
+        val id = java.security.SecureRandom().nextInt(0x10000)
+        val query = ByteArrayOutputStream().apply {
+            java.io.DataOutputStream(this).use { out ->
+                out.writeShort(id)
+                out.writeShort(0x0100)
+                out.writeShort(1)
+                out.writeShort(0)
+                out.writeShort(0)
+                out.writeShort(0)
+                name.split('.').forEach { label ->
+                    val bytes = label.toByteArray(Charsets.US_ASCII)
+                    out.writeByte(bytes.size)
+                    out.write(bytes)
+                }
+                out.writeByte(0)
+                out.writeShort(1)
+                out.writeShort(1)
+            }
+        }.toByteArray()
+
+        // Log nama sebelum query dikirim; host-side pcap mencari nama unik ini.
+        Log.i("VelumVpnIntegration", "DNS_CANARY=" + name)
+        DatagramSocket().use { socket ->
+            socket.soTimeout = 10_000
+            val resolver = InetAddress.getByName("1.1.1.1")
+            socket.send(DatagramPacket(query, query.size, resolver, 53))
+            val data = ByteArray(2048)
+            val packet = DatagramPacket(data, data.size)
+            socket.receive(packet)
+            assertTrue("Respons DNS canary terlalu pendek", packet.length >= 12)
+            val responseId = ((packet.data[packet.offset].toInt() and 0xff) shl 8) or
+                (packet.data[packet.offset + 1].toInt() and 0xff)
+            assertTrue("ID respons DNS salah", responseId == id)
+            val flags = ((packet.data[packet.offset + 2].toInt() and 0xff) shl 8) or
+                (packet.data[packet.offset + 3].toInt() and 0xff)
+            assertTrue("Paket bukan respons DNS", flags and 0x8000 != 0)
+        }
+    }
+
+    private fun shell(command: String): String {
+        val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() }
+    }
+
+    private fun waitFor(timeoutMs: Long, condition: () -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (condition()) return true
+            Thread.sleep(250)
+        }
+        return condition()
+    }
+}
