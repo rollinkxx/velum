@@ -148,4 +148,6 @@
     <string name="ui_power_disconnect_hint">KETUK UNTUK MEMUTUSKAN</string>
     <string name="ui_power_cancel_hint">KETUK UNTUK MEMBATALKAN</string>
 
+    <string name="ui_power_disconnecting">Sedang memutuskan VPN</string>
+    <string name="ui_power_disconnecting_hint">SEDANG MEMUTUSKAN VPN…</string>
 </resources>
