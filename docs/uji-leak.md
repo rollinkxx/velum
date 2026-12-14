@@ -1,3 +1,20 @@
+> **Status untuk kode saat ini (v1.0.0 dan sesudahnya):** bagian-bagian di bawah
+> merupakan dokumentasi historis untuk versi sebelum refaktor v1.0.0. Workflow
+> leak-emulator, leak-lab, dan leak-real telah dihapus pada perubahan v1.0.0;
+> hasil PASS historisnya tidak boleh dianggap sebagai bukti untuk commit saat ini.
+> Verifikasi VPN yang aktif sekarang adalah
+> `.github/workflows/vpn-integration.yml` (**VPN integration (real Cloudflare)**).
+> Workflow tersebut menguji registrasi WARP, handshake WireGuard baru, route
+> IPv4/IPv6, DNS, trace WARP IPv4/IPv6, serta DNS canary dengan kontrol positif
+> packet capture. Ia belum menguji kill switch/Always-on, seluruh jenis kebocoran
+> DNS pada semua aplikasi, handover jaringan, atau perangkat OEM/fisik.
+> Lihat [matriks pra-rilis](uji-prarilis.md) dan
+> [kontrak endpoint](endpoint-connection-contract.md) untuk status terkini.
+>
+> Klaim lapisan SIMULATION 14/14 dan emulator dari versi lama hanya berlaku pada
+> commit/run historis yang disebutkan di bawah; jangan menggunakannya untuk
+> menandai pengujian pada SHA baru sebagai PASS.
+
 # Pengujian kebocoran VPN (tiga lapisan)
 
 Dokumen ini menjelaskan cara menjalankan pengujian kebocoran Velum **tanpa**
