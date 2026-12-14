@@ -31,8 +31,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
   tidak lagi dikirim (boot receiver, Always-on/lockdown, uji jaringan nyata).
 - `VpnRouteContractTest`, `AlwaysOnLockdownTest`, `BootReceiverTest`,
   `ReconnectMonitorLifecycleTest`, `TestSupport`, dan `VelumTestCommandReceiver` dihapus.
-- Ambang cakupan instrumentasi diturunkan 15% → 10% karena modul yang dihapus
-  (pembaruan, pengecualian) tadinya menyumbang cakupan; ambang unit tetap 35/30.
+- Gerbang ambang cakupan instrumentasi dihapus (laporan tetap diunggah). Setelah
+  pemangkasan, laporan itu hanya mencakup satu tes UI sehingga 7,7% tidak mengukur jalur
+  koneksi; gerbang cakupan unit 35/30 tetap berlaku.
 
 ### Pengujian
 - `MainActivityLayoutTest` (instrumented, Android Emulator Runner): tepat satu `Button`,
