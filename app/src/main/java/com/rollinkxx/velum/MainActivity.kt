@@ -39,12 +39,16 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private val statsThread = HandlerThread("VelumTrafficStats").apply { start() }
     private val statsHandler = Handler(statsThread.looper)
     @Volatile private var dashboardActive = false
+    @Volatile private var dashboardVisible = false
+    private var suppressNextRateSample = false
 
     private val dashboardTicker = object : Runnable {
         override fun run() {
             if (!dashboardActive) return
             // GoBackend.getStatistics() dapat melakukan I/O; jangan jalankan di main thread.
-            val stats = if (VelumTunnel.state == Tunnel.State.UP) {
+            val tunnelUp = VelumTunnel.state == Tunnel.State.UP
+            val sessionActive = VelumTrafficSession.snapshot().active
+            val stats = if (tunnelUp || sessionActive) {
                 VelumTunnel.traffic(applicationContext)
             } else {
                 null
@@ -52,7 +56,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             mainHandler.post {
                 if (dashboardActive && !isDestroyed) updateDashboard(stats, sampleArrived = true)
             }
-            if (dashboardActive) statsHandler.postDelayed(this, DASHBOARD_REFRESH_MS)
+            if (dashboardActive) {
+                val delay = if (dashboardVisible) DASHBOARD_REFRESH_MS else BACKGROUND_REFRESH_MS
+                statsHandler.postDelayed(this, delay)
+            }
         }
     }
 
@@ -84,6 +91,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     override fun onResume() {
         super.onResume()
         dashboardActive = true
+        dashboardVisible = true
+        suppressNextRateSample = VelumTrafficSession.snapshot().active
         controller.applyCurrentState()
         controller.refreshStateAsync { refreshStaticInfo() }
         statsHandler.removeCallbacks(dashboardTicker)
@@ -91,13 +100,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onPause() {
-        dashboardActive = false
-        statsHandler.removeCallbacks(dashboardTicker)
+        // Polling tetap berjalan saat Activity di latar agar total sesi tidak terputus.
+        dashboardVisible = false
         super.onPause()
     }
 
     override fun onDestroy() {
         dashboardActive = false
+        dashboardVisible = false
         statsHandler.removeCallbacks(dashboardTicker)
         statsThread.quitSafely()
         controller.destroy()
@@ -189,7 +199,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             }
         )
         if (up && !VelumTrafficSession.snapshot().active) beginTrafficSession()
-        if (!up && VelumTrafficSession.snapshot().active) endTrafficSession()
         refreshStaticInfo()
         updateDashboard()
     }
@@ -200,7 +209,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onDisconnectedVisual() {
-        endTrafficSession()
+        // Biarkan ticker mengambil sampel terakhir setelah state tunnel turun.
         messageView.setText(R.string.ui_hint_off)
     }
 
@@ -241,8 +250,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                     VelumTrafficSession.update(
                         stats.rxBytes,
                         stats.txBytes,
-                        SystemClock.elapsedRealtime()
+                        SystemClock.elapsedRealtime(),
+                        suppressRate = suppressNextRateSample
                     )
+                    suppressNextRateSample = false
                 } else {
                     VelumTrafficSession.unavailable()
                 }
@@ -263,7 +274,16 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 showUnavailableTraffic()
             }
         } else {
-            if (session.active) {
+            if (session.active && sampleArrived) {
+                // Ambil delta terakhir jika backend masih mengembalikan statistik setelah DOWN.
+                if (stats != null) {
+                    VelumTrafficSession.update(
+                        stats.rxBytes,
+                        stats.txBytes,
+                        SystemClock.elapsedRealtime(),
+                        suppressRate = true
+                    )
+                }
                 endTrafficSession()
                 session = VelumTrafficSession.snapshot()
             }
@@ -293,7 +313,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView.setText(R.string.value_none)
         rxTotalView.setText(R.string.value_none)
         txTotalView.setText(R.string.value_none)
-        trafficGraph.addSample(0f, 0f)
     }
 
     private fun formatRate(bytesPerSecond: Long): String =
@@ -302,6 +321,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private companion object {
         const val REQ_VPN = 1001
         const val DASHBOARD_REFRESH_MS = 1_000L
+        const val BACKGROUND_REFRESH_MS = 3_000L
         const val POWER_GLYPH = "⏻"
     }
 }
