@@ -209,8 +209,23 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onDisconnectedVisual() {
-        // Biarkan ticker mengambil sampel terakhir setelah state tunnel turun.
         messageView.setText(R.string.ui_hint_off)
+    }
+
+    override fun onBeforeDisconnect() {
+        // Dipanggil oleh VelumController pada worker sebelum GoBackend dimatikan.
+        val session = VelumTrafficSession.snapshot()
+        if (!session.active) return
+        val stats = VelumTunnel.traffic(applicationContext)
+        if (stats != null) {
+            VelumTrafficSession.update(
+                stats.rxBytes,
+                stats.txBytes,
+                SystemClock.elapsedRealtime(),
+                suppressRate = true
+            )
+        }
+        VelumTrafficSession.end()
     }
 
     override fun refreshStaticInfo() {
