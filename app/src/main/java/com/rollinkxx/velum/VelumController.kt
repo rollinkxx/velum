@@ -87,9 +87,9 @@ class VelumController(context: Context, private val ui: Ui) {
     private val connectionOperation = ConnectionOperationSlot<VelumAsyncConnection.Operation>()
 
     /**
-     * Registrasi yang dibuat oleh connect ini (bukan registrasi lama pengguna).
-     * Bila connect dibatalkan/gagal sebelum tunnel UP, akun baru itu dibersihkan
-     * supaya tidak meninggalkan registrasi setengah jadi.
+     * Registrasi yang dibuat oleh connect ini. Registrasi yang sudah berhasil disimpan
+     * secara atomik tetap dipertahankan bila transport/handshake gagal; penanda ini hanya
+     * dipakai untuk membersihkan registrasi saat operasi dibatalkan sebelum dicoba.
      */
     @Volatile
     private var pendingNewRegistration: Pair<String?, String?>? = null
@@ -376,7 +376,10 @@ class VelumController(context: Context, private val ui: Ui) {
             VelumTunnel.clearUpIfCurrent(prefs, gen)
             ReconnectMonitor.stop(app)
             runCatching { VelumTunnel.down(app) }
-            cleanupPendingNewRegistration()
+            // Registrasi WARP sudah dikomit sebagai satu transaksi. Gagal handshake
+            // hanya membuktikan jalur UDP/endpoint tidak berhasil, bukan registrasinya
+            // tidak valid. Pertahankan kredensial dan endpoint agar pengguna dapat retry.
+            pendingNewRegistration = null
             fail(R.string.err_connect, error)
         }
         finishConnectBusy(gen)
