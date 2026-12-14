@@ -228,6 +228,33 @@ object EndpointProbe {
         return true
     }
 
+    /**
+     * Buang endpoint tersimpan yang bukan ingress WARP. Versi lama dapat menyimpan
+     * alamat tepi web sebagai endpoint "tercepat"/"terbukti"; alamat itu bertahan
+     * melewati pembaruan aplikasi dan membuat setiap percobaan handshake gagal.
+     */
+    fun sanitizeStoredEndpoints(prefs: Prefs): Boolean {
+        var berubah = false
+        val kerja = VelumProbePolicy.allowedStoredEndpoint(prefs.workingEndpoint)
+        if (kerja != prefs.workingEndpoint) {
+            prefs.workingEndpoint = kerja
+            berubah = true
+        }
+        val cepat = VelumProbePolicy.allowedStoredEndpoint(prefs.speedEndpoint)
+        if (cepat != prefs.speedEndpoint) {
+            prefs.speedEndpoint = cepat
+            if (cepat == null) prefs.speedEndpointAt = 0L
+            berubah = true
+        }
+        val tunggu = VelumProbePolicy.allowedStoredEndpoint(prefs.pendingEndpoint)
+        if (tunggu != prefs.pendingEndpoint) {
+            prefs.pendingEndpoint = tunggu
+            berubah = true
+        }
+        if (berubah) VelumLog.i(TAG, "endpoint tersimpan di luar ingress WARP dibersihkan")
+        return berubah
+    }
+
     /** Memasang kandidat port fallback resmi untuk host yang gagal handshake. */
     fun applyPortCandidate(prefs: Prefs, host: String, port: Int): Boolean {
         val endpoint = VelumEndpointChoice.endpointFor(host, port) ?: return false

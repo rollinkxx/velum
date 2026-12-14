@@ -3,6 +3,31 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.33] - 2026-12-14
+
+### Fixed
+- **Endpoint tersimpan dari versi lama tidak lagi bertahan.** `workingEndpoint`,
+  `speedEndpoint`, dan `pendingEndpoint` disimpan di prefs dan dipakai lebih dulu saat
+  menyambung. Nilai sisa versi lama (mis. `188.114.96.1:2408`) tidak pernah menerima
+  handshake WireGuard, sehingga pembaruan daftar kandidat di 0.1.32 tidak berpengaruh
+  pada perangkat yang sudah pernah menyimpan alamat itu. `EndpointProbe.sanitizeStoredEndpoints`
+  membuang endpoint di luar ingress WARP pada awal setiap percobaan koneksi.
+
+### Koreksi klaim 0.1.32
+- 0.1.32 menyatakan alamat `188.114.96.0/22` "menjawab TCP:443 sedangkan ingress tidak".
+  Pengukuran ulang membantahnya: `162.159.192.1:443`, `162.159.193.1:443`, dan
+  `188.114.96.1:443` semuanya terbuka, sementara `:2408` tertutup untuk TCP di ketiganya.
+  Pemangkasan daftar tetap benar (hanya rentang ingress yang menerima WireGuard), tetapi
+  alasan RTT-nya salah dan perbaikan itu saja tidak menyelesaikan keluhan.
+
+### Added
+- `VelumEndpointSanitizeTest` (4 kasus): host ingress diterima/ditolak, endpoint tersimpan
+  di luar ingress dibuang, endpoint ingress dipertahankan.
+
+### Belum diverifikasi
+- Koneksi nyata di perangkat. Sandbox tidak punya perangkat atau jaringan WARP; klaim
+  "tersambung normal" hanya bisa dibuktikan dari perangkat pengguna.
+
 ## [0.1.32] - 2026-12-13
 
 ### Fixed

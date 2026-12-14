@@ -72,6 +72,10 @@ class VelumAsyncConnection(
         externallyCancelled: () -> Boolean,
         onComplete: (Boolean) -> Unit
     ): Operation {
+        // Endpoint sisa versi lama bisa menunjuk alamat non-ingress; bersihkan sebelum
+        // percobaan pertama agar tidak menghabiskan seluruh anggaran handshake.
+        EndpointProbe.sanitizeStoredEndpoints(prefs)
+
         val cancelled = AtomicBoolean(false)
         val completed = AtomicBoolean(false)
         val activeHandshake = AtomicReference<VelumHandshakeWatcher.Operation?>(null)

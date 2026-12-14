@@ -51,6 +51,30 @@ object VelumProbePolicy {
     fun primaryChoice(ranked: List<String>): String? =
         ranked.firstOrNull { !VelumFormat.isIpv6(it) }
 
+
+    /**
+     * Host yang boleh dipakai sebagai endpoint WireGuard: rentang ingress resmi
+     * (`162.159.192.0/24`, `162.159.193.0/24`, `2606:4700:100::/48`) atau host
+     * registrasi resmi. Endpoint tersimpan di luar daftar ini — sisa pemilihan versi
+     * lama — tidak akan pernah menghasilkan handshake.
+     */
+    fun isWarpIngressHost(host: String): Boolean {
+        val bersih = host.trim().lowercase().removeSurrounding("[", "]")
+        if (bersih.isEmpty()) return false
+        if (bersih == VelumUpstream.ENGAGE_HOST) return true
+        if (VelumFormat.isIpv4(bersih)) {
+            return bersih.startsWith("162.159.192.") || bersih.startsWith("162.159.193.")
+        }
+        if (VelumFormat.isIpv6(bersih)) return bersih.startsWith("2606:4700:100:")
+        return false
+    }
+
+    /** Endpoint tersimpan yang host-nya bukan ingress WARP dianggap tidak ada. */
+    fun allowedStoredEndpoint(endpoint: String?): String? {
+        val nilai = endpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return nilai.takeIf { isWarpIngressHost(VelumFormat.hostPart(it)) }
+    }
+
     fun shouldInvalidateSpeed(current: String?, failed: String?): Boolean =
         !failed.isNullOrEmpty() && current == failed
 
