@@ -9,28 +9,28 @@ class VelumProbePolicyTest {
     @Test
     fun effectiveEndpoint_manualMenangAtasSemua() {
         assertEquals(
-            "manual:1",
-            VelumProbePolicy.effectiveEndpoint("manual:1", "pending:2", "working:3", "speed:4", "reg:5")
+            "manual:2408",
+            VelumProbePolicy.effectiveEndpoint("manual:2408", "pending:2408", "working:2408", "speed:2408", "reg:2408")
         )
     }
 
     @Test
     fun effectiveEndpoint_mengikutiUrutanPendingWorkingSpeedRegistrasi() {
         assertEquals(
-            "pending:2",
-            VelumProbePolicy.effectiveEndpoint(null, "pending:2", "working:3", "speed:4", "reg:5")
+            "pending:2408",
+            VelumProbePolicy.effectiveEndpoint(null, "pending:2408", "working:2408", "speed:2408", "reg:2408")
         )
         assertEquals(
-            "working:3",
-            VelumProbePolicy.effectiveEndpoint(null, null, "working:3", "speed:4", "reg:5")
+            "working:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, "working:2408", "speed:2408", "reg:2408")
         )
         assertEquals(
-            "speed:4",
-            VelumProbePolicy.effectiveEndpoint(null, null, null, "speed:4", "reg:5")
+            "speed:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, null, "speed:2408", "reg:2408")
         )
         assertEquals(
-            "reg:5",
-            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "reg:5")
+            "reg:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "reg:2408")
         )
         assertNull(VelumProbePolicy.effectiveEndpoint(null, null, null, null, null))
     }
@@ -40,15 +40,15 @@ class VelumProbePolicyTest {
         assertEquals(
             "working-lama:3",
             VelumProbePolicy.workingEndpointAfterHandshake(
-                effective = "manual:1",
-                manualEndpoint = "manual:1",
+                effective = "manual:2408",
+                manualEndpoint = "manual:2408",
                 existingWorking = "working-lama:3"
             )
         )
         assertNull(
             VelumProbePolicy.workingEndpointAfterHandshake(
-                effective = "manual:1",
-                manualEndpoint = "manual:1",
+                effective = "manual:2408",
+                manualEndpoint = "manual:2408",
                 existingWorking = null
             )
         )
@@ -57,9 +57,9 @@ class VelumProbePolicyTest {
     @Test
     fun handshakeSaatOtomatis_mencatatEndpointEfektif() {
         assertEquals(
-            "speed:4",
+            "speed:2408",
             VelumProbePolicy.workingEndpointAfterHandshake(
-                effective = "speed:4",
+                effective = "speed:2408",
                 manualEndpoint = null,
                 existingWorking = "working-lama:3"
             )
@@ -70,8 +70,8 @@ class VelumProbePolicyTest {
     fun ubahManual_membuangWorkingYangBerasalDariManualLama() {
         assertNull(
             VelumProbePolicy.workingEndpointAfterManualChange(
-                oldManual = "manual:1",
-                workingEndpoint = "manual:1"
+                oldManual = "manual:2408",
+                workingEndpoint = "manual:2408"
             )
         )
     }
@@ -81,7 +81,7 @@ class VelumProbePolicyTest {
         assertEquals(
             "working-otomatis:3",
             VelumProbePolicy.workingEndpointAfterManualChange(
-                oldManual = "manual:1",
+                oldManual = "manual:2408",
                 workingEndpoint = "working-otomatis:3"
             )
         )
@@ -168,16 +168,24 @@ class VelumProbePolicyTest {
             VelumProbePolicy.effectiveEndpoint(null, null, null, null, "engage.cloudflareclient.com:2408")
         )
         assertEquals(
-            "$ip:500",
+            "$ip:2408",
             VelumProbePolicy.avoidEngageDns("engage.cloudflareclient.com:500")
         )
+    }
+
+    @Test
+    fun endpointCacheVersiLamaDinormalisasiKePort2408() {
+        assertEquals("162.159.192.1:2408",
+            VelumProbePolicy.allowedStoredEndpoint("162.159.192.1:500"))
+        assertEquals("[2606:4700:100::1]:2408",
+            VelumProbePolicy.allowedStoredEndpoint("[2606:4700:100::1]:4500"))
     }
 
     @Test
     fun effectiveEndpoint_manualDomainEngageTidakDisentuh() {
         assertEquals(
             "engage.cloudflareclient.com:2408",
-            VelumProbePolicy.effectiveEndpoint("engage.cloudflareclient.com:2408", null, null, null, "reg:5")
+            VelumProbePolicy.effectiveEndpoint("engage.cloudflareclient.com:2408", null, null, null, "reg:2408")
         )
     }
 
