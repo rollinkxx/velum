@@ -27,6 +27,8 @@
     <!-- Status -->
     <color name="ok">#3FB27F</color>
     <color name="off">#7A8699</color>
+    <color name="warning">#E8A13D</color>
+    <color name="danger">#E85B61</color>
 
     <color name="download">#45C7A4</color>
     <color name="upload">#4B9EEA</color>
