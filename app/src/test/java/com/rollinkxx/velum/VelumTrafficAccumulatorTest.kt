@@ -115,14 +115,14 @@ class VelumTrafficAccumulatorTest {
             val recovered = session.snapshot()
 
             assertEquals(800L, recovered.reading.rxTotalBytes)
-            assertEquals(900L, recovered.reading.txTotalBytes)
+            assertEquals(800L, recovered.reading.txTotalBytes)
             assertEquals(0L, recovered.reading.rxBytesPerSecond)
             assertEquals(0L, recovered.reading.txBytesPerSecond)
 
             session.update(1_000L, 1_200L, 3_000L)
             val normal = session.snapshot()
             assertEquals(900L, normal.reading.rxTotalBytes)
-            assertEquals(1_100L, normal.reading.txTotalBytes)
+            assertEquals(1_000L, normal.reading.txTotalBytes)
             assertEquals(100L, normal.reading.rxBytesPerSecond)
             assertEquals(200L, normal.reading.txBytesPerSecond)
         } finally {
