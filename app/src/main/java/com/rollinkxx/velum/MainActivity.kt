@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 null
             }
             mainHandler.post {
-                if (dashboardActive && !isDestroyed) updateDashboard(stats)
+                if (dashboardActive && !isDestroyed) updateDashboard(stats, sampleArrived = true)
             }
             if (dashboardActive) statsHandler.postDelayed(this, DASHBOARD_REFRESH_MS)
         }
@@ -225,7 +225,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         VelumTrafficSession.end()
     }
 
-    private fun updateDashboard(stats: VelumTunnel.TrafficStats? = null) {
+    private fun updateDashboard(
+        stats: VelumTunnel.TrafficStats? = null,
+        sampleArrived: Boolean = false
+    ) {
         val isUp = controller.state == Tunnel.State.UP
         var session = VelumTrafficSession.snapshot()
         if (isUp) {
@@ -233,12 +236,16 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 beginTrafficSession()
                 session = VelumTrafficSession.snapshot()
             }
-            if (stats != null) {
-                VelumTrafficSession.update(
-                    stats.rxBytes,
-                    stats.txBytes,
-                    SystemClock.elapsedRealtime()
-                )
+            if (sampleArrived) {
+                if (stats != null) {
+                    VelumTrafficSession.update(
+                        stats.rxBytes,
+                        stats.txBytes,
+                        SystemClock.elapsedRealtime()
+                    )
+                } else {
+                    VelumTrafficSession.unavailable()
+                }
             }
             session = VelumTrafficSession.snapshot()
             val now = SystemClock.elapsedRealtime()
