@@ -4,11 +4,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -47,6 +50,33 @@ class MainActivityLayoutTest {
                 val endpoint = aktivitas.findViewById<TextView>(R.id.endpoint)
                 assertTrue(endpoint.text.toString().isNotBlank())
                 assertNotNull(aktivitas.findViewById<TrafficGraphView>(R.id.trafficGraph))
+            }
+        }
+    }
+
+    @Test
+    fun dashboardFixedAndKeyComponentsStayInsideViewport() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<View>(R.id.root)
+                assertTrue("root must be a fixed LinearLayout", root is LinearLayout)
+                assertFalse("root must not be scrollable", root is ScrollView)
+                assertTrue("root should be measured", root.height > 0)
+
+                val graph = activity.findViewById<TrafficGraphView>(R.id.trafficGraph)
+                val action = activity.findViewById<Button>(R.id.action)
+                val version = activity.findViewById<TextView>(R.id.version)
+                assertTrue("graph should remain visible", graph.height >= 42)
+
+                val rootPosition = IntArray(2)
+                root.getLocationOnScreen(rootPosition)
+                val bottom = rootPosition[1] + root.height
+                for (view in listOf(action, graph, version)) {
+                    val position = IntArray(2)
+                    view.getLocationOnScreen(position)
+                    assertTrue("view ${view.id} is clipped below the dashboard",
+                        position[1] + view.height <= bottom)
+                }
             }
         }
     }
