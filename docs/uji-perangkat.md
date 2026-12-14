@@ -33,7 +33,7 @@ trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 ## Batas verifikasi
 
 - Hasil CI/emulator tidak menggantikan pemeriksaan tampilan pada perangkat OEM nyata.
-- Penghitung trafik memakai statistik interface TUN/WireGuard Android. Sebagian ROM dapat
+- Statistik trafik dibaca dari penghitung byte peer WireGuard melalui GoBackend. Sebagian ROM dapat
   tidak mengekspos penghitung tersebut; dalam kondisi itu angka ditampilkan sebagai —,
   bukan diganti dengan estimasi atau statistik seluruh perangkat.
 - Uji manual pada perangkat fisik/OEM, perubahan jaringan, Doze, dan layar mati tetap
