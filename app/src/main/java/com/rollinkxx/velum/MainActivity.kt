@@ -225,7 +225,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 suppressRate = true
             )
         }
-        VelumTrafficSession.end()
+    }
+
+    override fun onAfterDisconnect(success: Boolean) {
+        if (success) VelumTrafficSession.end()
     }
 
     override fun refreshStaticInfo() {
