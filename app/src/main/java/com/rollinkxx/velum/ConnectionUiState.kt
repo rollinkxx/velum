@@ -40,3 +40,18 @@ internal class ConnectionUiStateMachine {
         return true
     }
 }
+
+/** Warna tombol dan label status untuk setiap fase koneksi. */
+internal object VelumConnectionAppearance {
+    fun buttonBackground(state: ConnectionUiState, tunnelUp: Boolean): Int = when (state) {
+        ConnectionUiState.CONNECTING -> R.drawable.bg_power_button_connecting
+        ConnectionUiState.DISCONNECTING -> R.drawable.bg_power_button_disconnecting
+        ConnectionUiState.IDLE -> if (tunnelUp) R.drawable.bg_power_button_connected else R.drawable.bg_power_button_off
+    }
+
+    fun statusColor(state: ConnectionUiState, tunnelUp: Boolean): Int = when (state) {
+        ConnectionUiState.CONNECTING -> R.color.warning
+        ConnectionUiState.DISCONNECTING -> R.color.danger
+        ConnectionUiState.IDLE -> if (tunnelUp) R.color.ok else R.color.off
+    }
+}
