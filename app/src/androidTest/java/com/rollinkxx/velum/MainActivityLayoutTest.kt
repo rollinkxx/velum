@@ -1,55 +1,53 @@
 package com.rollinkxx.velum
 
-import android.content.Context
-import android.content.res.Configuration
-import android.view.ContextThemeWrapper
-import android.view.LayoutInflater
 import android.view.View
-import android.widget.ScrollView
-import androidx.test.core.app.ApplicationProvider
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Regresi aksesibilitas: layar utama dulu tidak bisa digulir, sehingga pada font
- * scale 200% baris bawah (endpoint, salin diagnostik) tidak terjangkau. Tes ini
- * meng-inflate layout dengan konfigurasi font besar dan memastikan isi benar-benar
- * bisa digulir, tanpa meluncurkan Activity (tidak butuh Prefs/keystore).
+ * Aplikasi minimal: satu layar, satu tombol. Tes ini mengunci bentuk itu supaya fitur
+ * tambahan tidak masuk lagi tanpa keputusan sadar.
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityLayoutTest {
-    private val base = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun tombol(akar: View): List<Button> {
+        val hasil = mutableListOf<Button>()
+        if (akar is Button) hasil.add(akar)
+        if (akar is ViewGroup) {
+            for (i in 0 until akar.childCount) hasil.addAll(tombol(akar.getChildAt(i)))
+        }
+        return hasil
+    }
 
     @Test
-    fun largeFontMakesContentScrollable() {
-        val config = Configuration(base.resources.configuration).apply {
-            fontScale = 2f
-            screenWidthDp = 320
-            screenHeightDp = 480
+    fun hanyaAdaSatuTombolDanStatusTerbaca() {
+        ActivityScenario.launch(MainActivity::class.java).use { skenario ->
+            skenario.onActivity { aktivitas ->
+                val semuaTombol = tombol(aktivitas.window.decorView)
+                assertEquals(1, semuaTombol.size)
+                assertEquals(
+                    aktivitas.getString(R.string.ui_action_connect),
+                    semuaTombol[0].text.toString()
+                )
+
+                val status = aktivitas.findViewById<TextView>(R.id.status)
+                assertEquals(
+                    aktivitas.getString(R.string.ui_status_off),
+                    status.text.toString()
+                )
+                assertTrue(status.textSize >= 24f)
+
+                val endpoint = aktivitas.findViewById<TextView>(R.id.endpoint)
+                assertTrue(endpoint.text.toString().startsWith("Endpoint:"))
+            }
         }
-        val themed = ContextThemeWrapper(
-            base.createConfigurationContext(config),
-            R.style.Theme_Velum
-        )
-        val root = LayoutInflater.from(themed).inflate(R.layout.activity_main, null)
-        val scroll = root.findViewById<ScrollView>(R.id.contentScroll)
-        assertNotNull("contentScroll harus ada", scroll)
-
-        val density = base.resources.displayMetrics.density
-        val width = (320 * density).toInt()
-        val height = (480 * density).toInt()
-        root.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-        root.layout(0, 0, width, height)
-
-        assertTrue(
-            "pada font 200% isi layar utama harus bisa digulir, bukan terpotong",
-            scroll.canScrollVertically(1)
-        )
     }
 }

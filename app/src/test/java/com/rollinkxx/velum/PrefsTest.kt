@@ -151,17 +151,6 @@ class PrefsTest {
     }
 
     @Test
-    fun updateFailStreakDefaultsToZeroAndRoundTrips() {
-        assertEquals(0, prefs.updateFailStreak)
-
-        prefs.updateFailStreak = 3
-        assertEquals(3, prefs.updateFailStreak)
-
-        prefs.updateFailStreak = 0
-        assertEquals(0, prefs.updateFailStreak)
-    }
-
-    @Test
     fun durableWritesReportCommitFailure() {
         storage.failCommit = true
 

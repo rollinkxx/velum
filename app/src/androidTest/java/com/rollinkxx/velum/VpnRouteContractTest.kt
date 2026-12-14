@@ -180,10 +180,10 @@ class VpnRouteContractTest {
     private fun disconnectWithUi(scenario: ActivityScenario<MainActivity>) {
         val enabled = AtomicReference(false)
         assertTrue("disconnect control did not become enabled", TestSupport.waitFor(30_000) {
-            scenario.onActivity { enabled.set(it.findViewById<Button>(R.id.toggle).isEnabled) }
+            scenario.onActivity { enabled.set(it.findViewById<Button>(R.id.action).isEnabled) }
             enabled.get()
         })
-        scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+        scenario.onActivity { it.findViewById<Button>(R.id.action).performClick() }
         assertTrue("disconnect did not clear tunnel, persisted intent and reconnect monitor",
             TestSupport.waitFor(30_000) {
                 VelumTunnel.state == Tunnel.State.DOWN && !Prefs.of(context).wasUp &&

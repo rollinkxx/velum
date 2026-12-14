@@ -82,7 +82,7 @@ object TestSupport {
         Log.i("VelumLeakTest", "STEP=connect_ui_start")
         repeat(3) { attempt ->
             if (VelumTunnel.state != Tunnel.State.UP) {
-                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+                scenario.onActivity { it.findViewById<Button>(R.id.action).performClick() }
             }
             val up = waitFor(90_000) { VelumTunnel.state == Tunnel.State.UP }
             // WireGuard may resume an existing session without a new handshake after
@@ -99,7 +99,7 @@ object TestSupport {
             }
             Log.w("VelumLeakTest", "STEP=handshake_retry attempt=${attempt + 1} up=$up")
             if (VelumTunnel.state == Tunnel.State.UP) {
-                scenario.onActivity { it.findViewById<Button>(R.id.toggle).performClick() }
+                scenario.onActivity { it.findViewById<Button>(R.id.action).performClick() }
                 waitFor(30_000) { VelumTunnel.state == Tunnel.State.DOWN }
             }
             if (attempt < 2) {

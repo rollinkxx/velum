@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Siluet monogram V identik dengan logo title untuk notifikasi/status bar. -->
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/logo_velum_mark_notification"
-    android:gravity="center" />

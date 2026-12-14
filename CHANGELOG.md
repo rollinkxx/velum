@@ -3,6 +3,34 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.0] - 2026-12-14
+
+### Changed — aplikasi minimal
+- **Satu layar, satu tombol.** `MainActivity` hanya menampilkan status, endpoint, dan tombol
+  Sambung/Putuskan. Tidak ada menu, daftar, dialog, atau pengaturan lain.
+- **Dihapus:** pembaruan otomatis (`UpdateChecker`, `UpdateDownloader`, `UpdateDialog`,
+  `UpdatePopupController`, `UpdateUrlPolicy`, `UpdateChecksum`, `UpdateApkVerifier`,
+  `UpdateInstallVerifier`, `UpdateFileStore`), pengecualian aplikasi
+  (`AppExclusionActivity`), ubin pengaturan cepat (`VelumTileService`), dan seluruh tes
+  serta layout-nya.
+- **Manifest dipangkas:** hanya launcher dan `VpnService`; izin
+  `RECEIVE_BOOT_COMPLETED`, `REQUEST_INSTALL_PACKAGES`, `FileProvider`, dan blok
+  `<queries>` dihapus.
+- `Prefs` kehilangan `lastUpdateCheckMs` dan `updateFailStreak` beserta tesnya.
+
+### Dipertahankan (dengan alasan)
+- `BootReceiver`, `ReconnectMonitor`, dan `VelumDiagnostics` masih ada di kode karena
+  terikat pada `VelumTunnel`/`VelumController`; `BootReceiver` sudah tidak terdaftar di
+  manifest sehingga tidak berjalan. Penghapusan penuh butuh pemisahan `VelumTunnel` dan
+  akan dilakukan terpisah agar tidak merilis jalur koneksi yang belum teruji.
+- Uji mandiri dalam aplikasi (`VelumTest*`) tidak lagi punya tombol; kodenya masih dipakai
+  `VelumController` dan akan dihapus bersama pemisahan itu.
+
+### Pengujian
+- `MainActivityLayoutTest` (instrumented, Android Emulator Runner): tepat satu `Button`,
+  label `Sambung`, status `Tidak tersambung`, endpoint terbaca.
+- Sesuai aturan P1 butir 8: tidak ada pengujian yang dijalankan di sandbox lokal.
+
 ## [0.1.33] - 2026-12-14
 
 ### Fixed
