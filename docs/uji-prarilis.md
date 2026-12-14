@@ -4,6 +4,21 @@ Wajib diselesaikan sebelum **setiap** rilis APK. Satu baris yang tidak dijalanka
 dicatat sebagai `NOT RUN` — bukan `PASS`. Bukti harus berupa nama workflow + run ID,
 keluaran perintah, atau tangkapan layar dengan versi aplikasi terlihat.
 
+## 0. Jalur VPN inti — jaringan Cloudflare nyata (pemblokir rilis)
+
+| Kondisi | Cara verifikasi | Otomatis | Bukti wajib |
+|---|---|---|---|
+| Registrasi konsumen WARP benar-benar diterima | `VPN integration (real Cloudflare)` | ya | run sukses pada SHA tag |
+| Handshake WireGuard baru setelah awal sesi | tes instrumentasi khusus | ya | latestHandshakeMs lebih baru dari waktu mulai |
+| Default route IPv4 dan IPv6 melalui interface VPN | inspeksi route emulator | ya | output route di artifact |
+| Active network bertipe VPN dan DNS resolver benar | ConnectivityManager/LinkProperties | ya | TRANSPORT_VPN + DNS 1.1.1.1/1.0.0.1 |
+| Egress IPv4 dan IPv6 aktif WARP | Cloudflare cdn-cgi/trace | ya | warp=on atau warp=plus untuk keduanya |
+| DNS canary tidak keluar langsung via UDP/53 | packet capture host | ya | kontrol positif terlihat dan canary emulator tidak terlihat |
+
+Rilis diblokir bila workflow integrasi VPN tidak lulus pada SHA tag. Jika Cloudflare
+menolak registrasi, handshake gagal, IPv6 tidak tersedia, atau kontrol pcap tidak
+terlihat, laporkan GAGAL/NOT VERIFIED; jangan mengubahnya menjadi PASS atau skip.
+
 ## 1. Identitas dan artefak
 
 | Kondisi | Cara verifikasi | Otomatis | Bukti wajib |
@@ -73,7 +88,7 @@ Baris bertanda **opsional** tidak memblokir rilis dan tidak dicatat sebagai risi
 | Pemindaian sumber seluler | MobSFScan | ya | run ID |
 | Keamanan workflow | actionlint + zizmor | ya | run ID |
 | Dependensi berisiko tinggi | dependency review (**hanya event `pull_request`**; pada commit rilis berstatus `skipped` dan bukan bukti) | ya | run ID PR |
-| Kebocoran memori/trafik | `leak-emulator` + `leak-lab` | ya | run ID |
+| Integrasi VPN/WARP nyata | `VPN integration (real Cloudflare)` pada SHA tag | ya | run ID + registrasi + handshake + route dual-stack + trace WARP IPv4/IPv6 + bukti DNS pcap |
 | Konsistensi dokumen | `python3 .github/scripts/periksa-dokumen.py` | ya | `BERSIH` |
 | Tes unit + instrumented | `infra-test` | ya | run ID + jumlah tes |
 | Tidak ada kredensial di log/laporan | tinjauan manual | tidak | pernyataan SEC |
