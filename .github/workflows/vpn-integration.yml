@@ -64,6 +64,7 @@ jobs:
             -w "$GITHUB_WORKSPACE/build/vpn-integration/dns-egress.pcap" \
             >/tmp/velum-vpn-tcpdump.log 2>&1 &
           echo "$!" > "$RUNNER_TEMP/velum-vpn-tcpdump.pid"
+          echo "tcpdump log: /tmp/velum-vpn-tcpdump.log"
           # Tunggu sampai tcpdump benar-benar selesai membuka interface dan mulai
           # capture. kill -0 saja tidak cukup: proses bisa hidup sebelum siap listen.
           ready=false
@@ -85,11 +86,17 @@ jobs:
           sleep 1
           # Kontrol positif wajib terlihat sebelum VPN diuji. Pcap kosong tidak
           # boleh ditafsirkan sebagai bukti tidak ada DNS leak.
+          # Gunakan resolver default runner: GitHub-hosted runner dapat membatasi
+          # query langsung ke resolver publik, sehingga @1.1.1.1 bisa gagal sebelum
+          # paket keluar. Query default tetap menghasilkan DNS UDP/53 yang dapat
+          # ditangkap pada interface host.
           set +e
-          dig @1.1.1.1 "$control" A +time=5 +tries=1 >/dev/null 2>&1
+          dig "$control" A +time=5 +tries=1 >/dev/null 2>&1
           dig_status=$?
           set -e
           echo "DNS control dig exit: $dig_status"
+          echo "Runner resolv.conf:"
+          cat /etc/resolv.conf
           # Pastikan paling tidak satu paket DNS benar-benar tertangkap sebelum
           # emulator mulai; bila tidak, bukti DNS test tidak valid.
           for attempt in $(seq 1 10); do
@@ -103,6 +110,7 @@ jobs:
             cat /tmp/velum-vpn-tcpdump.log
             exit 1
           fi
+          sudo tcpdump -nn -vvv -r build/vpn-integration/dns-egress.pcap || true
 
       - name: Verify KVM
         run: |
