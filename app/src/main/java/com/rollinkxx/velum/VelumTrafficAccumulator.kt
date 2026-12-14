@@ -120,6 +120,12 @@ internal object VelumTrafficSession {
         if (active) available = false
     }
 
+    /** Tutup sesi hanya bila permintaan shutdown tunnel berhasil. */
+    @Synchronized
+    fun finishDisconnect(success: Boolean) {
+        if (success) end()
+    }
+
     @Synchronized
     fun end() {
         if (!active) return
