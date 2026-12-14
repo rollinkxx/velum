@@ -1,7 +1,6 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.NetworkInterface
 import android.net.TrafficStats
 import android.os.Build
@@ -194,12 +193,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     override fun refreshStaticInfo() {
         val endpoint = runCatching { Prefs.of(this).effectiveEndpoint }.getOrNull()
         endpointView.text = endpoint ?: getString(R.string.ui_endpoint_none)
-        val packageInfo = if (Build.VERSION.SDK_INT >= 33) {
-            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0)
-        }
+        @Suppress("DEPRECATION")
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
         versionView.text = getString(R.string.ui_version_value, packageInfo.versionName ?: "—")
         val maker = Build.MANUFACTURER.orEmpty().trim()
         val model = Build.MODEL.orEmpty().trim()
@@ -220,7 +215,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     private fun endTrafficSession() {
         VelumTrafficSession.end()
-        updateDashboard()
     }
 
     private fun updateDashboard() {
