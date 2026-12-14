@@ -147,7 +147,15 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun setStatusText(resId: Int) {
         statusView.setText(resId)
-        statusView.setTextColor(ContextCompat.getColor(this, R.color.accent))
+        statusView.setTextColor(
+            ContextCompat.getColor(
+                this,
+                VelumConnectionAppearance.statusColor(
+                    controller.connectionState,
+                    controller.state == Tunnel.State.UP
+                )
+            )
+        )
     }
 
     override fun setMessageRes(resId: Int) {
