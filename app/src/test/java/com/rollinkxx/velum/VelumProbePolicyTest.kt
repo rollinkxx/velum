@@ -10,7 +10,7 @@ class VelumProbePolicyTest {
     fun effectiveEndpoint_manualMenangAtasSemua() {
         assertEquals(
             "manual:2408",
-            VelumProbePolicy.effectiveEndpoint("manual:2408", "pending:2408", "working:2408", "speed:2408", "reg:2408")
+            VelumProbePolicy.effectiveEndpoint("manual:1", "pending:2", "working:3", "speed:4", "reg:5")
         )
     }
 
@@ -18,19 +18,19 @@ class VelumProbePolicyTest {
     fun effectiveEndpoint_mengikutiUrutanPendingWorkingSpeedRegistrasi() {
         assertEquals(
             "pending:2408",
-            VelumProbePolicy.effectiveEndpoint(null, "pending:2408", "working:2408", "speed:2408", "reg:2408")
+            VelumProbePolicy.effectiveEndpoint(null, "pending:2", "working:3", "speed:4", "reg:5")
         )
         assertEquals(
             "working:2408",
-            VelumProbePolicy.effectiveEndpoint(null, null, "working:2408", "speed:2408", "reg:2408")
+            VelumProbePolicy.effectiveEndpoint(null, null, "working:3", "speed:4", "reg:5")
         )
         assertEquals(
             "speed:2408",
-            VelumProbePolicy.effectiveEndpoint(null, null, null, "speed:2408", "reg:2408")
+            VelumProbePolicy.effectiveEndpoint(null, null, null, "speed:4", "reg:5")
         )
         assertEquals(
             "reg:2408",
-            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "reg:2408")
+            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "reg:5")
         )
         assertNull(VelumProbePolicy.effectiveEndpoint(null, null, null, null, null))
     }
