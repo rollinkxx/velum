@@ -34,6 +34,10 @@ class VelumAsyncConnection(
 
     private enum class Stage { PRIMARY, HOST }
 
+    private companion object {
+        const val PRIMARY_HANDSHAKE_WAIT_MS = 12_000L
+    }
+
     fun connect(
         context: Context,
         prefs: Prefs,
@@ -141,10 +145,11 @@ class VelumAsyncConnection(
                 finish(false)
                 return
             }
-            // The registration endpoint receives the caller's full initial wait budget.
-            // Alternate endpoints use their own documented budget so retries stay bounded.
+            // Do not let an unresponsive primary ingress consume the entire operation
+            // budget: host failover must start promptly. Respect shorter caller budgets;
+            // alternate ingress hosts keep their separately bounded verification window.
             val candidateWaitMs =
-                if (stage == Stage.PRIMARY) maxWaitMs
+                if (stage == Stage.PRIMARY) minOf(maxWaitMs, PRIMARY_HANDSHAKE_WAIT_MS)
                 else VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS
             // watcher.await may invoke its callback before returning the handle. Track
             // that race so an already-finished handle is never installed over a newer
