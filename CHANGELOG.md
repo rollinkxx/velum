@@ -4,6 +4,17 @@ Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
 
+## [1.0.2] - 2026-12-14
+
+### Changed
+- Mengganti layar minimal menjadi dashboard Velum bergaya gelap dengan logo resmi, status koneksi, durasi, endpoint, informasi perangkat/versi, dan satu tombol power sebagai satu-satunya kontrol utama.
+- Menampilkan kecepatan download/upload saat ini, total transfer per sesi, serta grafik trafik ringan tanpa library chart eksternal.
+- Total trafik direset saat sesi tunnel baru dimulai. Jika penghitung interface TUN tidak tersedia pada perangkat, UI menampilkan "—" dan tidak mengarang angka.
+
+### Tests
+- Menambahkan tes akumulator trafik untuk delta, reset sesi, interface yang dibuat ulang, dan penghitung yang tidak tersedia.
+- Menambahkan tes layout yang memastikan dashboard hanya memiliki satu tombol aksi.
+
 ## [1.0.1] - 2026-12-14
 
 ### Fixed
