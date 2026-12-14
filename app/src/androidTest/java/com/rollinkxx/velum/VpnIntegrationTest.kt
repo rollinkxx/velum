@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.widget.Button
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -123,8 +124,57 @@ class VpnIntegrationTest {
                 "Egress IPv6 bukan WARP: " + trace6.warp + "/" + trace6.colo,
                 VelumTrace.isWarpActive(trace6)
             )
+            val beforeCanary = VelumTunnel.traffic(context)
+                ?: throw AssertionError("Statistik tunnel tidak tersedia sebelum DNS canary")
             sendDnsCanary()
+            assertTrue(
+                "DNS canary tidak meningkatkan TX WireGuard",
+                waitFor(5_000) {
+                    (VelumTunnel.traffic(context)?.txBytes ?: 0L) > beforeCanary.txBytes
+                }
+            )
+            assertTrue(
+                "DNS canary tidak meningkatkan RX WireGuard",
+                waitFor(5_000) {
+                    (VelumTunnel.traffic(context)?.rxBytes ?: 0L) > beforeCanary.rxBytes
+                }
+            )
+
+            // Pastikan handshake dan tunnel masih hidup setelah trace dan DNS, bukan
+            // hanya sempat UP sesaat ketika dialog izin VPN selesai.
+            assertTunnelStable("setelah trace dan DNS canary", sessionStartedAtMs)
+
+            // Activity dipindah ke latar (bukan dihancurkan). VPN foreground harus
+            // tetap membawa trafik selama pengguna keluar dari layar utama.
+            scenario.moveToState(Lifecycle.State.CREATED)
+            assertTrue(
+                "Tunnel mati saat MainActivity berada di latar",
+                waitFor(8_000) {
+                    VelumTunnel.state == Tunnel.State.UP &&
+                        (VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L) > sessionStartedAtMs
+                }
+            )
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            assertTunnelStable("setelah kembali dari latar", sessionStartedAtMs)
         }
+    }
+
+    private fun assertTunnelStable(stage: String, sessionStartedAtMs: Long) {
+        assertTrue(
+            "Tunnel tidak lagi UP $stage; state=" + VelumTunnel.state,
+            VelumTunnel.state == Tunnel.State.UP
+        )
+        val stats = VelumTunnel.traffic(context)
+            ?: throw AssertionError("Statistik tunnel tidak tersedia $stage")
+        assertTrue(
+            "Handshake sesi baru hilang $stage: " + stats.latestHandshakeMs,
+            stats.latestHandshakeMs > sessionStartedAtMs
+        )
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val network = cm.activeNetwork ?: throw AssertionError("Active network hilang $stage")
+        val caps = cm.getNetworkCapabilities(network)
+            ?: throw AssertionError("NetworkCapabilities hilang $stage")
+        assertTrue("Transport VPN hilang $stage", caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
     }
 
     private fun resolveIpv6(): Inet6Address {
