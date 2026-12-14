@@ -36,6 +36,8 @@ jobs:
       unit-test-tasks: ":app:testDebugUnitTest"
       lint-tasks: ":app:lintDebug"
       instrumented-tasks: ":app:connectedDebugAndroidTest"
+      # Uji koneksi WARP nyata berjalan terpisah agar tidak dieksekusi dua kali.
+      instrumented-args: "-Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest"
       run-workflow-security-scan: true
       run-workflow-lint: true
       artifact-prefix: velum
