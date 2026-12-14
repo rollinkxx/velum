@@ -114,6 +114,11 @@ internal object VelumTrafficSession {
     }
 
     @Synchronized
+    fun unavailable() {
+        if (active) available = false
+    }
+
+    @Synchronized
     fun end() {
         if (!active) return
         active = false
