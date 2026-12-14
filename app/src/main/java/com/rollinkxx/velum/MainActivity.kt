@@ -165,6 +165,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     override fun render(state: Tunnel.State) {
         val up = state == Tunnel.State.UP
         val phase = controller.connectionState
+        statusView.setText(
+            when (phase) {
+                ConnectionUiState.CONNECTING -> R.string.ui_status_connecting
+                ConnectionUiState.DISCONNECTING -> R.string.ui_status_disconnecting
+                ConnectionUiState.IDLE -> if (up) R.string.ui_status_connected else R.string.ui_status_off
+            }
+        )
         statusView.setTextColor(
             ContextCompat.getColor(this, VelumConnectionAppearance.statusColor(phase, up))
         )
