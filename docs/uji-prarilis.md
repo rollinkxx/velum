@@ -78,6 +78,8 @@ Semua skenario manual yang belum dijalankan tetap menjadi risiko residual.
 | Batal saat proses koneksi | perangkat/emulator | manual | tidak ada tunnel yang hidup setelah batal |
 | Rotasi layar saat tersambung | perangkat/emulator | manual | koneksi tidak terputus/berubah tak sengaja |
 | TalkBack membaca status dan tombol | perangkat fisik | manual | hasil aksesibilitas |
+| Dashboard UI | MainActivityLayoutTest dan pemeriksaan perangkat | ya/sebagian | satu tombol power, grafik, nilai kecepatan/total, status |
+| Statistik sesi | VelumTrafficAccumulatorTest dan perangkat | ya/sebagian | total reset saat sesi baru; nilai tidak tersedia ditampilkan sebagai — |
 
 ## 6. Keamanan dan kualitas otomatis
 
