@@ -154,12 +154,17 @@ class VelumAsyncConnection(
             val candidateWaitMs =
                 if (stage == Stage.PRIMARY) maxWaitMs
                 else VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS
+            // watcher.await may invoke its callback before returning the handle. Track
+            // that race so an already-finished handle is never installed over a newer
+            // operation, and cancellation cannot miss a handle being installed.
+            val callbackDelivered = AtomicBoolean(false)
             val handle = watcher.await(
                 context = context,
                 maxWaitMs = candidateWaitMs,
                 baselineHandshakeMs = baseline,
                 externallyCancelled = ::isCancelled
             ) { success ->
+                callbackDelivered.set(true)
                 activeHandshake.set(null)
                 if (isCancelled()) {
                     // Jangan lewatkan jalur terminal melalui submit(): submit sengaja
@@ -189,7 +194,20 @@ class VelumAsyncConnection(
                     }
                 }
             }
-            activeHandshake.set(handle)
+
+            if (!callbackDelivered.get()) {
+                activeHandshake.set(handle)
+                // Reconcile cancellation or callback delivery racing with installation.
+                if (callbackDelivered.get()) {
+                    activeHandshake.compareAndSet(handle, null)
+                } else if (isCancelled() && activeHandshake.compareAndSet(handle, null)) {
+                    handle.cancel()
+                }
+            } else if (isCancelled()) {
+                // Callback completed before await returned; no active slot existed for
+                // Operation.cancel() to observe, so close the returned handle here.
+                handle.cancel()
+            }
         }
 
         attempt = { stage, candidate ->
