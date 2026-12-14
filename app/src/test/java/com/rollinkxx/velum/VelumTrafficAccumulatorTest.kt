@@ -93,4 +93,32 @@ class VelumTrafficAccumulatorTest {
         assertEquals(0L, reading.txBytesPerSecond)
     }
 
+    @Test
+    fun recoveringAfterUnavailableSampleCountsBytesButSuppressesSpike() {
+        val session = VelumTrafficSession
+        session.end()
+        try {
+            session.begin(100L, 200L, 0L)
+            session.update(200L, 300L, 1_000L)
+            session.unavailable()
+
+            session.update(900L, 1_000L, 2_000L)
+            val recovered = session.snapshot()
+
+            assertEquals(800L, recovered.reading.rxTotalBytes)
+            assertEquals(900L, recovered.reading.txTotalBytes)
+            assertEquals(0L, recovered.reading.rxBytesPerSecond)
+            assertEquals(0L, recovered.reading.txBytesPerSecond)
+
+            session.update(1_000L, 1_200L, 3_000L)
+            val normal = session.snapshot()
+            assertEquals(900L, normal.reading.rxTotalBytes)
+            assertEquals(1_100L, normal.reading.txTotalBytes)
+            assertEquals(100L, normal.reading.rxBytesPerSecond)
+            assertEquals(200L, normal.reading.txBytesPerSecond)
+        } finally {
+            session.end()
+        }
+    }
+
 }
