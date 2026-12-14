@@ -33,8 +33,8 @@ trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 ## Batas verifikasi
 
 - Hasil CI/emulator tidak menggantikan pemeriksaan tampilan pada perangkat OEM nyata.
-- Statistik trafik dibaca dari penghitung byte peer WireGuard melalui GoBackend. Sebagian ROM dapat
-  tidak mengekspos penghitung tersebut; dalam kondisi itu angka ditampilkan sebagai —,
+- Statistik trafik dibaca dari penghitung byte peer WireGuard melalui GoBackend. Jika backend
+  belum siap atau gagal membaca penghitung, angka ditampilkan sebagai —,
   bukan diganti dengan estimasi atau statistik seluruh perangkat.
 - Uji manual pada perangkat fisik/OEM, perubahan jaringan, Doze, dan layar mati tetap
   harus dicatat terpisah; status awal dokumen ini adalah NOT RUN.
