@@ -1,5 +1,6 @@
 package com.rollinkxx.velum
 
+import android.content.pm.ActivityInfo
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -50,6 +51,55 @@ class MainActivityLayoutTest {
                 val endpoint = aktivitas.findViewById<TextView>(R.id.endpoint)
                 assertTrue(endpoint.text.toString().isNotBlank())
                 assertNotNull(aktivitas.findViewById<TrafficGraphView>(R.id.trafficGraph))
+            }
+        }
+    }
+
+    @Test
+    fun landscapeDashboardKeepsPrimaryComponentsInsideViewport() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<View>(R.id.root)
+                assertTrue(root is LinearLayout)
+                assertFalse(root is ScrollView)
+                val rootPosition = IntArray(2)
+                root.getLocationOnScreen(rootPosition)
+                val rootRight = rootPosition[0] + root.width
+                val rootBottom = rootPosition[1] + root.height
+                for (id in listOf(R.id.action, R.id.message, R.id.rxSpeed, R.id.txSpeed,
+                    R.id.rxTotal, R.id.txTotal, R.id.trafficGraph, R.id.version)) {
+                    val view = activity.findViewById<View>(id)
+                    val position = IntArray(2)
+                    view.getLocationOnScreen(position)
+                    assertTrue("view $id clipped left", position[0] >= rootPosition[0])
+                    assertTrue("view $id clipped right", position[0] + view.width <= rootRight)
+                    assertTrue("view $id clipped top", position[1] >= rootPosition[1])
+                    assertTrue("view $id clipped bottom", position[1] + view.height <= rootBottom)
+                }
+                assertTrue("landscape graph remains usable",
+                    activity.findViewById<TrafficGraphView>(R.id.trafficGraph).height >= 36)
+            }
+        }
+    }
+
+    @Test
+    fun longConnectionDiagnosticWrapsWithoutEllipsizing() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val message = activity.findViewById<TextView>(R.id.message)
+                message.text = "Sambungan ditutup sistem. Periksa Always-on VPN dan blokir koneksi tanpa VPN pada pengaturan VPN, lalu coba lagi."
+                message.requestLayout()
+                message.post {
+                    assertTrue("diagnostic should wrap to multiple lines", message.lineCount >= 2)
+                    val layout = message.layout
+                    assertNotNull(layout)
+                    for (line in 0 until layout.lineCount) {
+                        assertEquals("diagnostic line $line must not be ellipsized", 0, layout.getEllipsisCount(line))
+                    }
+                }
             }
         }
     }
