@@ -46,6 +46,9 @@ class VpnIntegrationTest {
         runCatching { ReconnectMonitor.stop(context) }
         runCatching { VelumTunnel.down(context) }
         waitFor(20_000) { VelumTunnel.state != Tunnel.State.UP }
+        // Coba hapus registrasi tes yang mungkin tertinggal dari proses emulator
+        // sebelumnya sebelum membuat identitas baru.
+        runCatching { VelumApi.unregister(prefs) }
         prefs.clear()
         prefs.wasUp = false
 
