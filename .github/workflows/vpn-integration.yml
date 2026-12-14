@@ -93,14 +93,12 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            set +e
-            mkdir -p build/vpn-integration
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnIntegrationTest
-            result=$?
-            adb logcat -d -s VelumVpnIntegration:I > build/vpn-integration/logcat.txt 2>&1
-            exit "$result"
+          # Android Emulator Runner executes its script as a single shell command.
+          # Keep it on one folded line so a trailing backslash is never passed to Gradle.
+          script: >-
+            set +e; mkdir -p build/vpn-integration;
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnIntegrationTest;
+            result=$?; adb logcat -d -s VelumVpnIntegration:I > build/vpn-integration/logcat.txt 2>&1; exit "$result"
 
       - name: Stop DNS capture and decode pcap
         if: always()
