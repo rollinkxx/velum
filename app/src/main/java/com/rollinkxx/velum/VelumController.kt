@@ -39,6 +39,10 @@ import java.util.concurrent.atomic.AtomicReference
 class VelumController(context: Context, private val ui: Ui) {
 
     /** Semua hal yang bisa diminta controller kepada UI. */
+    /** Koneksi gagal setelah seluruh kandidat habis tanpa handshake WireGuard baru. */
+    private class HandshakeFailedException :
+        IOException("endpoint WireGuard tidak menghasilkan handshake")
+
     interface Ui {
         fun setBusy(state: ConnectionUiState)
         fun setStatusText(resId: Int)
@@ -350,7 +354,7 @@ class VelumController(context: Context, private val ui: Ui) {
             return
         }
         try {
-            if (!connected) throw IOException("endpoint WireGuard tidak menghasilkan handshake")
+            if (!connected) throw HandshakeFailedException()
             if (!VelumTunnel.markUpIfCurrent(prefs, gen)) {
                 if (stale(gen)) return
                 throw IOException("memo koneksi tidak dapat disimpan")
@@ -360,13 +364,21 @@ class VelumController(context: Context, private val ui: Ui) {
             ReconnectMonitor.ensure(app)
             onUi { applyState(VelumTunnel.state) }
         } catch (e: Exception) {
-            finishConnectFailure(gen, e)
+            finishConnectFailure(
+                gen,
+                e,
+                preserveRegistration = e is HandshakeFailedException
+            )
         } finally {
             finishConnectBusy(gen)
         }
     }
 
-    private fun finishConnectFailure(gen: Int, error: Exception) {
+    private fun finishConnectFailure(
+        gen: Int,
+        error: Exception,
+        preserveRegistration: Boolean = false
+    ) {
         if (stale(gen)) {
             if (VelumIntentPolicy.shouldDownAfterFailedConnect(true, VelumTunnel.desiredUp)) {
                 runCatching { VelumTunnel.down(app) }
@@ -376,10 +388,16 @@ class VelumController(context: Context, private val ui: Ui) {
             VelumTunnel.clearUpIfCurrent(prefs, gen)
             ReconnectMonitor.stop(app)
             runCatching { VelumTunnel.down(app) }
-            // Registrasi WARP sudah dikomit sebagai satu transaksi. Gagal handshake
-            // hanya membuktikan jalur UDP/endpoint tidak berhasil, bukan registrasinya
-            // tidak valid. Pertahankan kredensial dan endpoint agar pengguna dapat retry.
-            pendingNewRegistration = null
+            if (preserveRegistration) {
+                // Registrasi WARP sudah dikomit sebagai satu transaksi. Gagal handshake
+                // hanya membuktikan jalur UDP/endpoint tidak berhasil, bukan registrasinya
+                // tidak valid. Pertahankan kredensial dan endpoint agar pengguna dapat retry.
+                pendingNewRegistration = null
+            } else {
+                // Kegagalan sebelum bukti handshake (mis. konfigurasi/penyimpanan) tetap
+                // membersihkan registrasi baru agar percobaan berikutnya dapat mendaftar ulang.
+                cleanupPendingNewRegistration()
+            }
             fail(R.string.err_connect, error)
         }
         finishConnectBusy(gen)
