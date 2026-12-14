@@ -2,13 +2,13 @@ package com.rollinkxx.velum
 
 import android.content.Intent
 import java.net.NetworkInterface
-import android.net.TrafficStats
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Button
+import java.io.File
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -294,7 +294,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }.getOrNull()
 
     private fun readInterfaceCounters(iface: String): Pair<Long, Long> = runCatching {
-        TrafficStats.getRxBytes(iface) to TrafficStats.getTxBytes(iface)
+        // TrafficStats.getRxBytes(String) baru tersedia mulai API 31. /proc/net/dev
+        // menjaga kompatibilitas API 24-30; bila akses dibatasi, tampilkan nilai kosong.
+        val line = File("/proc/net/dev").useLines { lines ->
+            lines.firstOrNull { it.substringBefore(':').trim() == iface }
+        } ?: return@runCatching -1L to -1L
+        val values = line.substringAfter(':').trim().split(Regex("\\s+"))
+        if (values.size < 16) -1L to -1L
+        else values[0].toLong() to values[8].toLong()
     }.getOrDefault(-1L to -1L)
 
     private companion object {
