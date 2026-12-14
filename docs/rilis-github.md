@@ -20,8 +20,8 @@ Sebelum membuat tag/rilis:
 
 ```sh
 tools/verify_release_identity.sh --require-main-head
-tools/verify_release_identity.sh --tag v1.0.0
-git tag -a v1.0.0 -m "Velum 1.0.0"
+tools/verify_release_identity.sh --tag v1.0.1
+git tag -a v1.0.1 -m "Velum 1.0.1"
 ```
 
 Aturannya:
@@ -170,7 +170,7 @@ Setelah tag `vX.Y.Z` dibuat dan job `assembleRelease (bertanda tangan)` di main
 hijau untuk commit tag itu, jalankan:
 
 ```sh
-gh workflow run publish-release -f tag=v1.0.0
+gh workflow run publish-release -f tag=v1.0.1
 ```
 
 Bila tag belum ada, workflow membuat tag beranotasi di ujung `main` setelah
@@ -182,20 +182,22 @@ dari rilis publik sebelumnya. Bila lolos, APK diganti nama menjadi
 `Velum-X.Y.Z-<abi>.apk`, dilampirkan bersama `SHA256SUMS.txt`, dan release
 dipublikasikan (`-f publish=false` untuk berhenti di draft).
 
-`publish-release` juga menolak rilis bila tidak ada bukti leak yang hijau:
+`publish-release` menolak rilis bila salah satu dari dua verifikasi berikut
+belum sukses pada SHA tag yang sama:
 
-- `leak-emulator` harus punya run **sukses pada commit tag** (`TAG_SHA`);
-- `leak-lab` harus punya run **sukses di `main`**.
+- `Android tests (infrastructure)` — build, unit test, lint, dan instrumentasi emulator;
+- `VPN integration (real Cloudflare)` — registrasi WARP nyata, handshake WireGuard,
+  route IPv4/IPv6, DNS, trace egress, dan pemeriksaan DNS canary.
 
-Jalankan `leak-emulator` secara manual pada commit tag sebelum menerbitkan rilis
-bila commit itu belum memicunya. Kegagalan gate berarti jalankan ulang tes leak
-dan perbaiki penyebabnya — bukan melewati gate.
+Jalankan kedua workflow pada commit yang akan ditag, lalu pastikan run sukses
+tercatat pada SHA yang sama. Kegagalan gate berarti perbaiki penyebabnya; jangan
+mengubah atau melewati pemeriksaan rilis.
 
 ### Cara manual
 
 ```sh
-gh release create v1.0.0 *.apk \
-  --title "Velum 1.0.0" \
+gh release create v1.0.1 *.apk \
+  --title "Velum 1.0.1" \
   --notes "Catatan rilis: salin dari CHANGELOG bagian rilis terkait.
 
 Velum kompatibel dengan jaringan Cloudflare WARP®. Aplikasi tidak resmi; tidak
