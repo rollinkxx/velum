@@ -29,10 +29,10 @@ object VelumProbePolicy {
         return merged.take(VelumDoh.MAX_STORED).toList()
     }
 
-    fun speedEndpointFor(host: String, registrationHost: String?, wgPort: Int): String? {
+    fun speedEndpointFor(host: String, registrationHost: String?): String? {
         if (host == registrationHost || !VelumFormat.isIpLiteral(host)) return null
         val safeHost = if (VelumFormat.isIpv6(host)) "[$host]" else host
-        return "$safeHost:$wgPort"
+        return safeHost + ":" + VelumUpstream.WG_PORT
     }
 
     /**
@@ -69,10 +69,22 @@ object VelumProbePolicy {
         return false
     }
 
-    /** Endpoint tersimpan yang host-nya bukan ingress WARP dianggap tidak ada. */
+    /**
+     * Endpoint cache lama hanya dipertahankan untuk host ingress WARP yang sah.
+     * Port dari versi lama dinormalisasi menjadi 2408.
+     */
     fun allowedStoredEndpoint(endpoint: String?): String? {
         val nilai = endpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return nilai.takeIf { isWarpIngressHost(VelumFormat.hostPart(it)) }
+        if (!isWarpIngressHost(VelumFormat.hostPart(nilai))) return null
+        return forceWireGuardPort(nilai)
+    }
+
+    /** Pertahankan host, tetapi selalu bentuk endpoint pada UDP 2408. */
+    fun forceWireGuardPort(endpoint: String?): String? {
+        val nilai = endpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val host = VelumFormat.hostPart(nilai).takeIf { it.isNotBlank() } ?: return null
+        val safeHost = if (VelumFormat.isIpv6(host)) "[$host]" else host
+        return safeHost + ":" + VelumUpstream.WG_PORT
     }
 
     fun shouldInvalidateSpeed(current: String?, failed: String?): Boolean =
@@ -85,7 +97,11 @@ object VelumProbePolicy {
         working: String?,
         speed: String?,
         registration: String?
-    ): String? = manual ?: avoidEngageDns(pending ?: working ?: speed ?: registration)
+    ): String? {
+        val selected = manual?.takeIf { it.isNotBlank() }
+            ?: avoidEngageDns(pending ?: working ?: speed ?: registration)
+        return forceWireGuardPort(selected)
+    }
 
     /**
      * Registrasi lama menyimpan `engage.cloudflareclient.com:2408` (domain). Klien resmi
@@ -95,10 +111,11 @@ object VelumProbePolicy {
      */
     fun avoidEngageDns(endpoint: String?): String? {
         if (endpoint == null) return null
-        if (!VelumFormat.hostPart(endpoint).equals(VelumUpstream.ENGAGE_HOST, ignoreCase = true)) return endpoint
-        val ip = VelumUpstream.CANDIDATES.firstOrNull(VelumFormat::isIpv4) ?: return endpoint
-        val port = endpoint.substringAfterLast(':', "").toIntOrNull() ?: VelumUpstream.WG_PORT
-        return "$ip:$port"
+        if (!VelumFormat.hostPart(endpoint).equals(VelumUpstream.ENGAGE_HOST, ignoreCase = true)) {
+            return forceWireGuardPort(endpoint)
+        }
+        val ip = VelumUpstream.CANDIDATES.firstOrNull(VelumFormat::isIpv4) ?: return forceWireGuardPort(endpoint)
+        return ip + ":" + VelumUpstream.WG_PORT
     }
 
     /**
