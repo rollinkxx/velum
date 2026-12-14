@@ -182,20 +182,20 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 }
             )
         )
-        actionButton.isEnabled = true
+        actionButton.isEnabled = controller.connectionState != ConnectionUiState.DISCONNECTING
         actionButton.text = if (busy) "…" else POWER_GLYPH
         actionButton.contentDescription = getString(
-            when {
-                busy -> R.string.ui_power_cancel
-                up -> R.string.ui_power_disconnect
-                else -> R.string.ui_power_connect
+            when (controller.connectionState) {
+                ConnectionUiState.CONNECTING -> R.string.ui_power_cancel
+                ConnectionUiState.DISCONNECTING -> R.string.ui_power_disconnecting
+                ConnectionUiState.IDLE -> if (up) R.string.ui_power_disconnect else R.string.ui_power_connect
             }
         )
         actionHintView.setText(
-            when {
-                busy -> R.string.ui_power_cancel_hint
-                up -> R.string.ui_power_disconnect_hint
-                else -> R.string.ui_power_connect_hint
+            when (controller.connectionState) {
+                ConnectionUiState.CONNECTING -> R.string.ui_power_cancel_hint
+                ConnectionUiState.DISCONNECTING -> R.string.ui_power_disconnecting_hint
+                ConnectionUiState.IDLE -> if (up) R.string.ui_power_disconnect_hint else R.string.ui_power_connect_hint
             }
         )
         if (up && !VelumTrafficSession.snapshot().active) beginTrafficSession()
