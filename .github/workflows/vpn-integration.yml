@@ -25,7 +25,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: vpn-integration
+  # Batalkan hanya run yang lebih lama pada ref yang sama; jangan membatalkan
+  # verifikasi PR/tag lain yang mungkin dibutuhkan oleh gate rilis.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
