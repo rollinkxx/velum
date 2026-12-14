@@ -84,12 +84,12 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: >-
-            ./gradlew --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnRouteContractTest :app:createDebugAndroidTestCoverageReport
+            ./gradlew --no-daemon --stacktrace :app:createDebugAndroidTestCoverageReport
 
       - name: Enforce Android coverage floor
         run: |
           python3 .github/scripts/check_coverage.py \
-            app/build/reports/coverage/androidTest/debug/connected/report.xml 15 5
+            app/build/reports/coverage/androidTest/debug/connected/report.xml 10 5
 
       - name: Upload Android instrumented-test coverage
         if: always()

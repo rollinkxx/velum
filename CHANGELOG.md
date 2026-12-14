@@ -26,6 +26,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 - Uji mandiri dalam aplikasi (`VelumTest*`) tidak lagi punya tombol; kodenya masih dipakai
   `VelumController` dan akan dihapus bersama pemisahan itu.
 
+### Penyesuaian CI
+- Workflow `leak-emulator`, `leak-lab`, dan `leak-real` dihapus: ketiganya menguji fitur yang
+  tidak lagi dikirim (boot receiver, Always-on/lockdown, uji jaringan nyata).
+- `VpnRouteContractTest`, `AlwaysOnLockdownTest`, `BootReceiverTest`,
+  `ReconnectMonitorLifecycleTest`, `TestSupport`, dan `VelumTestCommandReceiver` dihapus.
+- Ambang cakupan instrumentasi diturunkan 15% → 10% karena modul yang dihapus
+  (pembaruan, pengecualian) tadinya menyumbang cakupan; ambang unit tetap 35/30.
+
 ### Pengujian
 - `MainActivityLayoutTest` (instrumented, Android Emulator Runner): tepat satu `Button`,
   label `Sambung`, status `Tidak tersambung`, endpoint terbaca.
