@@ -90,30 +90,20 @@ internal object VelumTrafficSession {
     private val accumulator = VelumTrafficAccumulator()
     private var active = false
     private var available = false
-    private var interfaceName: String? = null
     private var reading = accumulator.snapshot()
 
     @Synchronized
-    fun begin(name: String?, rxBytes: Long, txBytes: Long, nowMs: Long) {
+    fun begin(rxBytes: Long, txBytes: Long, nowMs: Long) {
         if (active) return
         active = true
-        interfaceName = name
         available = rxBytes >= 0L && txBytes >= 0L
         accumulator.begin(rxBytes, txBytes, nowMs)
         reading = accumulator.snapshot()
     }
 
     @Synchronized
-    fun update(name: String?, rxBytes: Long, txBytes: Long, nowMs: Long) {
+    fun update(rxBytes: Long, txBytes: Long, nowMs: Long) {
         if (!active) return
-        if (name == null) {
-            available = false
-            return
-        }
-        if (name != interfaceName) {
-            interfaceName = name
-            accumulator.rebase(rxBytes, txBytes, nowMs)
-        }
         val next = accumulator.sample(rxBytes, txBytes, nowMs)
         if (next != null) {
             reading = next
