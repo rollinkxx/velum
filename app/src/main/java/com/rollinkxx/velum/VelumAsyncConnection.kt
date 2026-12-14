@@ -149,9 +149,14 @@ class VelumAsyncConnection(
                 finish(false)
                 return
             }
+            // The registration endpoint receives the caller's full initial wait budget.
+            // Alternate endpoints use their own documented budget so retries stay bounded.
+            val candidateWaitMs =
+                if (stage == Stage.PRIMARY) maxWaitMs
+                else VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS
             val handle = watcher.await(
                 context = context,
-                maxWaitMs = maxWaitMs,
+                maxWaitMs = candidateWaitMs,
                 baselineHandshakeMs = baseline,
                 externallyCancelled = ::isCancelled
             ) { success ->
