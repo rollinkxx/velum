@@ -36,7 +36,12 @@ internal class VelumTrafficAccumulator {
         lastAtMs = nowMs
     }
 
-    fun sample(rxBytes: Long, txBytes: Long, nowMs: Long): VelumTrafficReading? {
+    fun sample(
+        rxBytes: Long,
+        txBytes: Long,
+        nowMs: Long,
+        suppressRate: Boolean = false
+    ): VelumTrafficReading? {
         if (!active || rxBytes < 0L || txBytes < 0L) return null
         if (lastRx < 0L || lastTx < 0L) {
             lastRx = rxBytes
@@ -59,8 +64,8 @@ internal class VelumTrafficAccumulator {
         return VelumTrafficReading(
             totalRx,
             totalTx,
-            bytesPerSecond(rxDelta, elapsed),
-            bytesPerSecond(txDelta, elapsed)
+            if (suppressRate) 0L else bytesPerSecond(rxDelta, elapsed),
+            if (suppressRate) 0L else bytesPerSecond(txDelta, elapsed)
         )
     }
 
@@ -102,9 +107,9 @@ internal object VelumTrafficSession {
     }
 
     @Synchronized
-    fun update(rxBytes: Long, txBytes: Long, nowMs: Long) {
+    fun update(rxBytes: Long, txBytes: Long, nowMs: Long, suppressRate: Boolean = false) {
         if (!active) return
-        val next = accumulator.sample(rxBytes, txBytes, nowMs)
+        val next = accumulator.sample(rxBytes, txBytes, nowMs, suppressRate)
         if (next != null) {
             reading = next
             available = true
