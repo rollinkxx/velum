@@ -220,7 +220,6 @@ object EndpointProbe {
             ranked = listOf(host),
             currentHost = failingHost,
             registrationHost = prefs.endpoint?.let(VelumFormat::hostPart),
-            wgPort = WG_PORT
         )
         if (d.host == null || !d.changed) return false
         prefs.pendingEndpoint = d.speedEndpoint ?: prefs.endpoint
