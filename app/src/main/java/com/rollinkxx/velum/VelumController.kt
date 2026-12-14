@@ -38,11 +38,11 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class VelumController(context: Context, private val ui: Ui) {
 
-    /** Semua hal yang bisa diminta controller kepada UI. */
     /** Koneksi gagal setelah seluruh kandidat habis tanpa handshake WireGuard baru. */
     private class HandshakeFailedException :
         IOException("endpoint WireGuard tidak menghasilkan handshake")
 
+    /** Semua hal yang bisa diminta controller kepada UI. */
     interface Ui {
         fun setBusy(state: ConnectionUiState)
         fun setStatusText(resId: Int)
