@@ -9,7 +9,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ### Changed
 - Mengganti layar minimal menjadi dashboard Velum bergaya gelap dengan logo resmi, status koneksi, durasi, endpoint, informasi perangkat/versi, dan satu tombol power sebagai satu-satunya kontrol utama.
 - Menampilkan kecepatan download/upload saat ini, total transfer per sesi, serta grafik trafik ringan tanpa library chart eksternal.
-- Total trafik direset saat sesi tunnel baru dimulai. Jika penghitung interface TUN tidak tersedia pada perangkat, UI menampilkan "—" dan tidak mengarang angka.
+- Total trafik direset saat sesi tunnel baru dimulai. Jika statistik backend WireGuard tidak tersedia pada perangkat, UI menampilkan "—" dan tidak mengarang angka.
 
 ### Tests
 - Menambahkan tes akumulator trafik untuk delta, reset sesi, interface yang dibuat ulang, dan penghitung yang tidak tersedia.
