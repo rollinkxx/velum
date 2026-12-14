@@ -117,4 +117,15 @@
     <string name="err_storage">Penyimpanan lokal tidak dapat ditulis. Periksa ruang penyimpanan lalu coba lagi.</string>
     <string name="btn_close_app">Tutup aplikasi</string>
     <string name="reset_done">Registrasi dihapus. Tekan Sambungkan untuk mendaftar ulang.</string>
+    <string name="ui_status_off">Tidak tersambung</string>
+    <string name="ui_status_connecting">Menyambung…</string>
+    <string name="ui_status_disconnecting">Memutuskan…</string>
+    <string name="ui_status_connected">Tersambung</string>
+    <string name="ui_action_connect">Sambung</string>
+    <string name="ui_action_disconnect">Putuskan</string>
+    <string name="ui_action_cancel">Batalkan</string>
+    <string name="ui_endpoint">Endpoint: %1$s</string>
+    <string name="ui_endpoint_none">belum dipilih</string>
+    <string name="ui_hint_off">Tekan Sambung untuk mulai.</string>
+    <string name="ui_hint_connected">Lalu lintas diteruskan melalui WARP.</string>
 </resources>

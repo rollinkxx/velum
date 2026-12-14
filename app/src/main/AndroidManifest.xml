@@ -4,32 +4,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
-    <!-- Pembaruan diunduh dari GitHub Releases dan dipasang lewat pemasang sistem. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
-    <!-- Batas visibilitas paket: hanya aplikasi peluncur yang perlu dibaca
-         untuk layar pengecualian, tanpa izin QUERY_ALL_PACKAGES yang dibatasi. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-        <!-- Baris "Selalu aktif" membuka layar pengaturan VPN sistem; tanpa deklarasi
-             berikut, resolusi intent bisa gagal pada API 30+ karena pembatasan
-             visibilitas paket (aplikasi tidak "melihat" aplikasi Pengaturan). -->
-        <intent>
-            <action android:name="android.settings.VPN_SETTINGS" />
-        </intent>
-        <!-- Halaman izin "instal aplikasi tak dikenal" untuk paket ini. -->
-        <intent>
-            <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
-        </intent>
-    </queries>
-
     <application
         android:allowBackup="false"
         android:fullBackupContent="@xml/backup_rules"
@@ -51,48 +28,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".AppExclusionActivity"
-            android:exported="false"
-            android:label="@string/title_excluded" />
-
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
-
-        <!-- Ubin pengaturan cepat: sambung/putus tanpa membuka aplikasi (API 24+). -->
-        <service
-            android:name=".VelumTileService"
-            android:exported="true"
-            android:icon="@drawable/ic_launcher_tile"
-            android:label="@string/tile_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <!-- Sambung ulang otomatis setelah boot DAN setelah aplikasi diperbarui (hanya bila
-             terakhir UP & izin VPN berlaku). Receiver tetap non-exported: sistem masih dapat
-             mengirim broadcast terlindungi, tetapi aplikasi lain tidak dapat memicu reconnect
-             secara eksplisit. MY_PACKAGE_REPLACED perlu karena pembaruan mematikan proses,
-             dan proses yang mati berarti tunnel ikut mati. -->
-        <receiver
-            android:name=".BootReceiver"
-            android:enabled="true"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
         <!-- VpnService milik library WireGuard; menjalankan tunnel Go di dalam proses aplikasi.
              Fork tunnel yang dibundel Velum memanggil startForeground() dari onCreate(),
