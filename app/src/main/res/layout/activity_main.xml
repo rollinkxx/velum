@@ -150,7 +150,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:gravity="center"
-        android:maxLines="1"
         android:minHeight="16dp"
         android:text="@string/ui_hint_off"
         android:textColor="@color/muted"
