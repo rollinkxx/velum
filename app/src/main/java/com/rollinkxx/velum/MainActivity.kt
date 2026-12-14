@@ -1,19 +1,17 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
-import java.net.NetworkInterface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Button
-import java.io.File
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.wireguard.android.backend.Tunnel
-import java.util.Collections
 
 /**
  * Dashboard Velum dengan satu kontrol power untuk seluruh aksi koneksi.
@@ -38,11 +36,23 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var controller: VelumController
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val statsThread = HandlerThread("VelumTrafficStats").apply { start() }
+    private val statsHandler = Handler(statsThread.looper)
+    @Volatile private var dashboardActive = false
 
     private val dashboardTicker = object : Runnable {
         override fun run() {
-            updateDashboard()
-            mainHandler.postDelayed(this, DASHBOARD_REFRESH_MS)
+            if (!dashboardActive) return
+            // GoBackend.getStatistics() dapat melakukan I/O; jangan jalankan di main thread.
+            val stats = if (VelumTunnel.state == Tunnel.State.UP) {
+                VelumTunnel.traffic(applicationContext)
+            } else {
+                null
+            }
+            mainHandler.post {
+                if (dashboardActive && !isDestroyed) updateDashboard(stats)
+            }
+            if (dashboardActive) statsHandler.postDelayed(this, DASHBOARD_REFRESH_MS)
         }
     }
 
@@ -73,19 +83,23 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun onResume() {
         super.onResume()
+        dashboardActive = true
         controller.applyCurrentState()
         controller.refreshStateAsync { refreshStaticInfo() }
-        mainHandler.removeCallbacks(dashboardTicker)
-        mainHandler.post(dashboardTicker)
+        statsHandler.removeCallbacks(dashboardTicker)
+        statsHandler.post(dashboardTicker)
     }
 
     override fun onPause() {
-        mainHandler.removeCallbacks(dashboardTicker)
+        dashboardActive = false
+        statsHandler.removeCallbacks(dashboardTicker)
         super.onPause()
     }
 
     override fun onDestroy() {
-        mainHandler.removeCallbacks(dashboardTicker)
+        dashboardActive = false
+        statsHandler.removeCallbacks(dashboardTicker)
+        statsThread.quitSafely()
         controller.destroy()
         super.onDestroy()
     }
@@ -203,21 +217,15 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun beginTrafficSession() {
-        val iface = findTunnelInterface()
-        val counters = iface?.let(::readInterfaceCounters)
-        VelumTrafficSession.begin(
-            iface,
-            counters?.first ?: -1L,
-            counters?.second ?: -1L,
-            SystemClock.elapsedRealtime()
-        )
+        // Baseline akan diisi saat statistik pertama dari backend tersedia.
+        VelumTrafficSession.begin(-1L, -1L, SystemClock.elapsedRealtime())
     }
 
     private fun endTrafficSession() {
         VelumTrafficSession.end()
     }
 
-    private fun updateDashboard() {
+    private fun updateDashboard(stats: VelumTunnel.TrafficStats?) {
         val isUp = controller.state == Tunnel.State.UP
         var session = VelumTrafficSession.snapshot()
         if (isUp) {
@@ -225,14 +233,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 beginTrafficSession()
                 session = VelumTrafficSession.snapshot()
             }
-            val iface = findTunnelInterface()
-            val counters = iface?.let(::readInterfaceCounters)
-            VelumTrafficSession.update(
-                iface,
-                counters?.first ?: -1L,
-                counters?.second ?: -1L,
-                SystemClock.elapsedRealtime()
-            )
+            if (stats != null) {
+                VelumTrafficSession.update(
+                    stats.rxBytes,
+                    stats.txBytes,
+                    SystemClock.elapsedRealtime()
+                )
+            }
             session = VelumTrafficSession.snapshot()
             val now = SystemClock.elapsedRealtime()
             val startedAt = VelumTunnel.upSinceElapsedMs
@@ -284,25 +291,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     private fun formatRate(bytesPerSecond: Long): String =
         getString(R.string.ui_rate_suffix, VelumFormat.formatBytes(bytesPerSecond))
-
-    private fun findTunnelInterface(): String? = runCatching {
-        Collections.list(NetworkInterface.getNetworkInterfaces())
-            .filter { it.isUp && (it.name.startsWith("tun") || it.name.startsWith("wg")) }
-            .sortedBy { if (it.name.startsWith("tun")) 0 else 1 }
-            .firstOrNull()
-            ?.name
-    }.getOrNull()
-
-    private fun readInterfaceCounters(iface: String): Pair<Long, Long> = runCatching {
-        // TrafficStats.getRxBytes(String) baru tersedia mulai API 31. /proc/net/dev
-        // menjaga kompatibilitas API 24-30; bila akses dibatasi, tampilkan nilai kosong.
-        val line = File("/proc/net/dev").useLines { lines ->
-            lines.firstOrNull { it.substringBefore(':').trim() == iface }
-        } ?: return@runCatching -1L to -1L
-        val values = line.substringAfter(':').trim().split(Regex("\\s+"))
-        if (values.size < 16) -1L to -1L
-        else values[0].toLong() to values[8].toLong()
-    }.getOrDefault(-1L to -1L)
 
     private companion object {
         const val REQ_VPN = 1001
