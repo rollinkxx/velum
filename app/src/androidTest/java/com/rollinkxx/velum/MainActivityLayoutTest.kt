@@ -90,6 +90,7 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val message = activity.findViewById<TextView>(R.id.message)
+                assertTrue("diagnostic must allow more than one line", message.maxLines > 1)
                 message.text = "Sambungan ditutup sistem. Periksa Always-on VPN dan blokir koneksi tanpa VPN pada pengaturan VPN, lalu coba lagi."
                 val width = message.width
                 assertTrue("message view must have a measured width", width > 0)
