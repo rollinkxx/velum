@@ -1,0 +1,63 @@
+package com.rollinkxx.velum
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class VelumTrafficAccumulatorTest {
+
+    @Test
+    fun sessionTotalsAndRatesUseCounterDeltas() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(1_000L, 2_000L, 0L)
+        val reading = counter.sample(3_000L, 5_000L, 2_000L)!!
+        assertEquals(2_000L, reading.rxTotalBytes)
+        assertEquals(3_000L, reading.txTotalBytes)
+        assertEquals(1_000L, reading.rxBytesPerSecond)
+        assertEquals(1_500L, reading.txBytesPerSecond)
+    }
+
+    @Test
+    fun newSessionResetsTotals() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(100L, 200L, 0L)
+        counter.sample(500L, 700L, 1_000L)
+        counter.begin(900L, 1_100L, 2_000L)
+        val reading = counter.sample(1_000L, 1_300L, 3_000L)!!
+        assertEquals(100L, reading.rxTotalBytes)
+        assertEquals(200L, reading.txTotalBytes)
+    }
+
+    @Test
+    fun counterResetDoesNotProduceNegativeTotalsOrRates() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(1_000L, 1_000L, 0L)
+        counter.sample(2_000L, 2_000L, 1_000L)
+        val reading = counter.sample(50L, 80L, 2_000L)!!
+        assertEquals(1_000L, reading.rxTotalBytes)
+        assertEquals(1_000L, reading.txTotalBytes)
+        assertEquals(0L, reading.rxBytesPerSecond)
+        assertEquals(0L, reading.txBytesPerSecond)
+    }
+
+    @Test
+    fun unavailableCountersAreNotPresentedAsZeroTraffic() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(-1L, -1L, 0L)
+        assertNull(counter.sample(-1L, -1L, 1_000L))
+        val recovered = counter.sample(100L, 200L, 2_000L)!!
+        assertEquals(0L, recovered.rxTotalBytes)
+        assertEquals(0L, recovered.txTotalBytes)
+    }
+
+    @Test
+    fun rebasePreservesTotalsAcrossInterfaceReplacement() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(100L, 100L, 0L)
+        counter.sample(300L, 400L, 1_000L)
+        counter.rebase(10L, 20L, 2_000L)
+        val reading = counter.sample(60L, 90L, 3_000L)!!
+        assertEquals(250L, reading.rxTotalBytes)
+        assertEquals(270L, reading.txTotalBytes)
+    }
+}
