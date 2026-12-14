@@ -51,9 +51,7 @@ class VelumAsyncConnectionTest {
         every { VelumTunnel.traffic(any()) } returns null
         every { VelumTunnel.up(any(), any()) } just runs
         every { VelumTunnel.restart(any(), any(), any()) } just runs
-        every { VelumEndpointFallback.portCandidates(any(), any()) } returns listOf("primary.example:500")
         every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns emptyList()
-        every { EndpointProbe.applyPortCandidate(any(), any(), any()) } returns true
         every { EndpointProbe.applyCandidate(any(), any(), any()) } returns true
         every { EndpointProbe.promotePendingCandidate(any()) } just runs
         every { EndpointProbe.discardPendingCandidate(any()) } just runs
@@ -82,7 +80,7 @@ class VelumAsyncConnectionTest {
     }
 
     @Test
-    fun primaryFailureFallsBackToPortAndPromotesVerifiedCandidate() {
+    fun primaryFailureWithoutAlternateHostStopsWithoutTryingAnotherPort() {
         val result = AtomicReference<Boolean>()
         val completed = CountDownLatch(1)
         val connection = VelumAsyncConnection(worker, watcher)
@@ -94,19 +92,16 @@ class VelumAsyncConnectionTest {
 
         awaitCalls.awaitAtLeast(1)
         handshakeCallback.get().invoke(false)
-        awaitCalls.awaitAtLeast(2)
-        assertEquals(listOf(1_000L, 7_000L), handshakeWaits.toList())
-        handshakeCallback.get().invoke(true)
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
-        assertTrue(result.get())
-        verify { EndpointProbe.applyPortCandidate(prefs, "primary.example", 500) }
-        verify { EndpointProbe.promotePendingCandidate(prefs) }
+        assertFalse(result.get())
+        assertEquals(1, awaitCalls.get())
+        assertEquals(listOf(1_000L), handshakeWaits.toList())
+        verify(exactly = 0) { EndpointProbe.applyCandidate(any(), any(), any()) }
     }
 
     @Test
-    fun failedPortFallsBackToRankedHost() {
-        every { VelumEndpointFallback.portCandidates(any(), any()) } returns listOf("primary.example:500")
+    fun primaryFailureFallsBackToRankedHostUsingFixedPort() {
         every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("198.51.100.10")
 
         val result = AtomicReference<Boolean>()
@@ -121,8 +116,7 @@ class VelumAsyncConnectionTest {
         awaitCalls.awaitAtLeast(1)
         handshakeCallback.get().invoke(false)
         awaitCalls.awaitAtLeast(2)
-        handshakeCallback.get().invoke(false)
-        awaitCalls.awaitAtLeast(3)
+        assertEquals(listOf(1_000L, 7_000L), handshakeWaits.toList())
         handshakeCallback.get().invoke(true)
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
@@ -164,7 +158,7 @@ class VelumAsyncConnectionTest {
             )
         }
         verify(exactly = 0) {
-            EndpointProbe.applyPortCandidate(any<Prefs>(), any<String>(), any<Int>())
+            EndpointProbe.applyCandidate(any<Prefs>(), any<String>(), any<String?>())
         }
     }
 
@@ -215,38 +209,6 @@ class VelumAsyncConnectionTest {
         assertTrue(awaitCalls.get() == 0)
         verify(exactly = 0) { VelumTunnel.up(any(), any()) }
         verify(exactly = 0) { VelumTunnel.restart(any(), any(), any()) }
-    }
-
-    @Test
-    fun portCandidateWithBracketedIpv6HostIsAppliedWithoutBrackets() {
-        // Regresi: substringBeforeLast(':') menyisakan "[2606:...]" dan endpointFor
-        // menolaknya, sehingga seluruh kandidat port IPv6 dilewati tanpa suara.
-        every { VelumEndpointFallback.portCandidates(any(), any()) } returns
-            listOf("[2606:4700:100::1]:500")
-        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns emptyList()
-        val applied = AtomicReference<Pair<String, Int>?>(null)
-        every { EndpointProbe.applyPortCandidate(any(), any(), any()) } answers {
-            applied.set(arg<String>(1) to arg<Int>(2))
-            true
-        }
-
-        val result = AtomicReference<Boolean>()
-        val completed = CountDownLatch(1)
-        val connection = VelumAsyncConnection(worker, watcher)
-
-        connection.connect(context, prefs, 1_000L) {
-            result.set(it)
-            completed.countDown()
-        }
-
-        awaitCalls.awaitAtLeast(1)
-        handshakeCallback.get().invoke(false)
-        awaitCalls.awaitAtLeast(2)
-        assertEquals("2606:4700:100::1" to 500, applied.get())
-
-        handshakeCallback.get().invoke(true)
-        assertTrue(completed.await(1, TimeUnit.SECONDS))
-        assertTrue(result.get())
     }
 
     @Test
