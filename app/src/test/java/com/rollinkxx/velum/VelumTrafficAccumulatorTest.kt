@@ -60,4 +60,25 @@ class VelumTrafficAccumulatorTest {
         assertEquals(250L, reading.rxTotalBytes)
         assertEquals(370L, reading.txTotalBytes)
     }
+    @Test
+    fun processSessionBeginDoesNotResetWhileTunnelRemainsUp() {
+        VelumTrafficSession.end()
+        try {
+            VelumTrafficSession.begin(100L, 200L, 0L)
+            VelumTrafficSession.update(500L, 800L, 1_000L)
+            val beforeRecreation = VelumTrafficSession.snapshot().reading
+
+            // Pemanggilan begin dari Activity baru tidak boleh mereset sesi yang masih aktif.
+            VelumTrafficSession.begin(0L, 0L, 2_000L)
+            val afterRecreation = VelumTrafficSession.snapshot().reading
+
+            assertEquals(400L, beforeRecreation.rxTotalBytes)
+            assertEquals(600L, beforeRecreation.txTotalBytes)
+            assertEquals(beforeRecreation.rxTotalBytes, afterRecreation.rxTotalBytes)
+            assertEquals(beforeRecreation.txTotalBytes, afterRecreation.txTotalBytes)
+        } finally {
+            VelumTrafficSession.end()
+        }
+    }
+
 }
