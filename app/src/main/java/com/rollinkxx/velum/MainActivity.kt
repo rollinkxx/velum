@@ -15,7 +15,7 @@ import com.wireguard.android.backend.Tunnel
 
 /**
  * Dashboard Velum dengan satu kontrol power untuk seluruh aksi koneksi.
- * Statistik berasal dari penghitung interface TUN WireGuard; jika tidak tersedia,
+ * Statistik berasal dari penghitung peer WireGuard; jika tidak tersedia,
  * UI menampilkan "—" dan tidak mengganti nilainya dengan perkiraan.
  */
 class MainActivity : AppCompatActivity(), VelumController.Ui {
@@ -225,7 +225,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         VelumTrafficSession.end()
     }
 
-    private fun updateDashboard(stats: VelumTunnel.TrafficStats?) {
+    private fun updateDashboard(stats: VelumTunnel.TrafficStats? = null) {
         val isUp = controller.state == Tunnel.State.UP
         var session = VelumTrafficSession.snapshot()
         if (isUp) {
