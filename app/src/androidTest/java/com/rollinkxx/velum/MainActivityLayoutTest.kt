@@ -91,14 +91,18 @@ class MainActivityLayoutTest {
             scenario.onActivity { activity ->
                 val message = activity.findViewById<TextView>(R.id.message)
                 message.text = "Sambungan ditutup sistem. Periksa Always-on VPN dan blokir koneksi tanpa VPN pada pengaturan VPN, lalu coba lagi."
-                message.requestLayout()
-                message.post {
-                    assertTrue("diagnostic should wrap to multiple lines", message.lineCount >= 2)
-                    val layout = message.layout
-                    assertNotNull(layout)
-                    for (line in 0 until layout.lineCount) {
-                        assertEquals("diagnostic line $line must not be ellipsized", 0, layout.getEllipsisCount(line))
-                    }
+                val width = message.width
+                assertTrue("message view must have a measured width", width > 0)
+                message.measure(
+                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                )
+                message.layout(0, 0, width, message.measuredHeight)
+                assertTrue("diagnostic should wrap to multiple lines", message.lineCount >= 2)
+                val layout = message.layout
+                assertNotNull(layout)
+                for (line in 0 until layout.lineCount) {
+                    assertEquals("diagnostic line $line must not be ellipsized", 0, layout.getEllipsisCount(line))
                 }
             }
         }
