@@ -53,6 +53,10 @@ class VelumController(context: Context, private val ui: Ui) {
         fun render(state: Tunnel.State)
         fun onConnectedVisual()
         fun onDisconnectedVisual()
+        /** Dipanggil pada worker tepat sebelum backend tunnel diturunkan. */
+        fun onBeforeDisconnect() {}
+        /** Konfirmasi shutdown: sesi statistik hanya diakhiri bila down() berhasil. */
+        fun onAfterDisconnect(success: Boolean) {}
         fun refreshStaticInfo()
     }
 
@@ -493,7 +497,9 @@ class VelumController(context: Context, private val ui: Ui) {
                 VelumLog.w(TAG, if (cancelled) "niat batal tidak dapat disimpan" else "niat putus tidak dapat disimpan")
             }
             try {
+                ui.onBeforeDisconnect()
                 VelumTunnel.down(app)
+                ui.onAfterDisconnect(success = true)
                 if (cancelled) cleanupPendingNewRegistration()
                 onUi {
                     setConnectionUiState(ConnectionUiState.IDLE)
@@ -511,7 +517,8 @@ class VelumController(context: Context, private val ui: Ui) {
                 }
             } catch (e: Exception) {
                 // A failed shutdown means the system may still be routing traffic through
-                // the VPN. Keep the real state visible and make the failure actionable.
+                // the VPN. Keep its statistics session active as well.
+                ui.onAfterDisconnect(success = false)
                 onUi {
                     setConnectionUiState(ConnectionUiState.IDLE)
                     applyState(VelumTunnel.state)
@@ -540,7 +547,9 @@ class VelumController(context: Context, private val ui: Ui) {
             try {
                 // Do not unregister until the system VPN has actually been stopped.
                 // Otherwise a failed down() leaves live traffic with deleted credentials.
+                ui.onBeforeDisconnect()
                 VelumTunnel.down(app)
+                ui.onAfterDisconnect(success = true)
                 // Niat baru (mis. connect) yang datang selama down() tidak boleh
                 // kehilangan kredensial barunya karena reset lama.
                 if (!VelumIntentPolicy.shouldUnregister(VelumTunnel.intentStale(gen))) {
@@ -556,6 +565,7 @@ class VelumController(context: Context, private val ui: Ui) {
                     ui.setMessageRes(R.string.reset_done)
                 }
             } catch (e: Exception) {
+                ui.onAfterDisconnect(success = false)
                 onUi {
                     setConnectionUiState(ConnectionUiState.IDLE)
                     applyState(VelumTunnel.state)

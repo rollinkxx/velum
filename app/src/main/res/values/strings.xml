@@ -128,4 +128,26 @@
     <string name="ui_endpoint_none">belum dipilih</string>
     <string name="ui_hint_off">Tekan Sambung untuk mulai.</string>
     <string name="ui_hint_connected">Lalu lintas diteruskan melalui WARP.</string>
+
+    <!-- Dashboard utama Velum 1.0.2 -->
+    <string name="ui_duration_label">DURASI SESI</string>
+    <string name="ui_endpoint_label">ENDPOINT AKTIF</string>
+    <string name="ui_download_label">DOWNLOAD</string>
+    <string name="ui_upload_label">UPLOAD</string>
+    <string name="ui_current_speed">KECEPATAN SAAT INI</string>
+    <string name="ui_session_total">TOTAL TRANSFER SESI INI</string>
+    <string name="ui_graph_title">AKTIVITAS JARINGAN</string>
+    <string name="ui_graph_legend">Hijau: ↓  ·  Biru: ↑</string>
+    <string name="ui_graph_description">Grafik kecepatan download dan upload selama sesi VPN.</string>
+    <string name="ui_rate_suffix">%1$s/s</string>
+    <string name="ui_version_value">VELUM %1$s</string>
+    <string name="ui_power_connect">Sambungkan VPN</string>
+    <string name="ui_power_disconnect">Putuskan VPN</string>
+    <string name="ui_power_cancel">Batalkan proses koneksi</string>
+    <string name="ui_power_connect_hint">KETUK UNTUK MENYAMBUNGKAN</string>
+    <string name="ui_power_disconnect_hint">KETUK UNTUK MEMUTUSKAN</string>
+    <string name="ui_power_cancel_hint">KETUK UNTUK MEMBATALKAN</string>
+
+    <string name="ui_power_disconnecting">Sedang memutuskan VPN</string>
+    <string name="ui_power_disconnecting_hint">SEDANG MEMUTUSKAN VPN…</string>
 </resources>

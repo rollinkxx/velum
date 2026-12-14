@@ -1,17 +1,22 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.SystemClock
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.wireguard.android.backend.Tunnel
 
 /**
- * Satu layar, satu tombol: Sambung atau Putuskan.
- *
- * Tidak ada menu, daftar, atau dialog lain. Status dan endpoint ditampilkan sebagai teks;
- * seluruh keputusan ada di [VelumController].
+ * Dashboard Velum dengan satu kontrol power untuk seluruh aksi koneksi.
+ * Statistik berasal dari penghitung peer WireGuard; jika tidak tersedia,
+ * UI menampilkan "—" dan tidak mengganti nilainya dengan perkiraan.
  */
 class MainActivity : AppCompatActivity(), VelumController.Ui {
 
@@ -19,27 +24,92 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var endpointView: TextView
     private lateinit var messageView: TextView
     private lateinit var actionButton: Button
+    private lateinit var actionHintView: TextView
+    private lateinit var durationView: TextView
+    private lateinit var rxSpeedView: TextView
+    private lateinit var txSpeedView: TextView
+    private lateinit var rxTotalView: TextView
+    private lateinit var txTotalView: TextView
+    private lateinit var versionView: TextView
+    private lateinit var deviceView: TextView
+    private lateinit var trafficGraph: TrafficGraphView
     private lateinit var controller: VelumController
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val statsThread = HandlerThread("VelumTrafficStats").apply { start() }
+    private val statsHandler = Handler(statsThread.looper)
+    @Volatile private var dashboardActive = false
+    @Volatile private var dashboardVisible = false
+    private var suppressNextRateSample = false
+
+    private val dashboardTicker = object : Runnable {
+        override fun run() {
+            if (!dashboardActive) return
+            // GoBackend.getStatistics() dapat melakukan I/O; jangan jalankan di main thread.
+            val tunnelUp = VelumTunnel.state == Tunnel.State.UP
+            val sessionActive = VelumTrafficSession.snapshot().active
+            val stats = if (tunnelUp || sessionActive) {
+                VelumTunnel.traffic(applicationContext)
+            } else {
+                null
+            }
+            mainHandler.post {
+                if (dashboardActive && !isDestroyed) updateDashboard(stats, sampleArrived = true)
+            }
+            if (dashboardActive) {
+                val delay = if (dashboardVisible) DASHBOARD_REFRESH_MS else BACKGROUND_REFRESH_MS
+                statsHandler.postDelayed(this, delay)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        VelumInsets.applySystemBars(findViewById(R.id.root))
+
         statusView = findViewById(R.id.status)
         endpointView = findViewById(R.id.endpoint)
         messageView = findViewById(R.id.message)
         actionButton = findViewById(R.id.action)
+        actionHintView = findViewById(R.id.actionHint)
+        durationView = findViewById(R.id.duration)
+        rxSpeedView = findViewById(R.id.rxSpeed)
+        txSpeedView = findViewById(R.id.txSpeed)
+        rxTotalView = findViewById(R.id.rxTotal)
+        txTotalView = findViewById(R.id.txTotal)
+        versionView = findViewById(R.id.version)
+        deviceView = findViewById(R.id.device)
+        trafficGraph = findViewById(R.id.trafficGraph)
+
         controller = VelumController(this, this)
         actionButton.setOnClickListener { onAction() }
+        refreshStaticInfo()
         controller.applyCurrentState()
     }
 
     override fun onResume() {
         super.onResume()
+        dashboardActive = true
+        dashboardVisible = true
+        suppressNextRateSample = VelumTrafficSession.snapshot().active
         controller.applyCurrentState()
         controller.refreshStateAsync { refreshStaticInfo() }
+        statsHandler.removeCallbacks(dashboardTicker)
+        statsHandler.post(dashboardTicker)
+    }
+
+    override fun onPause() {
+        // Polling tetap berjalan saat Activity di latar agar total sesi tidak terputus.
+        dashboardVisible = false
+        super.onPause()
     }
 
     override fun onDestroy() {
+        dashboardActive = false
+        dashboardVisible = false
+        statsHandler.removeCallbacks(dashboardTicker)
+        statsThread.quitSafely()
         controller.destroy()
         super.onDestroy()
     }
@@ -77,6 +147,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun setStatusText(resId: Int) {
         statusView.setText(resId)
+        statusView.setTextColor(ContextCompat.getColor(this, R.color.accent))
     }
 
     override fun setMessageRes(resId: Int) {
@@ -93,26 +164,47 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun render(state: Tunnel.State) {
         val up = state == Tunnel.State.UP
+        val busy = controller.connectionState != ConnectionUiState.IDLE
         statusView.setText(
             when (controller.connectionState) {
                 ConnectionUiState.CONNECTING -> R.string.ui_status_connecting
                 ConnectionUiState.DISCONNECTING -> R.string.ui_status_disconnecting
-                ConnectionUiState.IDLE ->
-                    if (up) R.string.ui_status_connected else R.string.ui_status_off
+                ConnectionUiState.IDLE -> if (up) R.string.ui_status_connected else R.string.ui_status_off
             }
         )
-        actionButton.isEnabled = true
-        actionButton.setText(
+        statusView.setTextColor(
+            ContextCompat.getColor(
+                this,
+                when {
+                    busy -> R.color.accent
+                    up -> R.color.ok
+                    else -> R.color.off
+                }
+            )
+        )
+        actionButton.isEnabled = controller.connectionState != ConnectionUiState.DISCONNECTING
+        actionButton.text = if (busy) "…" else POWER_GLYPH
+        actionButton.contentDescription = getString(
             when (controller.connectionState) {
-                ConnectionUiState.IDLE ->
-                    if (up) R.string.ui_action_disconnect else R.string.ui_action_connect
-                else -> R.string.ui_action_cancel
+                ConnectionUiState.CONNECTING -> R.string.ui_power_cancel
+                ConnectionUiState.DISCONNECTING -> R.string.ui_power_disconnecting
+                ConnectionUiState.IDLE -> if (up) R.string.ui_power_disconnect else R.string.ui_power_connect
             }
         )
+        actionHintView.setText(
+            when (controller.connectionState) {
+                ConnectionUiState.CONNECTING -> R.string.ui_power_cancel_hint
+                ConnectionUiState.DISCONNECTING -> R.string.ui_power_disconnecting_hint
+                ConnectionUiState.IDLE -> if (up) R.string.ui_power_disconnect_hint else R.string.ui_power_connect_hint
+            }
+        )
+        if (up && !VelumTrafficSession.snapshot().active) beginTrafficSession()
         refreshStaticInfo()
+        updateDashboard()
     }
 
     override fun onConnectedVisual() {
+        beginTrafficSession()
         messageView.setText(R.string.ui_hint_connected)
     }
 
@@ -120,15 +212,149 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         messageView.setText(R.string.ui_hint_off)
     }
 
+    override fun onBeforeDisconnect() {
+        // Dipanggil oleh VelumController pada worker sebelum GoBackend dimatikan.
+        val session = VelumTrafficSession.snapshot()
+        if (!session.active) return
+        val stats = VelumTunnel.traffic(applicationContext)
+        if (stats != null) {
+            VelumTrafficSession.update(
+                stats.rxBytes,
+                stats.txBytes,
+                SystemClock.elapsedRealtime(),
+                suppressRate = true
+            )
+        }
+    }
+
+    override fun onAfterDisconnect(success: Boolean) {
+        VelumTrafficSession.finishDisconnect(success)
+    }
+
     override fun refreshStaticInfo() {
         val endpoint = runCatching { Prefs.of(this).effectiveEndpoint }.getOrNull()
-        endpointView.text = getString(
-            R.string.ui_endpoint,
-            endpoint ?: getString(R.string.ui_endpoint_none)
-        )
+        endpointView.text = endpoint ?: getString(R.string.ui_endpoint_none)
+        @Suppress("DEPRECATION")
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+        versionView.text = getString(R.string.ui_version_value, packageInfo.versionName ?: "—")
+        val maker = Build.MANUFACTURER.orEmpty().trim()
+        val model = Build.MODEL.orEmpty().trim()
+        deviceView.text = listOf(maker, model).filter { it.isNotBlank() }.distinct().joinToString(" ")
+            .ifBlank { getString(R.string.value_none) }
     }
+
+    private fun beginTrafficSession() {
+        // Baseline akan diisi saat statistik pertama dari backend tersedia.
+        if (!VelumTrafficSession.snapshot().active) {
+            trafficGraph.clearSamples()
+            VelumTrafficSession.begin(-1L, -1L, SystemClock.elapsedRealtime())
+        }
+    }
+
+    private fun endTrafficSession() {
+        VelumTrafficSession.end()
+    }
+
+    private fun updateDashboard(
+        stats: VelumTunnel.TrafficStats? = null,
+        sampleArrived: Boolean = false
+    ) {
+        val session = VelumTrafficSession.snapshot()
+        // Setelah intent Putuskan diterima, jangan pernah membuat sesi statistik
+        // baru dari sampel ticker yang kebetulan selesai saat tunnel masih UP.
+        if (controller.connectionState == ConnectionUiState.DISCONNECTING) {
+            if (session.available) {
+                updateTrafficLabels(session.reading, 0L, 0L)
+            } else {
+                showUnavailableTraffic()
+            }
+            return
+        }
+
+        val isUp = controller.state == Tunnel.State.UP
+        var currentSession = session
+        if (isUp) {
+            if (!session.active) {
+                beginTrafficSession()
+                currentSession = VelumTrafficSession.snapshot()
+            }
+            if (sampleArrived) {
+                if (stats != null) {
+                    VelumTrafficSession.update(
+                        stats.rxBytes,
+                        stats.txBytes,
+                        SystemClock.elapsedRealtime(),
+                        suppressRate = suppressNextRateSample
+                    )
+                    suppressNextRateSample = false
+                } else {
+                    VelumTrafficSession.unavailable()
+                }
+            }
+            currentSession = VelumTrafficSession.snapshot()
+            val now = SystemClock.elapsedRealtime()
+            val startedAt = VelumTunnel.upSinceElapsedMs
+            durationView.text = VelumFormat.formatDuration(
+                if (startedAt > 0L) now - startedAt else 0L
+            )
+            if (currentSession.available) {
+                updateTrafficLabels(
+                    currentSession.reading,
+                    currentSession.reading.rxBytesPerSecond,
+                    currentSession.reading.txBytesPerSecond
+                )
+            } else {
+                showUnavailableTraffic()
+            }
+        } else {
+            if (currentSession.active && sampleArrived) {
+                // Ambil delta terakhir jika backend masih mengembalikan statistik setelah DOWN.
+                if (stats != null) {
+                    VelumTrafficSession.update(
+                        stats.rxBytes,
+                        stats.txBytes,
+                        SystemClock.elapsedRealtime(),
+                        suppressRate = true
+                    )
+                }
+                endTrafficSession()
+                currentSession = VelumTrafficSession.snapshot()
+            }
+            durationView.text = "00:00"
+            if (currentSession.available) {
+                updateTrafficLabels(currentSession.reading, 0L, 0L)
+            } else {
+                showUnavailableTraffic()
+            }
+        }
+    }
+
+    private fun updateTrafficLabels(
+        reading: VelumTrafficReading,
+        downloadRate: Long,
+        uploadRate: Long
+    ) {
+        rxSpeedView.text = formatRate(downloadRate)
+        txSpeedView.text = formatRate(uploadRate)
+        rxTotalView.text = VelumFormat.formatBytes(reading.rxTotalBytes)
+        txTotalView.text = VelumFormat.formatBytes(reading.txTotalBytes)
+        trafficGraph.addSample(downloadRate.toFloat(), uploadRate.toFloat())
+    }
+
+    private fun showUnavailableTraffic() {
+        rxSpeedView.setText(R.string.value_none)
+        txSpeedView.setText(R.string.value_none)
+        rxTotalView.setText(R.string.value_none)
+        txTotalView.setText(R.string.value_none)
+    }
+
+    private fun formatRate(bytesPerSecond: Long): String =
+        getString(R.string.ui_rate_suffix, VelumFormat.formatBytes(bytesPerSecond))
 
     private companion object {
         const val REQ_VPN = 1001
+        const val DASHBOARD_REFRESH_MS = 1_000L
+        const val BACKGROUND_REFRESH_MS = 3_000L
+        const val POWER_GLYPH = "⏻"
     }
 }
