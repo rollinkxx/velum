@@ -126,6 +126,31 @@ class VelumAsyncConnectionTest {
     }
 
     @Test
+    fun primaryFailureUsesBoundedWaitAndThenFallsBackWithLongOverallTimeout() {
+        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("198.51.100.10")
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 240_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        assertEquals(12_000L, handshakeWaits[0])
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(2)
+        assertEquals(listOf(12_000L, 7_000L), handshakeWaits.toList())
+        handshakeCallback.get().invoke(true)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertTrue(result.get())
+        verify { EndpointProbe.applyCandidate(prefs, "198.51.100.10", "primary.example") }
+    }
+
+    @Test
     fun staleGenerationStopsBeforeFallbackAndCompletesFalse() {
         val stale = AtomicReference(false)
         val result = AtomicReference<Boolean>()
