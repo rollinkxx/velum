@@ -140,6 +140,24 @@ class VpnIntegrationTest {
                 }
             )
 
+            // Validasi sumber data yang dipakai dashboard: byte peer dari GoBackend
+            // harus tersedia dan bertambah setelah request nyata melewati tunnel.
+            val dashboardReady = waitFor(10_000) {
+                val snapshot = VelumTrafficSession.snapshot()
+                snapshot.active && snapshot.available
+            }
+            assertTrue("Dashboard tidak dapat membaca statistik peer WireGuard", dashboardReady)
+            val dashboardBefore = VelumTrafficSession.snapshot().reading
+            VelumApi.fetchTrace()
+            assertTrue(
+                "Total trafik dashboard tidak bertambah setelah request melalui VPN",
+                waitFor(10_000) {
+                    val current = VelumTrafficSession.snapshot().reading
+                    current.rxTotalBytes > dashboardBefore.rxTotalBytes &&
+                        current.txTotalBytes > dashboardBefore.txTotalBytes
+                }
+            )
+
             // Pastikan handshake dan tunnel masih hidup setelah trace dan DNS, bukan
             // hanya sempat UP sesaat ketika dialog izin VPN selesai.
             assertTunnelStable("setelah trace dan DNS canary", sessionStartedAtMs)
