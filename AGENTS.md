@@ -179,3 +179,34 @@ Catatan operasional (terverifikasi 2026-12-12 di runtime ini):
 - `POST /api/conversations` menolak `tags` berupa list (HTTP 500, `'list' object has no attribute 'items'`); gunakan objek `{"key": "value"}`.
 - `initial_message.run: false` tidak menahan eksekusi pada versi ini; conversation tetap berjalan.
 - Judul conversation tidak tersimpan saat create; set lewat `PATCH /api/conversations/{id}` dengan `{"title": "..."}`.
+
+
+## Verifikasi VPN nyata — wajib sebelum rilis
+
+- Jalur inti Velum wajib diuji oleh `.github/workflows/vpn-integration.yml`
+  (workflow bernama **VPN integration (real Cloudflare)**). Tes
+  `VpnIntegrationTest` membuat registrasi WARP nyata, menunggu handshake
+  WireGuard yang lebih baru daripada awal sesi, memeriksa route IPv4/IPv6,
+  transport VPN Android, resolver DNS, trace egress IPv4/IPv6, dan DNS canary.
+- DNS leak hanya boleh dinyatakan terverifikasi bila packet capture memuat
+  kontrol positif yang dikirim sebelum VPN dan tidak memuat nama canary dari
+  aplikasi. Pcap kosong atau tes yang tidak menghasilkan canary adalah
+  **NOT VERIFIED**, bukan PASS.
+- Workflow instrumentasi umum mengecualikan `VpnIntegrationTest` dengan
+  `android.testInstrumentationRunnerArguments.notClass`; integrasi jaringan
+  dijalankan satu kali pada workflow khusus agar tidak terjadi registrasi
+  Cloudflare ganda dalam run yang sama.
+- `publish-release.yml` wajib menemukan run sukses
+  `Android tests (infrastructure)` DAN
+  `VPN integration (real Cloudflare)` pada SHA tag yang sama. Hasil dari
+  commit lain tidak berlaku.
+- API `api.cloudflareclient.com/v0a.../reg` adalah jalur konsumen yang tidak
+  dipublikasikan sebagai API developer stabil. Setiap perubahan versi path,
+  header, atau bentuk respons wajib diikuti pengujian registrasi dan handshake
+  jaringan nyata.
+- Emulator tidak membuktikan kompatibilitas seluruh perangkat fisik/OEM.
+  Jangan menyatakan pengujian fisik, Doze, network handover, atau seluruh
+  skenario DNS leak lulus kecuali ada run/bukti khusus. Catat sisanya sebagai
+  NOT RUN / risiko residual.
+- Kontrak dan alur endpoint dijelaskan di
+  `docs/endpoint-connection-contract.md`.
