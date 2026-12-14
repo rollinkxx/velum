@@ -81,4 +81,16 @@ class VelumTrafficAccumulatorTest {
         }
     }
 
+    @Test
+    fun suppressingFirstRateAfterResumeStillAddsSessionBytes() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(100L, 200L, 0L)
+        val reading = counter.sample(1_100L, 2_200L, 60_000L, suppressRate = true)!!
+
+        assertEquals(1_000L, reading.rxTotalBytes)
+        assertEquals(2_000L, reading.txTotalBytes)
+        assertEquals(0L, reading.rxBytesPerSecond)
+        assertEquals(0L, reading.txBytesPerSecond)
+    }
+
 }
