@@ -158,7 +158,7 @@ class VelumAsyncConnectionTest {
             )
         }
         verify(exactly = 0) {
-            EndpointProbe.applyCandidate(any<Prefs>(), any<String>(), any<String?>())
+            EndpointProbe.applyCandidate(any<Prefs>(), any<String>(), any<String>())
         }
     }
 
