@@ -79,8 +79,13 @@ class MainActivityLayoutTest {
                     assertTrue("view $id clipped top", position[1] >= rootPosition[1])
                     assertTrue("view $id clipped bottom", position[1] + view.height <= rootBottom)
                 }
-                assertTrue("landscape graph remains usable",
-                    activity.findViewById<TrafficGraphView>(R.id.trafficGraph).height >= 36)
+                val graphHeightPx = activity.findViewById<TrafficGraphView>(R.id.trafficGraph).height
+                val minimumGraphHeightPx =
+                    (30f * activity.resources.displayMetrics.density).toInt()
+                assertTrue(
+                    "landscape graph should be at least 30dp (actual ${graphHeightPx}px)",
+                    graphHeightPx >= minimumGraphHeightPx
+                )
             }
         }
     }
