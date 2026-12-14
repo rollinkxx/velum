@@ -1,0 +1,180 @@
+name: VPN integration (real Cloudflare)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "app/src/main/**"
+      - "app/src/androidTest/**"
+      - "app/build.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/vpn-integration.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "app/src/main/**"
+      - "app/src/androidTest/**"
+      - "app/build.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/vpn-integration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vpn-integration
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    name: Registrasi, handshake, dual-stack, DNS leak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: "platform-tools platforms;android-37.2 build-tools;36.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Install tcpdump and start DNS capture
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tcpdump dnsutils
+          mkdir -p build/vpn-integration
+          control="velum-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.invalid"
+          echo "$control" > build/vpn-integration/control-canary.txt
+          sudo tcpdump -i any -nn -U "udp port 53" \
+            -w "$GITHUB_WORKSPACE/build/vpn-integration/dns-egress.pcap" \
+            >/tmp/velum-vpn-tcpdump.log 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/velum-vpn-tcpdump.pid"
+          # Tunggu sampai tcpdump benar-benar selesai membuka interface dan mulai
+          # capture. kill -0 saja tidak cukup: proses bisa hidup sebelum siap listen.
+          ready=false
+          for attempt in $(seq 1 15); do
+            if grep -q "listening on" /tmp/velum-vpn-tcpdump.log; then
+              ready=true
+              break
+            fi
+            if ! sudo kill -0 "$(cat "$RUNNER_TEMP/velum-vpn-tcpdump.pid")" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "true" ]; then
+            echo "::error::tcpdump tidak mulai capture"
+            cat /tmp/velum-vpn-tcpdump.log
+            exit 1
+          fi
+          sleep 1
+          # Kontrol positif wajib terlihat sebelum VPN diuji. Pcap kosong tidak
+          # boleh ditafsirkan sebagai bukti tidak ada DNS leak.
+          set +e
+          dig @1.1.1.1 "$control" A +time=5 +tries=1 >/dev/null 2>&1
+          dig_status=$?
+          set -e
+          echo "DNS control dig exit: $dig_status"
+          # Pastikan paling tidak satu paket DNS benar-benar tertangkap sebelum
+          # emulator mulai; bila tidak, bukti DNS test tidak valid.
+          for attempt in $(seq 1 10); do
+            size=$(stat -c%s build/vpn-integration/dns-egress.pcap 2>/dev/null || echo 0)
+            [ "$size" -gt 24 ] && break
+            sleep 1
+          done
+          size=$(stat -c%s build/vpn-integration/dns-egress.pcap 2>/dev/null || echo 0)
+          if [ "$size" -le 24 ]; then
+            echo "::error::kontrol positif DNS tidak menghasilkan paket pcap"
+            cat /tmp/velum-vpn-tcpdump.log
+            exit 1
+          fi
+
+      - name: Verify KVM
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo "::error::/dev/kvm tidak tersedia"; exit 1; }
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Run real WARP integration on Android emulator
+        timeout-minutes: 40
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 31
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          # Android Emulator Runner executes its script as a single shell command.
+          # Keep it on one folded line so a trailing backslash is never passed to Gradle.
+          script: >-
+            set +e; mkdir -p build/vpn-integration;
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnIntegrationTest;
+            result=$?; adb logcat -d -s VelumVpnIntegration:I > build/vpn-integration/logcat.txt 2>&1; exit "$result"
+
+      - name: Stop DNS capture and decode pcap
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -f "$RUNNER_TEMP/velum-vpn-tcpdump.pid" ]; then
+            sudo kill -INT "$(cat "$RUNNER_TEMP/velum-vpn-tcpdump.pid")" 2>/dev/null || true
+          fi
+          pcap="build/vpn-integration/dns-egress.pcap"
+          if [ ! -s "$pcap" ]; then
+            echo "::error::Pcap tidak tersedia; DNS leak tidak dapat diverifikasi"
+            exit 1
+          fi
+          sudo tcpdump -nn -vvv -r "$pcap" > build/vpn-integration/dns-egress.txt 2>&1 || true
+          test -s build/vpn-integration/dns-egress.txt
+
+      - name: Verify DNS positive control and no VPN canary leak
+        if: always()
+        run: |
+          set -euo pipefail
+          decoded="build/vpn-integration/dns-egress.txt"
+          logs="build/vpn-integration/logcat.txt"
+          control=$(cat build/vpn-integration/control-canary.txt)
+          if ! grep -Fq "$control" "$decoded"; then
+            echo "::error::Kontrol positif DNS tidak tertangkap; hasil pcap tidak valid"
+            exit 1
+          fi
+          canary=$(grep -Eo 'DNS_CANARY=velum-[a-f0-9]+\.invalid' "$logs" | tail -1 | cut -d= -f2 || true)
+          if [ -z "$canary" ]; then
+            echo "::error::Tes emulator tidak menghasilkan DNS canary"
+            exit 1
+          fi
+          if grep -Fq "$canary" "$decoded"; then
+            echo "::error::DNS canary bocor melalui egress langsung: $canary"
+            exit 1
+          fi
+          echo "PASS: kontrol positif tertangkap dan DNS canary aplikasi tidak terlihat pada egress UDP/53."
+
+      - name: Upload VPN integration evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vpn-integration-evidence
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            app/build/test-results/
+            build/vpn-integration/
+          if-no-files-found: warn
