@@ -60,19 +60,49 @@ jobs:
           mkdir -p build/vpn-integration
           control="velum-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.invalid"
           echo "$control" > build/vpn-integration/control-canary.txt
-          sudo tcpdump -i any -Q out -nn -U \
-            "udp dst port 53 and dst host 1.1.1.1" \
+          sudo tcpdump -i any -nn -U "udp port 53" \
             -w "$GITHUB_WORKSPACE/build/vpn-integration/dns-egress.pcap" \
             >/tmp/velum-vpn-tcpdump.log 2>&1 &
           echo "$!" > "$RUNNER_TEMP/velum-vpn-tcpdump.pid"
-          for attempt in $(seq 1 10); do
-            sudo kill -0 "$(cat "$RUNNER_TEMP/velum-vpn-tcpdump.pid")" 2>/dev/null && break
+          # Tunggu sampai tcpdump benar-benar selesai membuka interface dan mulai
+          # capture. kill -0 saja tidak cukup: proses bisa hidup sebelum siap listen.
+          ready=false
+          for attempt in $(seq 1 15); do
+            if grep -q "listening on" /tmp/velum-vpn-tcpdump.log; then
+              ready=true
+              break
+            fi
+            if ! sudo kill -0 "$(cat "$RUNNER_TEMP/velum-vpn-tcpdump.pid")" 2>/dev/null; then
+              break
+            fi
             sleep 1
           done
-          sudo kill -0 "$(cat "$RUNNER_TEMP/velum-vpn-tcpdump.pid")"
+          if [ "$ready" != "true" ]; then
+            echo "::error::tcpdump tidak mulai capture"
+            cat /tmp/velum-vpn-tcpdump.log
+            exit 1
+          fi
+          sleep 1
           # Kontrol positif wajib terlihat sebelum VPN diuji. Pcap kosong tidak
           # boleh ditafsirkan sebagai bukti tidak ada DNS leak.
-          dig @1.1.1.1 "$control" A +time=5 +tries=1 >/dev/null 2>&1 || true
+          set +e
+          dig @1.1.1.1 "$control" A +time=5 +tries=1 >/dev/null 2>&1
+          dig_status=$?
+          set -e
+          echo "DNS control dig exit: $dig_status"
+          # Pastikan paling tidak satu paket DNS benar-benar tertangkap sebelum
+          # emulator mulai; bila tidak, bukti DNS test tidak valid.
+          for attempt in $(seq 1 10); do
+            size=$(stat -c%s build/vpn-integration/dns-egress.pcap 2>/dev/null || echo 0)
+            [ "$size" -gt 24 ] && break
+            sleep 1
+          done
+          size=$(stat -c%s build/vpn-integration/dns-egress.pcap 2>/dev/null || echo 0)
+          if [ "$size" -le 24 ]; then
+            echo "::error::kontrol positif DNS tidak menghasilkan paket pcap"
+            cat /tmp/velum-vpn-tcpdump.log
+            exit 1
+          fi
 
       - name: Verify KVM
         run: |
