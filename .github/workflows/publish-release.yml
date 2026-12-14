@@ -88,25 +88,19 @@ jobs:
           fi
           echo "TAG_SHA=$sha" >> "$GITHUB_ENV"
 
-      # Gate wajib: reusable workflow Android tests harus sukses pada commit tag.
-      # Tanpa ini, rilis ditolak walau build/APK valid.
-      - name: Wajibkan gate Android tests (reusable workflow)
+      # Dua gate wajib pada SHA yang sama: suite Android umum dan koneksi WARP nyata.
+      # UI test / build sukses saja tidak membuktikan VPN benar-benar membawa trafik.
+      - name: Wajibkan Android tests dan VPN integration pada commit tag
         run: |
           set -euo pipefail
-          # Filter conclusion di jq, bukan lewat `status=success`: indeks pencarian
-          # GitHub kadang tidak mengembalikan run reusable yang sudah sukses.
-          run_id=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100" \
-            --jq '[.workflow_runs[] | select(.name == "Android tests (infrastructure)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty')
-          if [ -z "$run_id" ]; then
-            echo "::error::tidak ada run 'Android tests (infrastructure)' sukses untuk $TAG_SHA; jalankan reusable workflow dulu"
-            exit 1
-          fi
-          echo "gate Android tests: run $run_id"
+          runs=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100")
+          infra=$(jq -r '[.workflow_runs[] | select(.name == "Android tests (infrastructure)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
+          vpn=$(jq -r '[.workflow_runs[] | select(.name == "VPN integration (real Cloudflare)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
+          [ -n "$infra" ] || { echo "::error::Android tests (infrastructure) belum sukses pada $TAG_SHA"; exit 1; }
+          [ -n "$vpn" ] || { echo "::error::VPN integration (real Cloudflare) belum sukses pada $TAG_SHA"; exit 1; }
+          echo "Android tests (infrastructure): run $infra"
+          echo "VPN integration (real Cloudflare): run $vpn"
 
-      # Gate leak (leak-emulator/leak-lab) dihapus pada 1.0.0: aplikasi minimal tidak lagi
-      # mengirim uji boot, Always-on/lockdown, atau uji jaringan nyata, dan workflow
-      # sumbernya sudah dihapus. Gate yang tersisa: tag, keanggotaan commit di main, dan
-      # run "Android tests (infrastructure)" pada commit tag.
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
