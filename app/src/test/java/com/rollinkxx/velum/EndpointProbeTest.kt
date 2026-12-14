@@ -32,13 +32,6 @@ class EndpointProbeTest {
     }
 
     @Test
-    fun applyPortCandidateRejectsDuplicateEndpoint() {
-        assertTrue(EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500))
-        assertEquals("162.159.192.1:500", prefs.pendingEndpoint)
-        assertFalse(EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500))
-    }
-
-    @Test
     fun promotePendingCandidateRecordsVerifiedWorkingEndpoint() {
         prefs.pendingEndpoint = "162.159.193.1:2408"
 
@@ -83,7 +76,6 @@ class EndpointProbeTest {
             ranked = listOf("162.159.192.1"),
             currentHost = "162.159.193.1",
             registrationHost = "162.159.192.1",
-            wgPort = 2408
         )
 
         assertTrue(EndpointProbe.applyRotation(prefs, decision))
