@@ -9,6 +9,7 @@ import io.mockk.runs
 import io.mockk.unmockkAll
 import io.mockk.verify
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -29,6 +30,7 @@ class VelumAsyncConnectionTest {
     private lateinit var handshakeOperation: VelumHandshakeWatcher.Operation
     private lateinit var handshakeCallback: AtomicReference<(Boolean) -> Unit>
     private lateinit var awaitCalls: AtomicInteger
+    private lateinit var handshakeWaits: CopyOnWriteArrayList<Long>
 
     @Before
     fun setUp() {
@@ -39,6 +41,7 @@ class VelumAsyncConnectionTest {
         handshakeOperation = mockk(relaxed = true)
         handshakeCallback = AtomicReference()
         awaitCalls = AtomicInteger()
+        handshakeWaits = CopyOnWriteArrayList()
 
         VelumLog.sink = { _, _, _, _ -> }
         mockkObject(VelumTunnel, VelumEndpointFallback, EndpointProbe)
@@ -63,8 +66,9 @@ class VelumAsyncConnectionTest {
                 any<(Boolean) -> Unit>()
             )
         } answers {
-            // Publish the callback before advancing the counter; the test thread
-            // polls the counter and must never observe a count without its callback.
+            // Record the per-stage budget and publish the callback before advancing
+            // the counter so the test thread never observes a count without a callback.
+            handshakeWaits += arg<Long>(1)
             handshakeCallback.set(arg(4))
             awaitCalls.incrementAndGet()
             handshakeOperation
@@ -91,6 +95,7 @@ class VelumAsyncConnectionTest {
         awaitCalls.awaitAtLeast(1)
         handshakeCallback.get().invoke(false)
         awaitCalls.awaitAtLeast(2)
+        assertEquals(listOf(1_000L, 7_000L), handshakeWaits.toList())
         handshakeCallback.get().invoke(true)
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
@@ -167,6 +172,8 @@ class VelumAsyncConnectionTest {
     fun cancellingOperationCancelsActiveHandshakeAndCompletesFalseOnce() {
         val completions = AtomicInteger()
         val completed = CountDownLatch(1)
+        val handshakeCancelled = CountDownLatch(1)
+        every { handshakeOperation.cancel() } answers { handshakeCancelled.countDown() }
         val connection = VelumAsyncConnection(worker, watcher)
 
         val operation = connection.connect(context, prefs, 1_000L) {
@@ -178,9 +185,11 @@ class VelumAsyncConnectionTest {
         operation.cancel()
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
-        assertFalse(operation.isCancelled.not())
+        // Handle publication can race with Operation.cancel(); wait for the worker
+        // to install-then-cancel it before checking the mock interaction.
+        assertTrue(handshakeCancelled.await(1, TimeUnit.SECONDS))
         assertTrue(operation.isCancelled)
-        assertTrue(completions.get() == 1)
+        assertEquals(1, completions.get())
         verify { handshakeOperation.cancel() }
     }
 
