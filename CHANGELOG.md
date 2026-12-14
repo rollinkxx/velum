@@ -3,6 +3,16 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+
+## [1.0.1] - 2026-12-14
+
+### Fixed
+- Registrasi WARP yang berhasil disimpan tidak lagi dihapus hanya karena handshake WireGuard gagal. Endpoint dan kredensial tetap tersedia agar pengguna dapat mencoba menyambung kembali tanpa registrasi baru.
+- Batas waktu handshake untuk endpoint alternatif kini menggunakan anggaran per-kandidat 7 detik yang telah didefinisikan; endpoint registrasi tetap memakai anggaran awal dari pemanggil.
+
+### Tests
+- Menambahkan pemeriksaan bahwa endpoint utama memakai anggaran awal dan fallback memakai batas 7 detik.
+
 ## [1.0.0] - 2026-12-14
 
 ### Changed — aplikasi minimal
