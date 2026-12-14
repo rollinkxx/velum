@@ -17,7 +17,6 @@ import org.junit.Test
  */
 class VelumEndpointChoiceTest {
 
-    private val port = 2408
     private val ipA = "162.159.192.1"
     private val ipB = "162.159.193.1"
     private val regHost = "engage.cloudflareclient.com"
@@ -26,13 +25,13 @@ class VelumEndpointChoiceTest {
         ranked: List<String>,
         current: String?,
         registration: String? = regHost
-    ) = VelumEndpointChoice.rotate(ranked, current, registration, port)
+    ) = VelumEndpointChoice.rotate(ranked, current, registration)
 
     @Test
     fun kandidatBerbeda_dipilihDanPerpindahanNyata() {
         val d = putar(listOf(ipA, ipB), current = ipA)
         assertEquals(ipB, d.host)
-        assertEquals("$ipB:$port", d.speedEndpoint)
+        assertEquals("$ipB:${VelumUpstream.WG_PORT}", d.speedEndpoint)
         assertEquals(ipB, d.effectiveHost)
         assertTrue(d.changed)
     }
@@ -66,7 +65,7 @@ class VelumEndpointChoiceTest {
     fun currentTidakDiketahui_kandidatPertamaDipakai() {
         val d = putar(listOf(ipA, ipB), current = null)
         assertEquals(ipA, d.host)
-        assertEquals("$ipA:$port", d.speedEndpoint)
+        assertEquals("$ipA:${VelumUpstream.WG_PORT}", d.speedEndpoint)
         assertTrue("tanpa pembanding, pemasangan apa pun adalah perpindahan", d.changed)
     }
 
@@ -104,41 +103,14 @@ class VelumEndpointChoiceTest {
     }
 
     @Test
-    fun portYangDipakaiAdalahPortYangDiberikan() {
-        val d = VelumEndpointChoice.rotate(listOf(ipA), currentHost = null, registrationHost = null, wgPort = 500)
-        assertEquals("$ipA:500", d.speedEndpoint)
-        // hostPart harus melepas port itu lagi, bukan menganggapnya bagian dari host.
-        assertEquals(ipA, d.effectiveHost)
-    }
-
-    @Test
     fun pemenangLiteralIpv6_speedEndpointDibungkusKurungSiku() {
         val ipv6 = "2606:4700:d0::1"
         val d = putar(listOf(ipv6), current = ipA)
         assertEquals(ipv6, d.host)
-        assertEquals("[$ipv6]:$port", d.speedEndpoint)
+        assertEquals("[$ipv6]:${VelumUpstream.WG_PORT}", d.speedEndpoint)
         assertEquals(ipv6, d.effectiveHost)
         assertTrue(d.changed)
     }
 
-    @Test
-    fun endpointFor_ipv4() {
-        assertEquals("162.159.192.1:500", VelumEndpointChoice.endpointFor(ipA, 500))
-    }
 
-    @Test
-    fun endpointFor_ipv6_dibungkusKurungSiku() {
-        assertEquals("[2606:4700:100::1]:500", VelumEndpointChoice.endpointFor("2606:4700:100::1", 500))
-    }
-
-    @Test
-    fun endpointFor_domain() {
-        assertEquals("engage.cloudflareclient.com:1701", VelumEndpointChoice.endpointFor(regHost, 1701))
-    }
-
-    @Test
-    fun endpointFor_tidakSah_null() {
-        assertNull(VelumEndpointChoice.endpointFor("", 500))
-        assertNull(VelumEndpointChoice.endpointFor("bukan host", 500))
-    }
 }
