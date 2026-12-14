@@ -39,11 +39,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var controller: VelumController
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val trafficCounter = VelumTrafficAccumulator()
-    private var trafficSessionActive = false
-    private var trafficInterface: String? = null
-    private var trafficAvailable = false
-    private var lastTrafficReading = trafficCounter.snapshot()
 
     private val dashboardTicker = object : Runnable {
         override fun run() {
@@ -180,8 +175,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 else -> R.string.ui_power_connect_hint
             }
         )
-        if (up && !trafficSessionActive) beginTrafficSession()
-        if (!up && trafficSessionActive) endTrafficSession()
+        if (up && !VelumTrafficSession.snapshot().active) beginTrafficSession()
+        if (!up && VelumTrafficSession.snapshot().active) endTrafficSession()
         refreshStaticInfo()
         updateDashboard()
     }
@@ -213,84 +208,84 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun beginTrafficSession() {
-        if (trafficSessionActive) return
-        trafficSessionActive = true
-        trafficInterface = findTunnelInterface()
-        val counters = trafficInterface?.let(::readInterfaceCounters)
-        trafficAvailable = counters != null && counters.first >= 0L && counters.second >= 0L
-        trafficCounter.begin(
+        val iface = findTunnelInterface()
+        val counters = iface?.let(::readInterfaceCounters)
+        VelumTrafficSession.begin(
+            iface,
             counters?.first ?: TrafficStats.UNSUPPORTED,
             counters?.second ?: TrafficStats.UNSUPPORTED,
             SystemClock.elapsedRealtime()
         )
-        lastTrafficReading = trafficCounter.snapshot()
-        updateTrafficLabels(0L, 0L)
     }
 
     private fun endTrafficSession() {
-        if (!trafficSessionActive) return
-        trafficSessionActive = false
-        trafficCounter.end()
-        updateTrafficLabels(0L, 0L)
+        VelumTrafficSession.end()
+        updateDashboard()
     }
 
     private fun updateDashboard() {
         val isUp = controller.state == Tunnel.State.UP
+        var session = VelumTrafficSession.snapshot()
         if (isUp) {
-            if (!trafficSessionActive) beginTrafficSession()
-            val now = SystemClock.elapsedRealtime()
-            val iface = findTunnelInterface()
-            if (iface == null) {
-                trafficAvailable = false
-            } else {
-                val counters = readInterfaceCounters(iface)
-                if (iface != trafficInterface) {
-                    trafficInterface = iface
-                    trafficCounter.rebase(counters.first, counters.second, now)
-                }
-                val reading = trafficCounter.sample(counters.first, counters.second, now)
-                if (reading != null) {
-                    lastTrafficReading = reading
-                    trafficAvailable = true
-                } else {
-                    trafficAvailable = false
-                }
+            if (!session.active) {
+                beginTrafficSession()
+                session = VelumTrafficSession.snapshot()
             }
+            val iface = findTunnelInterface()
+            val counters = iface?.let(::readInterfaceCounters)
+            VelumTrafficSession.update(
+                iface,
+                counters?.first ?: TrafficStats.UNSUPPORTED,
+                counters?.second ?: TrafficStats.UNSUPPORTED,
+                SystemClock.elapsedRealtime()
+            )
+            session = VelumTrafficSession.snapshot()
+            val now = SystemClock.elapsedRealtime()
             val startedAt = VelumTunnel.upSinceElapsedMs
             durationView.text = VelumFormat.formatDuration(
                 if (startedAt > 0L) now - startedAt else 0L
             )
-            if (trafficAvailable) {
+            if (session.available) {
                 updateTrafficLabels(
-                    lastTrafficReading.rxBytesPerSecond,
-                    lastTrafficReading.txBytesPerSecond
+                    session.reading,
+                    session.reading.rxBytesPerSecond,
+                    session.reading.txBytesPerSecond
                 )
             } else {
-                rxSpeedView.setText(R.string.value_none)
-                txSpeedView.setText(R.string.value_none)
-                rxTotalView.setText(R.string.value_none)
-                txTotalView.setText(R.string.value_none)
-                trafficGraph.addSample(0f, 0f)
+                showUnavailableTraffic()
             }
         } else {
+            if (session.active) {
+                endTrafficSession()
+                session = VelumTrafficSession.snapshot()
+            }
             durationView.text = "00:00"
-            if (trafficSessionActive) endTrafficSession()
-            if (trafficAvailable) updateTrafficLabels(0L, 0L)
-            else {
-                rxSpeedView.setText(R.string.value_none)
-                txSpeedView.setText(R.string.value_none)
-                rxTotalView.setText(R.string.value_none)
-                txTotalView.setText(R.string.value_none)
+            if (session.available) {
+                updateTrafficLabels(session.reading, 0L, 0L)
+            } else {
+                showUnavailableTraffic()
             }
         }
     }
 
-    private fun updateTrafficLabels(downloadRate: Long, uploadRate: Long) {
+    private fun updateTrafficLabels(
+        reading: VelumTrafficReading,
+        downloadRate: Long,
+        uploadRate: Long
+    ) {
         rxSpeedView.text = formatRate(downloadRate)
         txSpeedView.text = formatRate(uploadRate)
-        rxTotalView.text = VelumFormat.formatBytes(lastTrafficReading.rxTotalBytes)
-        txTotalView.text = VelumFormat.formatBytes(lastTrafficReading.txTotalBytes)
+        rxTotalView.text = VelumFormat.formatBytes(reading.rxTotalBytes)
+        txTotalView.text = VelumFormat.formatBytes(reading.txTotalBytes)
         trafficGraph.addSample(downloadRate.toFloat(), uploadRate.toFloat())
+    }
+
+    private fun showUnavailableTraffic() {
+        rxSpeedView.setText(R.string.value_none)
+        txSpeedView.setText(R.string.value_none)
+        rxTotalView.setText(R.string.value_none)
+        txTotalView.setText(R.string.value_none)
+        trafficGraph.addSample(0f, 0f)
     }
 
     private fun formatRate(bytesPerSecond: Long): String =
