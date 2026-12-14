@@ -45,19 +45,16 @@ class VelumUpstreamTest {
 
     @Test
     fun kandidatAnycast_sesuaiDaftarEndpoint() {
+        // Hanya rentang ingress WireGuard yang didokumentasikan Cloudflare. Alamat di
+        // luar rentang (mis. tepi web 188.114.96.0/22) menang pada RTT TCP:443 tetapi
+        // tidak pernah menerima handshake WireGuard.
         assertEquals(
             listOf(
                 "162.159.192.1",
                 "162.159.193.1",
                 "2606:4700:100::1",
                 "2606:4700:100::2",
-                "2606:4700:100::3",
-                "162.159.195.1",
-                "188.114.96.1",
-                "188.114.97.1",
-                "188.114.98.1",
-                "188.114.99.1",
-                "2606:4700:d0::a29f:c007"
+                "2606:4700:100::3"
             ),
             VelumUpstream.CANDIDATES
         )
