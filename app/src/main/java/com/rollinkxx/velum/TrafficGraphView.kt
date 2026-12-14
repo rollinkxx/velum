@@ -37,6 +37,12 @@ class TrafficGraphView @JvmOverloads constructor(
         style = Paint.Style.STROKE
     }
 
+    fun clearSamples() {
+        download.clear()
+        upload.clear()
+        invalidate()
+    }
+
     fun addSample(downloadBytesPerSecond: Float, uploadBytesPerSecond: Float) {
         download.addLast(downloadBytesPerSecond.coerceAtLeast(0f))
         upload.addLast(uploadBytesPerSecond.coerceAtLeast(0f))
@@ -77,7 +83,7 @@ class TrafficGraphView @JvmOverloads constructor(
         val span = (right - left).coerceAtLeast(1f)
         val height = (bottom - top).coerceAtLeast(1f)
         values.forEachIndexed { index, value ->
-            val x = left + span * index / (MAX_SAMPLES - 1).toFloat()
+            val x = left + span * index / (values.size - 1).toFloat()
             val y = bottom - (value / maxValue).coerceIn(0f, 1f) * height
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
