@@ -172,6 +172,8 @@ class VelumAsyncConnectionTest {
     fun cancellingOperationCancelsActiveHandshakeAndCompletesFalseOnce() {
         val completions = AtomicInteger()
         val completed = CountDownLatch(1)
+        val handshakeCancelled = CountDownLatch(1)
+        every { handshakeOperation.cancel() } answers { handshakeCancelled.countDown() }
         val connection = VelumAsyncConnection(worker, watcher)
 
         val operation = connection.connect(context, prefs, 1_000L) {
@@ -183,9 +185,11 @@ class VelumAsyncConnectionTest {
         operation.cancel()
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
-        assertFalse(operation.isCancelled.not())
+        // Handle publication can race with Operation.cancel(); wait for the worker
+        // to install-then-cancel it before checking the mock interaction.
+        assertTrue(handshakeCancelled.await(1, TimeUnit.SECONDS))
         assertTrue(operation.isCancelled)
-        assertTrue(completions.get() == 1)
+        assertEquals(1, completions.get())
         verify { handshakeOperation.cancel() }
     }
 
