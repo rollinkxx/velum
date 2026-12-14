@@ -242,7 +242,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     private fun beginTrafficSession() {
         // Baseline akan diisi saat statistik pertama dari backend tersedia.
-        VelumTrafficSession.begin(-1L, -1L, SystemClock.elapsedRealtime())
+        if (!VelumTrafficSession.snapshot().active) {
+            trafficGraph.clearSamples()
+            VelumTrafficSession.begin(-1L, -1L, SystemClock.elapsedRealtime())
+        }
     }
 
     private fun endTrafficSession() {
