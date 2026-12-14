@@ -228,7 +228,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onAfterDisconnect(success: Boolean) {
-        if (success) VelumTrafficSession.end()
+        VelumTrafficSession.finishDisconnect(success)
     }
 
     override fun refreshStaticInfo() {
