@@ -3,6 +3,29 @@
 Semua perubahan penting proyek ini dicatat di sini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.32] - 2026-12-13
+
+### Fixed
+- **Kandidat endpoint di luar rentang WARP dihapus.** `VelumUpstream.CANDIDATES` memuat
+  `188.114.96.1`–`188.114.99.1`, `162.159.195.1`, dan `2606:4700:d0::a29f:c007`. Alamat
+  itu menjawab TCP:443 dengan cepat (tepi web Cloudflare) tetapi tidak menerima handshake
+  WireGuard; karena probe mengurutkan kandidat menurut RTT TCP, alamat mati bisa terpilih
+  lebih dulu dan koneksi tampak gagal.
+- Daftar kini hanya rentang ingress WireGuard yang didokumentasikan Cloudflare:
+  `162.159.192.0/24` (klien konsumen; `engage.cloudflareclient.com` menunjuk ke
+  `162.159.192.1`), `162.159.193.0/24`, dan `2606:4700:100::/48`.
+
+### Added
+- `VelumUpstreamCandidatesTest` (3 kasus): semua kandidat di dalam rentang ingress,
+  endpoint default `engage.cloudflareclient.com:2408` dengan port fallback 500/1701/4500,
+  tanpa duplikat.
+
+### Catatan
+- Endpoint yang dipakai 1.1.1.1 + WARP adalah hasil registrasi
+  (`engage.cloudflareclient.com:2408` → `162.159.192.1:2408`). Velum sudah memakai
+  host itu sebagai default; perbaikannya adalah berhenti mencampurnya dengan alamat
+  yang bukan ingress.
+
 ## [0.1.31] - 2026-12-13
 
 ### Investigasi (belum diperbaiki)
