@@ -1,3 +1,9 @@
+> **Kebijakan Velum 1.0.3:** koneksi WireGuard hanya menggunakan UDP 2408.
+> Tidak ada fallback ke port alternatif. Bila handshake ke host utama gagal, Velum
+> masih dapat mencoba host ingress Cloudflare lain yang tervalidasi, tetapi endpoint
+> kandidat tetap menggunakan UDP 2408. Endpoint tersimpan dari versi lama dinormalisasi
+> sebelum tunnel dibangun; kegagalan pada 2408 ditampilkan sebagai kegagalan koneksi.
+
 # Kontrak endpoint dan alur koneksi Velum
 
 Tanggal pemeriksaan: 14 Desember 2026
