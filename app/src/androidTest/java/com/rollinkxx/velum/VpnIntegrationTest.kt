@@ -174,6 +174,27 @@ class VpnIntegrationTest {
             )
             scenario.moveToState(Lifecycle.State.RESUMED)
             assertTunnelStable("setelah kembali dari latar", sessionStartedAtMs)
+
+            // Putuskan melalui kontrol UI agar hook sampel akhir sebelum down diuji.
+            scenario.onActivity {
+                it.findViewById<Button>(R.id.action).performClick()
+            }
+            assertTrue(
+                "Sesi statistik belum ditutup setelah pengguna memutuskan VPN",
+                waitFor(20_000) {
+                    VelumTunnel.state != Tunnel.State.UP &&
+                        !VelumTrafficSession.snapshot().active
+                }
+            )
+            assertTrue(
+                "Statistik akhir sesi hilang setelah disconnect",
+                VelumTrafficSession.snapshot().available
+            )
+            Thread.sleep(1_500)
+            assertTrue(
+                "Ticker memulai ulang sesi statistik setelah disconnect",
+                !VelumTrafficSession.snapshot().active
+            )
         }
     }
 
