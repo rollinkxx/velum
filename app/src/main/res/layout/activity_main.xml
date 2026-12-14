@@ -54,7 +54,7 @@
         android:letterSpacing="0.10"
         android:text="@string/ui_status_off"
         android:textColor="@color/off"
-        android:textSize="15sp"
+        android:textSize="16sp"
         android:textStyle="bold" />
 
     <LinearLayout
