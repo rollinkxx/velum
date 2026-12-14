@@ -109,7 +109,12 @@ internal object VelumTrafficSession {
     @Synchronized
     fun update(rxBytes: Long, txBytes: Long, nowMs: Long, suppressRate: Boolean = false) {
         if (!active) return
-        val next = accumulator.sample(rxBytes, txBytes, nowMs, suppressRate)
+        val next = accumulator.sample(
+            rxBytes,
+            txBytes,
+            nowMs,
+            suppressRate = suppressRate || !available
+        )
         if (next != null) {
             reading = next
             available = true
