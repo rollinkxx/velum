@@ -53,6 +53,8 @@ class VelumController(context: Context, private val ui: Ui) {
         fun render(state: Tunnel.State)
         fun onConnectedVisual()
         fun onDisconnectedVisual()
+        /** Dipanggil pada worker tepat sebelum backend tunnel diturunkan. */
+        fun onBeforeDisconnect() {}
         fun refreshStaticInfo()
     }
 
@@ -493,6 +495,7 @@ class VelumController(context: Context, private val ui: Ui) {
                 VelumLog.w(TAG, if (cancelled) "niat batal tidak dapat disimpan" else "niat putus tidak dapat disimpan")
             }
             try {
+                ui.onBeforeDisconnect()
                 VelumTunnel.down(app)
                 if (cancelled) cleanupPendingNewRegistration()
                 onUi {
