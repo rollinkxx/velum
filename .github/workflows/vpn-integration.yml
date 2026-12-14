@@ -58,7 +58,7 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq tcpdump dnsutils
           mkdir -p build/vpn-integration
-          control="velum-control-\${GITHUB_RUN_ID}-\${GITHUB_RUN_ATTEMPT}.invalid"
+          control="velum-control-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.invalid"
           echo "$control" > build/vpn-integration/control-canary.txt
           sudo tcpdump -i any -Q out -nn -U \
             "udp dst port 53 and dst host 1.1.1.1" \
