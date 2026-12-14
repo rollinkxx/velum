@@ -1,6 +1,8 @@
 package com.rollinkxx.velum
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -125,6 +127,33 @@ class VelumTrafficAccumulatorTest {
             assertEquals(1_000L, normal.reading.txTotalBytes)
             assertEquals(100L, normal.reading.rxBytesPerSecond)
             assertEquals(200L, normal.reading.txBytesPerSecond)
+        } finally {
+            session.end()
+        }
+    }
+
+    @Test
+    fun failedDisconnectKeepsSessionAndSuccessfulDisconnectEndsIt() {
+        val session = VelumTrafficSession
+        session.end()
+        try {
+            session.begin(10L, 20L, 0L)
+            session.update(40L, 70L, 1_000L)
+            val beforeFailure = session.snapshot().reading
+
+            session.finishDisconnect(success = false)
+            assertTrue(session.snapshot().active)
+            session.update(60L, 100L, 2_000L)
+            val afterFailure = session.snapshot()
+            assertEquals(50L, afterFailure.reading.rxTotalBytes)
+            assertEquals(80L, afterFailure.reading.txTotalBytes)
+
+            session.finishDisconnect(success = true)
+            val afterSuccess = session.snapshot()
+            assertFalse(afterSuccess.active)
+            assertEquals(50L, afterSuccess.reading.rxTotalBytes)
+            assertEquals(80L, afterSuccess.reading.txTotalBytes)
+            assertEquals(30L, beforeFailure.rxTotalBytes)
         } finally {
             session.end()
         }
