@@ -14,8 +14,8 @@ class VelumPortFallbackTest {
     @Test
     fun buildsIpv4FallbackEndpoints() {
         assertEquals(
-            listOf("162.159.193.1:500", "162.159.193.1:1701", "162.159.193.1:4500"),
-            VelumPortFallback.endpointsFor("162.159.193.1")
+            listOf("162.159.192.1:500", "162.159.192.1:1701", "162.159.192.1:4500"),
+            VelumPortFallback.endpointsFor("162.159.192.1")
         )
     }
 
@@ -30,12 +30,12 @@ class VelumPortFallbackTest {
     @Test
     fun rejectsNonIngressHostAndUnsupportedPort() {
         assertNull(VelumPortFallback.endpointFor("192.0.2.1", 500))
-        assertNull(VelumPortFallback.endpointFor("162.159.193.1", 443))
+        assertNull(VelumPortFallback.endpointFor("162.159.192.1", 443))
     }
 
     @Test
     fun endpointPolicyPreservesOnlySupportedFallbackPorts() {
-        assertEquals("162.159.193.1:500", VelumProbePolicy.forceWireGuardPort("162.159.193.1:500"))
-        assertEquals("162.159.193.1:2408", VelumProbePolicy.forceWireGuardPort("162.159.193.1:444"))
+        assertEquals("162.159.192.1:500", VelumProbePolicy.forceWireGuardPort("162.159.192.1:500"))
+        assertEquals("162.159.192.1:2408", VelumProbePolicy.forceWireGuardPort("162.159.192.1:444"))
     }
 }
