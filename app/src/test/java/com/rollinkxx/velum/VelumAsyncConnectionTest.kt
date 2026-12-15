@@ -82,7 +82,7 @@ class VelumAsyncConnectionTest {
 
     @Test
     fun primaryFailureTriesAllOfficialFallbackPortsBeforeStopping() {
-        every { prefs.effectiveEndpoint } returns "162.159.193.1:2408"
+        every { prefs.effectiveEndpoint } returns "162.159.192.1:2408"
 
         val result = AtomicReference<Boolean>()
         val completed = CountDownLatch(1)
@@ -107,16 +107,16 @@ class VelumAsyncConnectionTest {
         assertFalse(result.get())
         assertEquals(4, awaitCalls.get())
         assertEquals(listOf(1_000L, 7_000L, 7_000L, 7_000L), handshakeWaits.toList())
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 500) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 1701) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 4500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 4500) }
         verify(exactly = 0) { EndpointProbe.applyCandidate(any(), any(), any()) }
     }
 
     @Test
     fun fallbackPortsAreAlsoTriedForEachAlternateHost() {
-        every { prefs.effectiveEndpoint } returns "162.159.193.1:2408"
-        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("162.159.192.1")
+        every { prefs.effectiveEndpoint } returns "162.159.192.1:2408"
+        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("162.159.192.2")
 
         val result = AtomicReference<Boolean>()
         val completed = CountDownLatch(1)
@@ -145,10 +145,10 @@ class VelumAsyncConnectionTest {
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
         assertFalse(result.get())
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 500) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 1701) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 4500) }
-        verify { EndpointProbe.applyCandidate(prefs, "162.159.192.1", "162.159.193.1") }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
+        verify { EndpointProbe.applyCandidate(prefs, "162.159.192.2", "162.159.192.1") }
         verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500) }
         verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
         verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
@@ -156,7 +156,7 @@ class VelumAsyncConnectionTest {
 
     @Test
     fun manualEndpointIsNotRewrittenOrRetriedWithAutomaticPorts() {
-        every { prefs.effectiveEndpoint } returns "162.159.193.1:2408"
+        every { prefs.effectiveEndpoint } returns "162.159.192.1:2408"
         every { prefs.manualEndpoint } returns "custom.example:2408"
 
         val result = AtomicReference<Boolean>()
