@@ -43,6 +43,13 @@ tidak lagi berlaku.
 | Egress IPv6 aktif WARP | trace melalui alamat IPv6 khusus | ya | warp=on atau warp=plus |
 | DNS canary tidak keluar langsung via UDP/53 | packet capture host | ya | kontrol positif terlihat dan canary emulator tidak terlihat |
 
+**Batas cakupan DNS leak test:** packet capture saat ini hanya memeriksa
+canary DNS klasik melalui UDP/53. Hasil PASS tidak membuktikan ketiadaan DNS
+melalui TCP/53, DNS-over-TLS (853), DNS-over-HTTPS (umumnya 443), atau resolver
+khusus aplikasi. Klaim hasil wajib menyebut protokol yang benar-benar diuji;
+pengujian protokol lain berstatus NOT RUN sampai tersedia canary dan capture
+terpisah yang tervalidasi.
+
 Rilis diblokir bila workflow VPN integration (real Cloudflare) tidak lulus pada
 SHA tag yang sama. Registrasi ditolak, handshake gagal, route hilang, trace tidak
 menunjukkan WARP, kontrol pcap tidak terlihat, atau canary ditemukan pada egress
