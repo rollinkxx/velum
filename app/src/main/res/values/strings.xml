@@ -156,4 +156,8 @@
 
     <string name="ui_power_disconnecting">Sedang memutuskan VPN</string>
     <string name="ui_power_disconnecting_hint">SEDANG MEMUTUSKAN VPN…</string>
+    <string name="ui_duration_zero">00:00</string>
+    <string name="ui_power_symbol" translatable="false">⏻</string>
+    <string name="ui_graph_info_symbol" translatable="false">ⓘ</string>
+    <string name="ui_graph_check_symbol" translatable="false">✓</string>
 </resources>
