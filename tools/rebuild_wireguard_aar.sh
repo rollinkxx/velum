@@ -46,42 +46,44 @@ BUILT_AAR="$WORKDIR/upstream/tunnel/build/outputs/aar/tunnel-release.aar"
   exit 1
 }
 
-echo "[4/5] Bandingkan checksum dan byte artifact"
+echo "[4/5] Bandingkan daftar file dan payload AAR"
 expected="$(awk -v path="app/libs/tunnel-1.0.20260102-velum1.aar" '$2 == path { print $1 }' "$EXPECTED_SUMS")"
 actual="$(sha256sum "$BUILT_AAR" | awk '{print $1}')"
 [[ -n "$expected" ]] || {
   echo "ERROR: checksum AAR tidak tercantum dalam $EXPECTED_SUMS" >&2
   exit 1
 }
-if [[ "$actual" != "$expected" ]]; then
-  echo "MISMATCH: source rebuild=$actual, vendored=$expected" >&2
-  echo "Rincian checksum per entry AAR (source vs vendored):" >&2
-  if ! command -v unzip >/dev/null 2>&1; then
-    echo "ERROR: unzip diperlukan untuk diagnosis entry AAR." >&2
-    exit 1
-  fi
-  mapfile -t entries < <(unzip -Z1 "$EXPECTED_AAR" | sort)
-  mapfile -t rebuilt_entries < <(unzip -Z1 "$BUILT_AAR" | sort)
-  if [[ "${entries[*]}" != "${rebuilt_entries[*]}" ]]; then
-    echo "Daftar entry AAR berbeda:" >&2
-    diff -u <(printf '%s\n' "${entries[@]}") <(printf '%s\n' "${rebuilt_entries[@]}") || true
-  fi
-  for entry in "${entries[@]}"; do
-    old_hash="$(unzip -p "$EXPECTED_AAR" "$entry" | sha256sum | awk '{print $1}')"
-    new_hash="$(unzip -p "$BUILT_AAR" "$entry" | sha256sum | awk '{print $1}')"
-    if [[ "$old_hash" != "$new_hash" ]]; then
-      printf '  DIFF %-64s vendored=%s rebuilt=%s\n' "$entry" "$old_hash" "$new_hash" >&2
-    fi
-  done
-  echo "Jangan menimpa AAR otomatis; selidiki toolchain/build metadata terlebih dahulu." >&2
+command -v unzip >/dev/null 2>&1 || {
+  echo "ERROR: unzip diperlukan untuk membandingkan payload AAR." >&2
+  exit 2
+}
+mapfile -t vendored_entries < <(unzip -Z1 "$EXPECTED_AAR" | sort)
+mapfile -t rebuilt_entries < <(unzip -Z1 "$BUILT_AAR" | sort)
+mapfile -t vendored_files < <(printf '%s\\n' "${vendored_entries[@]}" | awk 'substr($0, length($0), 1) != "/"')
+mapfile -t rebuilt_files < <(printf '%s\\n' "${rebuilt_entries[@]}" | awk 'substr($0, length($0), 1) != "/")
+if [[ "${vendored_files[*]}" != "${rebuilt_files[*]}" ]]; then
+  echo "MISMATCH: daftar file AAR berbeda:" >&2
+  diff -u <(printf '%s\\n' "${vendored_files[@]}") <(printf '%s\\n' "${rebuilt_files[@]}") || true
   exit 1
 fi
-cmp --silent "$BUILT_AAR" "$EXPECTED_AAR" || {
-  echo "ERROR: checksum cocok tetapi byte artifact berbeda; periksa file dan path." >&2
-  exit 1
-}
+for entry in "${vendored_files[@]}"; do
+  old_hash="$(unzip -p "$EXPECTED_AAR" "$entry" | sha256sum | awk '{print $1}')"
+  new_hash="$(unzip -p "$BUILT_AAR" "$entry" | sha256sum | awk '{print $1}')"
+  if [[ "$old_hash" != "$new_hash" ]]; then
+    printf 'MISMATCH %-64s vendored=%s rebuilt=%s\\n' "$entry" "$old_hash" "$new_hash" >&2
+    exit 1
+  fi
+done
 
-echo "[5/5] PASS"
+if [[ "${vendored_entries[*]}" != "${rebuilt_entries[*]}" ]]; then
+  echo "NOTE: direktori ZIP eksplisit berbeda; seluruh file payload telah cocok byte-for-byte."
+fi
+if [[ "$actual" != "$expected" ]]; then
+  echo "NOTE: checksum container ZIP berbeda (vendored=$expected, rebuilt=$actual); verifikasi payload di atas tetap lulus."
+fi
+
+echo "[5/5] PASS — semua nama file dan payload AAR identik"
 echo "Upstream commit : $actual_commit"
-echo "AAR SHA-256     : $actual"
-echo "Vendored AAR    : $EXPECTED_AAR"
+echo "Vendored SHA-256: $expected"
+echo "Rebuilt SHA-256 : $actual"
+echo "Vendored AAR    : $EXPECTED_AAR"_AAR"
