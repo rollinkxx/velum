@@ -78,7 +78,7 @@
                     android:minHeight="0dp"
                     android:padding="0dp"
                     android:stateListAnimator="@null"
-                    android:text="⏻"
+                    android:text="@string/ui_power_symbol"
                     android:textColor="@color/fg"
                     android:textSize="54sp" />
             </FrameLayout>
@@ -151,7 +151,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:fontFamily="monospace"
-                        android:text="00:00"
+                        android:text="@string/ui_duration_zero"
                         android:textColor="@color/fg"
                         android:textSize="21sp"
                         android:textStyle="bold" />
@@ -390,7 +390,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ⓘ"
+                        android:text="@string/ui_graph_info_symbol"
                         android:textColor="@color/ok"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -407,7 +407,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="✓"
+                        android:text="@string/ui_graph_check_symbol"
                         android:textColor="@color/ok"
                         android:textSize="18sp"
                         android:textStyle="bold" />
