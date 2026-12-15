@@ -1,36 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Kanvas gelap elegan -->
-    <color name="bg_start">#0E1116</color>
-    <color name="bg_end">#151B24</color>
+    <color name="bg_start">#050A10</color>
+    <color name="bg_end">#08121C</color>
 
     <!-- Permukaan kartu -->
-    <color name="card">#1A2230</color>
-    <color name="card_stroke">#2A3442</color>
-    <color name="status_divider">#596473</color>
-    <color name="outline">#3A4656</color>
+    <color name="card">#121C29</color>
+    <color name="card_stroke">#2A3A4D</color>
+    <color name="status_divider">#516176</color>
+    <color name="outline">#34465A</color>
 
-    <!-- Aksen amber-emas -->
-    <color name="accent">#E8A13D</color>
-    <color name="accent_dim">#7A5B2E</color>
+    <!-- Aksen hijau neon -->
+    <color name="accent">#00E58B</color>
+    <color name="accent_dim">#007B51</color>
     <!-- Tagline 11sp: 6,39:1 di atas bg_start dan 5,84:1 di atas bg_end (WCAG AA). -->
-    <color name="accent_muted">#B98F4A</color>
-    <color name="on_accent">#241A08</color>
+    <color name="accent_muted">#8CD9B7</color>
+    <color name="on_accent">#00150B</color>
 
     <!-- Aksen garis pemisah judul (divider_gold). -->
-    <color name="title_end">#E8A13D</color>
+    <color name="title_end">#00E58B</color>
 
     <!-- Teks -->
     <color name="fg">#E9EEF5</color>
     <color name="muted">#9AA7B8</color>
 
     <!-- Status -->
-    <color name="ok">#3FB27F</color>
+    <color name="ok">#00E58B</color>
     <color name="off">#7A8699</color>
     <color name="warning">#E8A13D</color>
     <color name="danger">#E85B61</color>
 
-    <color name="download">#45C7A4</color>
-    <color name="upload">#4B9EEA</color>
+    <color name="download">#00E58B</color>
+    <color name="upload">#2196F3</color>
 
 </resources>

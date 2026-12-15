@@ -9,10 +9,10 @@
     android:paddingStart="12dp"
     android:paddingTop="4dp"
     android:paddingEnd="12dp"
-    android:paddingBottom="2dp"
+    android:paddingBottom="4dp"
     android:baselineAligned="false">
 
-    <!-- Panel kiri: identitas, status, kontrol dan pesan lengkap. -->
+    <!-- Panel kiri: identitas dan satu-satunya kontrol koneksi. -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
@@ -23,7 +23,7 @@
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="42dp"
+            android:layout_height="46dp"
             android:gravity="center"
             android:orientation="horizontal">
             <ImageView
@@ -32,81 +32,83 @@
                 android:layout_height="40dp"
                 android:contentDescription="@string/cd_app_logo"
                 android:src="@mipmap/ic_launcher" />
-            <LinearLayout
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.05"
-                    android:text="@string/app_name"
-                    android:textColor="@color/fg"
-                    android:textSize="21sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/app_tagline"
-                    android:textColor="@color/accent_muted"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:layout_marginStart="8dp"
+                android:text="@string/app_name"
+                android:textColor="@color/fg"
+                android:textSize="22sp"
+                android:textStyle="bold" />
         </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="102dp"
+            android:layout_marginTop="3dp">
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/bg_connection_wave" />
+            <Button
+                android:id="@+id/action"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_power_button_off"
+                android:contentDescription="@string/ui_power_connect"
+                android:fontFamily="sans-serif-light"
+                android:includeFontPadding="false"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="@string/ui_power_symbol"
+                android:textColor="@color/fg"
+                android:textSize="38sp" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/status"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:accessibilityLiveRegion="polite"
+            android:gravity="center"
             android:text="@string/ui_status_off"
             android:textColor="@color/off"
-            android:textSize="14sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/action"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
-            android:layout_marginTop="3dp"
-            android:background="@drawable/bg_power_button_off"
-            android:contentDescription="@string/ui_power_connect"
-            android:fontFamily="sans-serif-light"
-            android:includeFontPadding="false"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:padding="0dp"
-            android:stateListAnimator="@null"
-            android:text="⏻"
-            android:textColor="@color/fg"
-            android:textSize="36sp" />
 
         <TextView
             android:id="@+id/actionHint"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="2dp"
             android:gravity="center"
             android:text="@string/ui_power_connect_hint"
             android:textColor="@color/accent_muted"
-            android:textSize="9sp"
+            android:textSize="8sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="4dp"
+            android:accessibilityLiveRegion="polite"
+            android:breakStrategy="simple"
             android:gravity="center"
             android:minHeight="14dp"
             android:text="@string/ui_hint_off"
             android:textColor="@color/muted"
-            android:textSize="9sp"
-            android:breakStrategy="simple" />
+            android:textSize="9sp" />
     </LinearLayout>
 
-    <!-- Panel kanan: seluruh informasi koneksi dan grafik. -->
+    <!-- Panel kanan: statistik sesi dan grafik otomatis. -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
@@ -115,72 +117,9 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_dashboard"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="11dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="11dp"
-            android:paddingBottom="2dp">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="0.8"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/ui_duration_label"
-                    android:textColor="@color/muted"
-                    android:textSize="9sp" />
-                <TextView
-                    android:id="@+id/duration"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:fontFamily="monospace"
-                    android:text="00:00"
-                    android:textColor="@color/fg"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-            <View
-                android:layout_width="1dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:background="@color/card_stroke" />
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.6"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/ui_endpoint_label"
-                    android:textColor="@color/muted"
-                    android:textSize="9sp" />
-                <TextView
-                    android:id="@+id/endpoint"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="middle"
-                    android:maxLines="1"
-                    android:text="@string/ui_endpoint_none"
-                    android:textColor="@color/fg"
-                    android:textSize="11sp"
-                    android:fontFamily="monospace" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="3dp"
+            android:layout_height="60dp"
             android:orientation="horizontal">
+
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -190,95 +129,74 @@
                 android:gravity="center_vertical"
                 android:orientation="vertical"
                 android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="2dp">
+                android:paddingEnd="6dp">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/ui_download_label"
-                    android:textColor="@color/download"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/rxSpeed"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="@string/value_none"
-                    android:textColor="@color/fg"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/ui_current_speed"
+                    android:text="@string/ui_duration_label"
                     android:textColor="@color/muted"
                     android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/duration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="monospace"
+                    android:text="@string/ui_duration_zero"
+                    android:textColor="@color/fg"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
             </LinearLayout>
+
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="4dp"
-                android:layout_weight="1"
+                android:layout_weight="1.25"
                 android:background="@drawable/bg_card_dashboard"
                 android:gravity="center_vertical"
                 android:orientation="vertical"
                 android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="2dp">
+                android:paddingEnd="8dp">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/ui_upload_label"
-                    android:textColor="@color/upload"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/txSpeed"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="@string/value_none"
-                    android:textColor="@color/fg"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/ui_current_speed"
+                    android:text="@string/ui_endpoint_label"
                     android:textColor="@color/muted"
                     android:textSize="8sp" />
+                <TextView
+                    android:id="@+id/endpoint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="middle"
+                    android:fontFamily="monospace"
+                    android:maxLines="1"
+                    android:text="@string/ui_endpoint_none"
+                    android:textColor="@color/fg"
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:background="@drawable/bg_card_dashboard"
-            android:orientation="vertical"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="2dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/ui_session_total"
-                android:textColor="@color/muted"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+            android:layout_height="64dp"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:orientation="horizontal">
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_dashboard"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="9dp"
+                android:paddingEnd="5dp">
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -289,16 +207,38 @@
                         android:layout_height="wrap_content"
                         android:text="@string/ui_download_label"
                         android:textColor="@color/download"
-                        android:textSize="9sp" />
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
                     <TextView
-                        android:id="@+id/rxTotal"
+                        android:id="@+id/rxSpeed"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
                         android:text="@string/value_none"
                         android:textColor="@color/fg"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+                <com.rollinkxx.velum.TrafficSparklineView
+                    android:id="@+id/rxSparkline"
+                    android:layout_width="62dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_dashboard"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="9dp"
+                android:paddingEnd="5dp">
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -309,30 +249,40 @@
                         android:layout_height="wrap_content"
                         android:text="@string/ui_upload_label"
                         android:textColor="@color/upload"
-                        android:textSize="9sp" />
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
                     <TextView
-                        android:id="@+id/txTotal"
+                        android:id="@+id/txSpeed"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
                         android:text="@string/value_none"
                         android:textColor="@color/fg"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+                <com.rollinkxx.velum.TrafficSparklineView
+                    android:id="@+id/txSparkline"
+                    android:layout_width="62dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="4dp"
             android:background="@drawable/bg_card_dashboard"
-            android:minHeight="44dp"
             android:orientation="vertical"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="2dp">
+            android:paddingStart="9dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="5dp">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -344,23 +294,76 @@
                     android:layout_weight="1"
                     android:text="@string/ui_graph_title"
                     android:textColor="@color/fg"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/ui_graph_legend"
-                    android:textColor="@color/muted"
+                    android:id="@+id/graphLive"
+                    android:background="@drawable/bg_status_pill"
+                    android:paddingStart="7dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="7dp"
+                    android:paddingBottom="2dp"
+                    android:text="@string/ui_graph_live"
+                    android:textColor="@color/ok"
+                    android:textSize="8sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="end"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ui_graph_download_legend"
+                    android:textColor="@color/download"
+                    android:textSize="8sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="9dp"
+                    android:text="@string/ui_graph_upload_legend"
+                    android:textColor="@color/upload"
                     android:textSize="8sp" />
             </LinearLayout>
+
             <com.rollinkxx.velum.TrafficGraphView
                 android:id="@+id/trafficGraph"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="3dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="2dp"
                 android:contentDescription="@string/ui_graph_description"
                 android:importantForAccessibility="yes"
                 android:minHeight="34dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/ui_graph_auto_hint"
+                android:textColor="@color/muted"
+                android:textSize="8sp" />
+        </LinearLayout>
+
+        <!-- Data transfer sesi disimpan oleh Activity, tetapi tidak ditampilkan pada konsep ini. -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/rxTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/txTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
         </LinearLayout>
 
         <LinearLayout
@@ -368,20 +371,20 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="horizontal"
-            android:paddingTop="0dp">
+            android:paddingTop="2dp">
             <TextView
                 android:id="@+id/device"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/muted"
-                android:textSize="8sp" />
+                android:textSize="7sp" />
             <TextView
                 android:id="@+id/version"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
+                android:layout_marginStart="6dp"
                 android:textColor="@color/accent_muted"
-                android:textSize="8sp" />
+                android:textSize="7sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

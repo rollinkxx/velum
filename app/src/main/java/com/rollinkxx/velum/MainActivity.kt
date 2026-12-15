@@ -33,6 +33,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var versionView: TextView
     private lateinit var deviceView: TextView
     private lateinit var trafficGraph: TrafficGraphView
+    private lateinit var rxSparkline: TrafficSparklineView
+    private lateinit var txSparkline: TrafficSparklineView
+    private lateinit var graphLiveView: TextView
     private lateinit var controller: VelumController
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -81,6 +84,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         versionView = findViewById(R.id.version)
         deviceView = findViewById(R.id.device)
         trafficGraph = findViewById(R.id.trafficGraph)
+        rxSparkline = findViewById(R.id.rxSparkline)
+        txSparkline = findViewById(R.id.txSparkline)
+        rxSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.download))
+        txSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.upload))
+        graphLiveView = findViewById(R.id.graphLive)
 
         controller = VelumController(this, this)
         actionButton.setOnClickListener { onAction() }
@@ -186,7 +194,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
         actionButton.setTextColor(ContextCompat.getColor(this, R.color.fg))
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
-        actionButton.text = if (phase == ConnectionUiState.IDLE) POWER_GLYPH else "…"
+        actionButton.text = if (phase == ConnectionUiState.IDLE) getString(R.string.ui_power_symbol) else "…"
         actionButton.contentDescription = getString(
             when (controller.connectionState) {
                 ConnectionUiState.CONNECTING -> R.string.ui_power_cancel
@@ -250,6 +258,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // Baseline akan diisi saat statistik pertama dari backend tersedia.
         if (!VelumTrafficSession.snapshot().active) {
             trafficGraph.clearSamples()
+            rxSparkline.clearSamples()
+            txSparkline.clearSamples()
             VelumTrafficSession.begin(-1L, -1L, SystemClock.elapsedRealtime())
         }
     }
@@ -266,6 +276,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // Setelah intent Putuskan diterima, jangan pernah membuat sesi statistik
         // baru dari sampel ticker yang kebetulan selesai saat tunnel masih UP.
         if (controller.connectionState == ConnectionUiState.DISCONNECTING) {
+            updateGraphLive(isLive = false)
             if (session.available) {
                 updateTrafficLabels(session.reading, 0L, 0L)
             } else {
@@ -295,6 +306,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 }
             }
             currentSession = VelumTrafficSession.snapshot()
+            updateGraphLive(isLive = currentSession.available, waitingForStats = !currentSession.available)
             val now = SystemClock.elapsedRealtime()
             val startedAt = VelumTunnel.upSinceElapsedMs
             durationView.text = VelumFormat.formatDuration(
@@ -310,6 +322,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 showUnavailableTraffic()
             }
         } else {
+            updateGraphLive(isLive = false)
             if (currentSession.active && sampleArrived) {
                 // Ambil delta terakhir jika backend masih mengembalikan statistik setelah DOWN.
                 if (stats != null) {
@@ -323,7 +336,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 endTrafficSession()
                 currentSession = VelumTrafficSession.snapshot()
             }
-            durationView.text = "00:00"
+            durationView.setText(R.string.ui_duration_zero)
             if (currentSession.available) {
                 updateTrafficLabels(currentSession.reading, 0L, 0L)
             } else {
@@ -341,7 +354,27 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView.text = formatRate(uploadRate)
         rxTotalView.text = VelumFormat.formatBytes(reading.rxTotalBytes)
         txTotalView.text = VelumFormat.formatBytes(reading.txTotalBytes)
-        trafficGraph.addSample(downloadRate.toFloat(), uploadRate.toFloat())
+        // Nilai tetap byte/detik dari WireGuard; tidak dikonversi ke bit.
+        if (controller.state == Tunnel.State.UP &&
+            controller.connectionState != ConnectionUiState.DISCONNECTING
+        ) {
+            trafficGraph.addSample(downloadRate, uploadRate)
+            rxSparkline.addSample(downloadRate)
+            txSparkline.addSample(uploadRate)
+        }
+    }
+
+    private fun updateGraphLive(isLive: Boolean, waitingForStats: Boolean = false) {
+        graphLiveView.setText(
+            when {
+                isLive -> R.string.ui_graph_live
+                waitingForStats -> R.string.ui_graph_waiting
+                else -> R.string.ui_graph_paused
+            }
+        )
+        graphLiveView.setTextColor(
+            ContextCompat.getColor(this, if (isLive) R.color.ok else R.color.muted)
+        )
     }
 
     private fun showUnavailableTraffic() {
@@ -352,12 +385,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun formatRate(bytesPerSecond: Long): String =
-        getString(R.string.ui_rate_suffix, VelumFormat.formatBytes(bytesPerSecond))
+        VelumFormat.formatRate(bytesPerSecond)
 
     private companion object {
         const val REQ_VPN = 1001
         const val DASHBOARD_REFRESH_MS = 1_000L
         const val BACKGROUND_REFRESH_MS = 3_000L
-        const val POWER_GLYPH = "⏻"
     }
 }

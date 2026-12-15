@@ -50,6 +50,16 @@ class VelumFormatTest {
     }
 
     @Test
+    fun formatRate_memakaiSatuanByteAdaptifTanpaKonversiBit() {
+        assertEquals("0 B/s", VelumFormat.formatRate(0))
+        assertEquals("512 B/s", VelumFormat.formatRate(512))
+        assertEquals("1,0 KB/s", VelumFormat.formatRate(1024))
+        assertEquals("1,5 MB/s", VelumFormat.formatRate(1536L * 1024))
+        assertEquals("1,00 GB/s", VelumFormat.formatRate(1024L * 1024 * 1024))
+        assertEquals("0 B/s", VelumFormat.formatRate(-10))
+    }
+
+    @Test
     fun formatDuration_menitDanJam() {
         assertEquals("00:00", VelumFormat.formatDuration(0))
         assertEquals("01:05", VelumFormat.formatDuration(65_000))
