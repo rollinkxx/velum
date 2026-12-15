@@ -32,6 +32,10 @@ class VelumProbePolicyTest {
             "162.159.192.5:2408",
             VelumProbePolicy.effectiveEndpoint(null, null, null, null, "162.159.192.5:5")
         )
+        assertEquals(
+            "162.159.192.1:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "162.159.193.1:2408")
+        )
         assertNull(VelumProbePolicy.effectiveEndpoint(null, null, null, null, null))
     }
 
