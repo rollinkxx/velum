@@ -19,6 +19,12 @@ class EndpointProbeTest {
     }
 
     @Test
+    fun applyCandidateRejectsCloudflareOneIngressForConsumerRegistration() {
+        assertFalse(EndpointProbe.applyCandidate(prefs, "162.159.193.1", null))
+        assertFalse(EndpointProbe.applyCandidate(prefs, "2606:4700:100::1", null))
+        assertNull(prefs.pendingEndpoint)
+    }
+    @Test
     fun applyCandidateRejectsTheHostThatJustFailed() {
         assertFalse(EndpointProbe.applyCandidate(prefs, "162.159.192.1", "162.159.192.1"))
         assertNull(prefs.pendingEndpoint)
