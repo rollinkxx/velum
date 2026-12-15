@@ -228,6 +228,7 @@ object EndpointProbe {
     }
 
     fun applyCandidate(prefs: Prefs, host: String, failingHost: String?): Boolean {
+        if (!VelumProbePolicy.isWarpIngressHost(host)) return false
         val d = VelumEndpointChoice.rotate(
             ranked = listOf(host),
             currentHost = failingHost,
@@ -289,7 +290,7 @@ object EndpointProbe {
         val hosts = LinkedHashSet<String>()
         prefs.endpoint?.let(VelumFormat::hostPart)?.takeIf { it.isNotEmpty() }?.let { hosts.add(it) }
         hosts.addAll(candidatesFor(prefs))
-        return hosts.filter(VelumFormat::isIpLiteral)
+        return hosts.filter { VelumFormat.isIpLiteral(it) && VelumProbePolicy.isWarpIngressHost(it) }
     }
 
     /**
