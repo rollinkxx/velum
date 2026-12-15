@@ -25,7 +25,7 @@ Setiap pembaruan dependency wajib mengulang inspeksi bytecode/source `GoBackend`
 
 ## Rebuild and integrity verification
 
-Run `tools/rebuild_wireguard_aar.sh` from the repository root on a machine with
+Run `bash tools/rebuild_wireguard_aar.sh` from the repository root on a machine with
 Git, JDK 17, Android SDK/NDK, CMake, and the toolchain required by the pinned
 upstream project. The script checks out the immutable upstream commit above,
 initializes its submodules, applies the checked-in patch, builds
