@@ -18,12 +18,15 @@ class VelumLogTest {
 
     private val terkirim = mutableListOf<List<Any?>>()
     private var asalEnabled = true
+    private var asalErrorDetailsEnabled = true
     private lateinit var asalSink: (Int, String, String, Throwable?) -> Unit
 
     private fun pasang(enabled: Boolean) {
         asalEnabled = VelumLog.verboseEnabled
+        asalErrorDetailsEnabled = VelumLog.errorDetailsEnabled
         asalSink = VelumLog.sink
         VelumLog.verboseEnabled = enabled
+        VelumLog.errorDetailsEnabled = enabled
         terkirim.clear()
         VelumLog.sink = { level, tag, message, tr -> terkirim.add(listOf(level, tag, message, tr)) }
     }
@@ -32,6 +35,7 @@ class VelumLogTest {
     fun lepas() {
         if (::asalSink.isInitialized) {
             VelumLog.verboseEnabled = asalEnabled
+            VelumLog.errorDetailsEnabled = asalErrorDetailsEnabled
             VelumLog.sink = asalSink
         }
     }
@@ -65,12 +69,29 @@ class VelumLogTest {
     }
 
     @Test
-    fun galat_denganPenyebab_diteruskanUtuh() {
+    fun galat_buildRilis_tidakMeneruskanStackTraceMentah() {
         pasang(enabled = false)
-        val sebab = RuntimeException("asal")
+        val sebab = RuntimeException("endpoint internal 192.0.2.10")
         VelumLog.e("T", "gagal serius", sebab)
         assertEquals(1, terkirim.size)
         assertEquals(VelumLog.LEVEL_E, terkirim[0][0])
-        assertSame("throwable harus diteruskan apa adanya", sebab, terkirim[0][3])
+        assertEquals("gagal serius", terkirim[0][2])
+        org.junit.Assert.assertNull("release tidak boleh meneruskan Throwable ke logcat", terkirim[0][3])
+    }
+
+    @Test
+    fun peringatanBuildRilisJugaMenyamarkanThrowable() {
+        pasang(enabled = false)
+        VelumLog.w("T", "gagal jaringan", RuntimeException("host rahasia"))
+        assertEquals(1, terkirim.size)
+        org.junit.Assert.assertNull(terkirim[0][3])
+    }
+
+    @Test
+    fun galatBuildDebugTetapMenyediakanStackTraceUntukDiagnosis() {
+        pasang(enabled = true)
+        val sebab = RuntimeException("debug")
+        VelumLog.e("T", "gagal serius", sebab)
+        assertSame(sebab, terkirim[0][3])
     }
 }
