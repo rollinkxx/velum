@@ -659,7 +659,14 @@ class VelumController(context: Context, private val ui: Ui) {
      * senyap yang sudah terbukti di lapangan (lihat dokumen kelas ini).
      */
     private fun awaitHandshake(maxWaitMs: Long): Boolean {
-        return VelumConnectionContract.awaitHandshake(app, maxWaitMs) { dead }
+        // upSinceElapsedMs membedakan sesi tunnel saat ini dari timestamp handshake
+        // positif yang mungkin tertinggal setelah restart/recovery.
+        val baseline = VelumConnectionContract.sessionHandshakeBaseline(
+            upSinceElapsedMs = VelumTunnel.upSinceElapsedMs,
+            nowElapsedMs = SystemClock.elapsedRealtime(),
+            nowEpochMs = System.currentTimeMillis()
+        )
+        return VelumConnectionContract.awaitHandshake(app, maxWaitMs, baseline) { dead }
     }
 
     /** Mencatat endpoint otomatis yang terbukti menghasilkan handshake (bukti > perkiraan RTT). */
