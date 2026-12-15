@@ -1,12 +1,13 @@
-> **Kebijakan Velum 1.0.3:** koneksi WireGuard hanya menggunakan UDP 2408.
-> Tidak ada fallback ke port alternatif. Bila handshake ke host utama gagal, Velum
-> masih dapat mencoba host ingress Cloudflare lain yang tervalidasi, tetapi endpoint
-> kandidat tetap menggunakan UDP 2408. Endpoint tersimpan dari versi lama dinormalisasi
-> sebelum tunnel dibangun; kegagalan pada 2408 ditampilkan sebagai kegagalan koneksi.
+> **Kebijakan Velum 1.0.4:** aplikasi memakai registrasi consumer WARP dan hanya
+> memilih ingress consumer (IPv4 162.159.192.0/24 serta IPv6 consumer yang dipetakan
+> ke rentang itu). Ingress Cloudflare One/Zero Trust (162.159.193.0/24 dan
+> 2606:4700:100::/48) tidak dipakai untuk kredensial konsumen. Port utama UDP 2408;
+> bila handshake gagal, fallback mencoba UDP 500, 1701, dan 4500 sebelum berpindah
+> host. Endpoint manual tidak diubah oleh fallback otomatis.
 
 # Kontrak endpoint dan alur koneksi Velum
 
-Tanggal pemeriksaan: 14 Desember 2026
+Tanggal pemeriksaan: 15 Desember 2026
 
 ## Ringkasan
 
@@ -56,7 +57,9 @@ Pada registrasi, Velum mengirim public key dari keypair yang dibuat lokal. Respo
 
 Velum memprioritaskan endpoint IPv4 dari respons peer bila alamat tersebut valid dan routable; bila tidak tersedia, aplikasi menormalisasi endpoint host. Endpoint yang dikembalikan layanan menjadi sumber konfigurasi awal. Daftar anycast, DNS-over-HTTPS, dan pengukuran RTT hanya berperan sebagai fallback atau pemeringkatan kandidat, bukan pengganti validasi kriptografis peer.
 
-Cloudflare mendokumentasikan UDP 2408 sebagai port ingress WireGuard utama, serta UDP 500, 1701, dan 4500 sebagai port alternatif Cloudflare One Client. **Velum 1.0.3 hanya menggunakan UDP 2408**: daftar dan percobaan port alternatif tidak menjadi bagian dari state machine aplikasi. Bila handshake ke host saat ini gagal, Velum dapat memeriksa host ingress lain yang diizinkan, tetapi seluruh endpoint pengganti tetap dipasang pada UDP 2408. Dokumentasi yang sama membedakan rentang ingress Cloudflare One IPv4 162.159.193.0/24 dan IPv6 2606:4700:100::/48. Untuk pengguna yang belum masuk ke organisasi Cloudflare One, dokumen itu mencatat rentang IPv4 konsumen 162.159.192.0/24. Rentang tersebut tidak boleh dicampuradukkan sebagai satu kumpulan universal untuk semua tipe akun WARP.
+Cloudflare mendokumentasikan UDP 2408 sebagai port ingress WireGuard utama serta UDP 500, 1701, dan 4500 sebagai port fallback Cloudflare One Client. Velum memakai registrasi **consumer WARP**, sehingga pemilihan host harus mengikuti tipe kredensial tersebut: dokumentasi Cloudflare menyebut 162.159.192.0/24 sebagai rentang IPv4 consumer yang dapat terlihat sebelum login organisasi, sedangkan 162.159.193.0/24 dan 2606:4700:100::/48 adalah ingress Cloudflare One. Karena itu, Velum tidak lagi mencampur alamat Zero Trust ke dalam pool endpoint konsumen. Untuk IPv6 consumer, Velum hanya menerima alamat pada prefix pemetaan consumer yang dikenali dari endpoint engage (misalnya 2606:4700:d0::a29f:c001 yang memetakan 162.159.192.1); daftar IPv6 ini merupakan pemetaan endpoint yang diamati, bukan rentang yang dipublikasikan di tabel firewall Cloudflare One.
+
+Pada setiap percobaan otomatis, UDP 2408 dicoba lebih dahulu. Bila handshake baru tidak terbukti, Velum mencoba UDP 500, 1701, dan 4500 pada host yang sama, lalu berpindah ke host consumer lain dan mengulang urutan tersebut. Port/host baru hanya disimpan setelah handshake berhasil. Endpoint manual tidak disentuh oleh mekanisme ini. Cache otomatis lama yang berada di luar ingress consumer dibuang sebelum tunnel dibangun.
 
 Alamat engage.cloudflareclient.com merupakan endpoint konektivitas yang juga didokumentasikan Cloudflare. Namun, keputusan endpoint aktual tetap harus mengikuti konfigurasi peer dan handshake yang berhasil, bukan semata-mata hasil DNS atau probe TCP.
 
