@@ -3,12 +3,17 @@
 ## 1.0.4 — 2026-12-15
 
 ### Fixed
+- Uji trace koneksi mengabaikan timestamp handshake dari sesi tunnel sebelumnya.
+- Log release tidak lagi meneruskan Throwable/stack trace mentah ke logcat; diagnostik rinci tetap tersedia pada build debug.
 - Pool endpoint otomatis dibatasi ke ingress consumer WARP; alamat Cloudflare One/Zero Trust tidak lagi dipilih untuk registrasi konsumen.
 - Endpoint otomatis lama di luar rentang consumer dibersihkan dan diarahkan kembali ke ingress consumer yang valid.
 - Setelah handshake UDP 2408 gagal, Velum mencoba fallback UDP 500, 1701, dan 4500 pada host yang sama sebelum berpindah ke host consumer alternatif.
 - Endpoint manual tetap tidak disentuh oleh fallback otomatis.
 
 ### Tests
+- Ditambahkan regresi untuk baseline handshake sesi dan penyamaran Throwable pada log release.
+- Rebuild AAR WireGuard dari commit upstream tetap membandingkan seluruh path dan payload file dengan artefak vendored.
+- Cakupan canary DNS dijelaskan secara eksplisit sebagai UDP/53; protokol DNS lain tetap belum diuji.
 - Ditambahkan regresi untuk pemisahan endpoint consumer vs Cloudflare One, pemetaan IPv4/IPv6 consumer, sanitasi cache/DoH, urutan fallback port, dan endpoint manual.
 - Integrasi Cloudflare nyata wajib lulus kembali sebelum rilis.
 
