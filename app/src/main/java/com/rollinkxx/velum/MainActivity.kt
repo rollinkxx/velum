@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var trafficGraph: TrafficGraphView
     private lateinit var rxSparkline: TrafficSparklineView
     private lateinit var txSparkline: TrafficSparklineView
+    private lateinit var graphLiveView: TextView
     private lateinit var controller: VelumController
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -87,6 +88,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSparkline = findViewById(R.id.txSparkline)
         rxSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.download))
         txSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.upload))
+        graphLiveView = findViewById(R.id.graphLive)
 
         controller = VelumController(this, this)
         actionButton.setOnClickListener { onAction() }
@@ -274,6 +276,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // Setelah intent Putuskan diterima, jangan pernah membuat sesi statistik
         // baru dari sampel ticker yang kebetulan selesai saat tunnel masih UP.
         if (controller.connectionState == ConnectionUiState.DISCONNECTING) {
+            updateGraphLive(isLive = false)
             if (session.available) {
                 updateTrafficLabels(session.reading, 0L, 0L)
             } else {
@@ -303,6 +306,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 }
             }
             currentSession = VelumTrafficSession.snapshot()
+            updateGraphLive(isLive = currentSession.available, waitingForStats = !currentSession.available)
             val now = SystemClock.elapsedRealtime()
             val startedAt = VelumTunnel.upSinceElapsedMs
             durationView.text = VelumFormat.formatDuration(
@@ -318,6 +322,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 showUnavailableTraffic()
             }
         } else {
+            updateGraphLive(isLive = false)
             if (currentSession.active && sampleArrived) {
                 // Ambil delta terakhir jika backend masih mengembalikan statistik setelah DOWN.
                 if (stats != null) {
@@ -353,6 +358,19 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         trafficGraph.addSample(downloadRate, uploadRate)
         rxSparkline.addSample(downloadRate)
         txSparkline.addSample(uploadRate)
+    }
+
+    private fun updateGraphLive(isLive: Boolean, waitingForStats: Boolean = false) {
+        graphLiveView.setText(
+            when {
+                isLive -> R.string.ui_graph_live
+                waitingForStats -> R.string.ui_graph_waiting
+                else -> R.string.ui_graph_paused
+            }
+        )
+        graphLiveView.setTextColor(
+            ContextCompat.getColor(this, if (isLive) R.color.ok else R.color.muted)
+        )
     }
 
     private fun showUnavailableTraffic() {
