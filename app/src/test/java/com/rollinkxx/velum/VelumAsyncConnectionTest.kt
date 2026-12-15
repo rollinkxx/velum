@@ -114,6 +114,29 @@ class VelumAsyncConnectionTest {
     }
 
     @Test
+    fun manualEndpointIsNotRewrittenOrRetriedWithAutomaticPorts() {
+        every { prefs.effectiveEndpoint } returns "162.159.193.1:2408"
+        every { prefs.manualEndpoint } returns "custom.example:2408"
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        handshakeCallback.get().invoke(false)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        verify(exactly = 0) { EndpointProbe.applyPortCandidate(any(), any(), any()) }
+        verify(exactly = 0) { EndpointProbe.applyCandidate(any(), any(), any()) }
+    }
+
+    @Test
     fun primaryFailureFallsBackToRankedHostUsingFixedPort() {
         every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("198.51.100.10")
 
