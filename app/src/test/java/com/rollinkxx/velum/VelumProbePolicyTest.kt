@@ -174,11 +174,15 @@ class VelumProbePolicyTest {
     }
 
     @Test
-    fun endpointCacheVersiLamaDinormalisasiKePort2408() {
-        assertEquals("162.159.192.1:2408",
+    fun endpointCacheMempertahankanPortWireGuardResmiDanMenormalkanPortAsing() {
+        // Port 500/1701/4500 kini merupakan fallback resmi; nilai itu harus bertahan
+        // setelah restart. Hanya port nonstandar dari cache yang dinormalisasi ke 2408.
+        assertEquals("162.159.192.1:500",
             VelumProbePolicy.allowedStoredEndpoint("162.159.192.1:500"))
-        assertEquals("[2606:4700:100::1]:2408",
+        assertEquals("[2606:4700:100::1]:4500",
             VelumProbePolicy.allowedStoredEndpoint("[2606:4700:100::1]:4500"))
+        assertEquals("162.159.192.1:2408",
+            VelumProbePolicy.allowedStoredEndpoint("162.159.192.1:444"))
     }
 
     @Test
