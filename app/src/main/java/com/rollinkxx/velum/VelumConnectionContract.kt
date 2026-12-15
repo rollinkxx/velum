@@ -121,6 +121,19 @@ object VelumConnectionContract {
         }
     }
 
+    /**
+     * Konversi waktu mulai tunnel monotonic ke epoch millis untuk memisahkan handshake
+     * sesi sekarang dari timestamp positif yang tertinggal dari sesi sebelumnya.
+     */
+    fun sessionHandshakeBaseline(
+        upSinceElapsedMs: Long,
+        nowElapsedMs: Long,
+        nowEpochMs: Long
+    ): Long {
+        if (upSinceElapsedMs <= 0L || upSinceElapsedMs > nowElapsedMs) return nowEpochMs
+        return (nowEpochMs - (nowElapsedMs - upSinceElapsedMs)).coerceAtLeast(0L)
+    }
+
     /** Timestamp lama tidak boleh mengesahkan endpoint/sesi yang baru dibangun. */
     fun isFreshHandshake(latestHandshakeMs: Long, baselineHandshakeMs: Long): Boolean =
         latestHandshakeMs > 0L && latestHandshakeMs > baselineHandshakeMs
