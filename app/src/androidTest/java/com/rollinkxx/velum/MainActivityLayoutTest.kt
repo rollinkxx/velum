@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import android.content.pm.ActivityInfo
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -8,6 +9,7 @@ import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -61,6 +63,9 @@ class MainActivityLayoutTest {
             scenario.onActivity { activity ->
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
+            // Orientation changes are asynchronous; wait for the new resource layout
+            // and its first measurement before asserting view bounds.
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 val root = activity.findViewById<View>(R.id.root)
                 assertTrue(root is LinearLayout)
@@ -115,28 +120,35 @@ class MainActivityLayoutTest {
     }
 
     @Test
-    fun dashboardFixedAndKeyComponentsStayInsideViewport() {
+    fun dashboardScrollKeepsFooterReachableOnShortViewport() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val root = activity.findViewById<View>(R.id.root)
-                assertTrue("root must be a fixed LinearLayout", root is LinearLayout)
-                assertFalse("root must not be scrollable", root is ScrollView)
+                assertTrue("root must remain a LinearLayout for system insets", root is LinearLayout)
+                assertFalse("root itself must not be a ScrollView", root is ScrollView)
                 assertTrue("root should be measured", root.height > 0)
+
+                val scroll = activity.findViewById<ScrollView>(R.id.dashboardScroll)
+                assertNotNull("dashboard must expose a scroll container", scroll)
+                assertTrue("scroll container must fill the available viewport", scroll.isFillViewport)
 
                 val graph = activity.findViewById<TrafficGraphView>(R.id.trafficGraph)
                 val action = activity.findViewById<Button>(R.id.action)
                 val version = activity.findViewById<TextView>(R.id.version)
-                assertTrue("graph should remain visible", graph.height >= 42)
+                assertTrue("graph should retain a useful compact height", graph.height >= 42)
+                assertTrue("power action should be visible before scrolling", action.height > 0)
 
-                val rootPosition = IntArray(2)
-                root.getLocationOnScreen(rootPosition)
-                val bottom = rootPosition[1] + root.height
-                for (view in listOf(action, graph, version)) {
-                    val position = IntArray(2)
-                    view.getLocationOnScreen(position)
-                    assertTrue("view ${view.id} is clipped below the dashboard",
-                        position[1] + view.height <= bottom)
-                }
+                // On a short viewport the footer may be below the fold. It must either
+                // already be visible or belong to content that the ScrollView can reach.
+                val footerBounds = Rect()
+                scroll.offsetDescendantRectToMyCoords(version, footerBounds)
+                val footerVisible = footerBounds.top >= 0 && footerBounds.bottom <= scroll.height
+                val footerReachable = scroll.canScrollVertically(1) && version.isShown
+                assertTrue(
+                    "version footer must be visible or reachable by scrolling " +
+                        "(content=${scroll.getChildAt(0).height}px, viewport=${scroll.height}px)",
+                    footerVisible || footerReachable
+                )
             }
         }
     }

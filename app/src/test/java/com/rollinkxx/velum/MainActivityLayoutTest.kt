@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,6 +30,10 @@ class MainActivityLayoutTest {
         assertFalse(root is ScrollView)
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
         assertNotNull(root.findViewById<TrafficGraphView>(R.id.trafficGraph))
+        assertNotNull(root.findViewById<ScrollView>(R.id.dashboardScroll))
+        val graph = root.findViewById<TrafficGraphView>(R.id.trafficGraph)
+        assertTrue("grafik portrait harus memakai tinggi tetap yang ringkas", graph.layoutParams.height > 0)
+        assertTrue("grafik tidak boleh memenuhi sisa layar", graph.layoutParams.height < 140 * context.resources.displayMetrics.density)
         assertNotNull(root.findViewById<Button>(R.id.action))
         assertEquals(1, countButtons(root))
     }
