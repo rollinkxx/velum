@@ -79,12 +79,23 @@ object VelumProbePolicy {
         return forceWireGuardPort(nilai)
     }
 
-    /** Pertahankan host, tetapi selalu bentuk endpoint pada UDP 2408. */
+    /**
+     * Pertahankan host dan port WireGuard resmi. Port asing dari cache lama tetap
+     * dinormalisasi ke port default 2408.
+     */
     fun forceWireGuardPort(endpoint: String?): String? {
         val nilai = endpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val host = VelumFormat.hostPart(nilai).takeIf { it.isNotBlank() } ?: return null
+        val requestedPort = when {
+            nilai.startsWith("[") -> nilai.substringAfter("]:", "").toIntOrNull()
+            nilai.count { it == ':' } == 1 -> nilai.substringAfterLast(':').toIntOrNull()
+            else -> null
+        }
+        val safePort = requestedPort?.takeIf {
+            it == VelumUpstream.WG_PORT || it in VelumUpstream.WG_FALLBACK_PORTS
+        } ?: VelumUpstream.WG_PORT
         val safeHost = if (VelumFormat.isIpv6(host)) "[$host]" else host
-        return safeHost + ":" + VelumUpstream.WG_PORT
+        return "$safeHost:$safePort"
     }
 
     fun shouldInvalidateSpeed(current: String?, failed: String?): Boolean =
