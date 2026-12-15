@@ -85,6 +85,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         trafficGraph = findViewById(R.id.trafficGraph)
         rxSparkline = findViewById(R.id.rxSparkline)
         txSparkline = findViewById(R.id.txSparkline)
+        rxSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.download))
+        txSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.upload))
 
         controller = VelumController(this, this)
         actionButton.setOnClickListener { onAction() }
