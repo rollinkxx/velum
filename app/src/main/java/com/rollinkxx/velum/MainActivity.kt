@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
         actionButton.setTextColor(ContextCompat.getColor(this, R.color.fg))
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
-        actionButton.text = if (phase == ConnectionUiState.IDLE) POWER_GLYPH else "…"
+        actionButton.text = if (phase == ConnectionUiState.IDLE) getString(R.string.ui_power_symbol) else "…"
         actionButton.contentDescription = getString(
             when (controller.connectionState) {
                 ConnectionUiState.CONNECTING -> R.string.ui_power_cancel
@@ -336,7 +336,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 endTrafficSession()
                 currentSession = VelumTrafficSession.snapshot()
             }
-            durationView.text = "00:00"
+            durationView.setText(R.string.ui_duration_zero)
             if (currentSession.available) {
                 updateTrafficLabels(currentSession.reading, 0L, 0L)
             } else {
@@ -391,6 +391,5 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         const val REQ_VPN = 1001
         const val DASHBOARD_REFRESH_MS = 1_000L
         const val BACKGROUND_REFRESH_MS = 3_000L
-        const val POWER_GLYPH = "⏻"
     }
 }
