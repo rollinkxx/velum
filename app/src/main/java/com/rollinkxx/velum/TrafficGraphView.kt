@@ -10,10 +10,6 @@ import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
-import java.util.Locale
-import kotlin.math.floor
-import kotlin.math.log10
-import kotlin.math.pow
 
 /**
  * Grafik lalu lintas VPN yang hanya membaca sampel byte/detik dari WireGuard.
@@ -87,7 +83,7 @@ class TrafficGraphView @JvmOverloads constructor(
         if (right <= left || bottom <= top) return
 
         val peak = samples.maxOfOrNull { maxOf(it.download, it.upload) } ?: 0L
-        val scale = calculateScale(peak)
+        val scale = TrafficRateScale.fromPeakBytesPerSecond(peak)
         val chartWidth = right - left
         val chartHeight = bottom - top
 
@@ -98,7 +94,7 @@ class TrafficGraphView @JvmOverloads constructor(
             canvas.drawLine(left, y, right, y, gridPaint)
             labelPaint.textAlign = Paint.Align.RIGHT
             canvas.drawText(
-                formatAxis(scale.step * tick, scale.unitPower),
+                scale.labelAt(tick),
                 left - 7f * density,
                 y + labelPaint.textSize * 0.35f,
                 labelPaint
@@ -109,8 +105,8 @@ class TrafficGraphView @JvmOverloads constructor(
             canvas.drawLine(x, top, x, bottom, gridPaint)
         }
 
-        drawSeries(canvas, true, left, right, top, bottom, scale.maxBytes, downloadLine, downloadFill, downloadColor)
-        drawSeries(canvas, false, left, right, top, bottom, scale.maxBytes, uploadLine, uploadFill, uploadColor)
+        drawSeries(canvas, true, left, right, top, bottom, scale.maxBytesPerSecond, downloadLine, downloadFill, downloadColor)
+        drawSeries(canvas, false, left, right, top, bottom, scale.maxBytesPerSecond, uploadLine, uploadFill, uploadColor)
     }
 
     private fun drawSeries(
@@ -165,58 +161,6 @@ class TrafficGraphView @JvmOverloads constructor(
             pointPaint.color = color
             canvas.drawCircle(x, y, 2f * density, pointPaint)
         }
-    }
-
-    private data class AxisScale(
-        val unitPower: Int,
-        val step: Double,
-        val maxBytes: Double
-    )
-
-    private fun calculateScale(peakBytes: Long): AxisScale {
-        val safePeak = peakBytes.coerceAtLeast(1L).toDouble()
-        var unitPower = when {
-            safePeak >= GIB -> 3
-            safePeak >= MIB -> 2
-            safePeak >= KIB -> 1
-            else -> 0
-        }
-        var step: Double
-        var maxBytes: Double
-        while (true) {
-            val multiplier = 1024.0.pow(unitPower)
-            val peakInUnit = safePeak / multiplier
-            val rawStep = (peakInUnit / 3.0).coerceAtLeast(0.0001)
-            val magnitude = 10.0.pow(floor(log10(rawStep)))
-            val normalized = rawStep / magnitude
-            val niceStep = when {
-                normalized <= 1.0 -> 1.0
-                normalized <= 2.0 -> 2.0
-                normalized <= 2.5 -> 2.5
-                normalized <= 5.0 -> 5.0
-                else -> 10.0
-            } * magnitude
-            step = if (unitPower == 0) niceStep.coerceAtLeast(1.0) else niceStep.coerceAtLeast(1.0 / 1024.0)
-            maxBytes = step * 3.0 * multiplier
-            // Jika pembulatan sumbu melewati batas 1024, naikkan unit agar
-            // label tetap ringkas dan tidak menampilkan angka seperti 1.500 KB/s.
-            if (maxBytes >= multiplier * 1024.0 && unitPower < 3) {
-                unitPower++
-            } else {
-                break
-            }
-        }
-        return AxisScale(unitPower, step, maxBytes)
-    }
-
-    private fun formatAxis(value: Double, unitPower: Int): String {
-        val number = if (unitPower == 0 || value >= 10.0) {
-            String.format(Locale.US, "%.0f", value)
-        } else {
-            String.format(Locale.US, "%.1f", value).trimEnd('0').trimEnd('.')
-        }.replace('.', ',')
-        val unit = UNITS[unitPower]
-        return "$number $unit/s"
     }
 
     private fun linePaint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
