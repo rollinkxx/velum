@@ -1,4 +1,4 @@
-# Velum 1.0.3 Reliability Design
+# Velum v1.0.3 Reliability Design
 
 ## Intent
 Complete the approved fixed dashboard and UDP 2408-only behavior with bounded alternate-host failover.

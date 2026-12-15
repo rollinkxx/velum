@@ -135,27 +135,34 @@ object VelumUpstream {
     /** Endpoint cadangan bila registrasi tidak mengembalikan endpoint. */
     const val DEFAULT_ENDPOINT = "$ENGAGE_HOST:2408"
 
-    /** Port WireGuard yang digunakan Velum: UDP 2408. */
+    /** Port WireGuard default. */
     const val WG_PORT = 2408
 
     /**
-     * Kandidat anycast WARP yang dikenal, dipakai `EndpointProbe`.
+     * Port fallback resmi WireGuard yang didokumentasikan Cloudflare.
+     * Selalu dicoba setelah port default gagal menghasilkan handshake.
+     */
+    val WG_FALLBACK_PORTS: List<Int> = listOf(500, 1701, 4500)
+
+    /**
+     * Kandidat anycast khusus consumer WARP (bukan Cloudflare One/Zero Trust).
      *
-     * Hanya rentang ingress WireGuard yang didokumentasikan Cloudflare:
-     * IPv4 `162.159.192.0/24` (klien konsumen, tempat `engage.cloudflareclient.com`
-     * menunjuk) dan `162.159.193.0/24`, serta IPv6 `2606:4700:100::/48`.
+     * Cloudflare membedakan consumer IPv4 `162.159.192.0/24` dari ingress
+     * Cloudflare One `162.159.193.0/24` dan `2606:4700:100::/48`. Registrasi Velum
+     * memakai consumer WARP, sehingga rentang organisasi tidak boleh ikut diproba:
+     * endpoint yang paling cepat di TCP:443 belum tentu menerima kunci consumer.
      *
-     * Alamat di luar rentang itu — termasuk tepi web `188.114.96.0/22` — menjawab
-     * TCP:443 dengan cepat tetapi tidak menerima handshake WireGuard. Karena probe
-     * mengurutkan kandidat menurut RTT TCP, alamat seperti itu dulu terpilih lebih
-     * dulu dan koneksi tampak gagal. MASQUE (`162.159.197.0/24`) tidak dipakai.
+     * IPv6 consumer memakai alamat yang memetakan IPv4 consumer pada 32 bit terakhir
+     * (contoh `2606:4700:d0::a29f:c001` untuk `162.159.192.1`). Alamat web edge dan
+     * MASQUE tidak menjadi kandidat WireGuard.
      */
     val CANDIDATES: List<String> = listOf(
         "162.159.192.1",
-        "162.159.193.1",
-        "2606:4700:100::1",
-        "2606:4700:100::2",
-        "2606:4700:100::3"
+        "162.159.192.2",
+        "162.159.192.3",
+        "2606:4700:d0::a29f:c001",
+        "2606:4700:d0::a29f:c002",
+        "2606:4700:d0::a29f:c003"
     )
 
     /**

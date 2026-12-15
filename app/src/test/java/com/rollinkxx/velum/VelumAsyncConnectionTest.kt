@@ -53,6 +53,7 @@ class VelumAsyncConnectionTest {
         every { VelumTunnel.restart(any(), any(), any()) } just runs
         every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns emptyList()
         every { EndpointProbe.applyCandidate(any(), any(), any()) } returns true
+        every { EndpointProbe.applyPortCandidate(any(), any(), any()) } returns true
         every { EndpointProbe.promotePendingCandidate(any()) } just runs
         every { EndpointProbe.discardPendingCandidate(any()) } just runs
         every {
@@ -80,7 +81,84 @@ class VelumAsyncConnectionTest {
     }
 
     @Test
-    fun primaryFailureWithoutAlternateHostStopsWithoutTryingAnotherPort() {
+    fun primaryFailureTriesAllOfficialFallbackPortsBeforeStopping() {
+        every { prefs.effectiveEndpoint } returns "162.159.192.1:2408"
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        awaitCalls.awaitAtLeast(1)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(2)
+        assertEquals(7_000L, handshakeWaits[1])
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(3)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(4)
+        handshakeCallback.get().invoke(false)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        assertEquals(4, awaitCalls.get())
+        assertEquals(listOf(1_000L, 7_000L, 7_000L, 7_000L), handshakeWaits.toList())
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
+        verify(exactly = 0) { EndpointProbe.applyCandidate(any(), any(), any()) }
+    }
+
+    @Test
+    fun fallbackPortsAreAlsoTriedForEachAlternateHost() {
+        every { prefs.effectiveEndpoint } returns "162.159.192.1:2408"
+        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("162.159.192.2")
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        // Primary host: 2408 lalu 500/1701/4500.
+        awaitCalls.awaitAtLeast(1)
+        repeat(4) { index ->
+            handshakeCallback.get().invoke(false)
+            awaitCalls.awaitAtLeast(index + 2)
+        }
+
+        // Host cadangan: 2408 lalu port fallback yang sama.
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(6)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(7)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(8)
+        handshakeCallback.get().invoke(false)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
+        verify { EndpointProbe.applyCandidate(prefs, "162.159.192.2", "162.159.192.1") }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 4500) }
+    }
+
+    @Test
+    fun manualEndpointIsNotRewrittenOrRetriedWithAutomaticPorts() {
+        every { prefs.effectiveEndpoint } returns "162.159.192.1:2408"
+        every { prefs.manualEndpoint } returns "custom.example:2408"
+
         val result = AtomicReference<Boolean>()
         val completed = CountDownLatch(1)
         val connection = VelumAsyncConnection(worker, watcher)
@@ -95,8 +173,7 @@ class VelumAsyncConnectionTest {
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
         assertFalse(result.get())
-        assertEquals(1, awaitCalls.get())
-        assertEquals(listOf(1_000L), handshakeWaits.toList())
+        verify(exactly = 0) { EndpointProbe.applyPortCandidate(any(), any(), any()) }
         verify(exactly = 0) { EndpointProbe.applyCandidate(any(), any(), any()) }
     }
 

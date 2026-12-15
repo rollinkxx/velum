@@ -51,10 +51,11 @@ class VelumUpstreamTest {
         assertEquals(
             listOf(
                 "162.159.192.1",
-                "162.159.193.1",
-                "2606:4700:100::1",
-                "2606:4700:100::2",
-                "2606:4700:100::3"
+                "162.159.192.2",
+                "162.159.192.3",
+                "2606:4700:d0::a29f:c001",
+                "2606:4700:d0::a29f:c002",
+                "2606:4700:d0::a29f:c003"
             ),
             VelumUpstream.CANDIDATES
         )
@@ -64,6 +65,8 @@ class VelumUpstreamTest {
     fun kandidatAnycast_tidakMemakaiMasqueAtauZeroTrust() {
         val terlarang = listOf(
             "162.159.197.",
+            "162.159.193.",
+            "2606:4700:100:",
             "162.159.137.105",
             "162.159.138.105",
             "162.159.36.1",
@@ -108,7 +111,7 @@ class VelumUpstreamTest {
 
     @Test
     fun kandidatIpv6_mengikutiIngressResmi() {
-        assertTrue(VelumUpstream.CANDIDATES.any { it.startsWith("2606:4700:100:") })
+        assertTrue(VelumUpstream.CANDIDATES.any { it.startsWith("2606:4700:d0:") })
     }
 
     @Test

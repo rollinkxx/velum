@@ -1,4 +1,4 @@
-# Velum 1.0.3 Reliability Fixes — Implementation Plan
+# Velum v1.0.3 Reliability Fixes — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 

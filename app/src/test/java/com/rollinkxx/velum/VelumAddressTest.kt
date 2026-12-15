@@ -40,8 +40,8 @@ class VelumAddressTest {
     @Test
     fun sanitizeDoh_membuangAlamatNonGlobal() {
         assertEquals(
-            listOf("162.159.192.1"),
-            VelumProbePolicy.sanitizeDohCandidates("127.0.0.1, 10.0.0.1, 162.159.192.1, ::1, fe80::1")
+            listOf("162.159.192.1", "2606:4700:d0::a29f:c001"),
+            VelumProbePolicy.sanitizeDohCandidates("127.0.0.1, 10.0.0.1, 162.159.192.1, 162.159.193.1, 2606:4700:100::1, 2606:4700:d0::a29f:c001, ::1, fe80::1")
         )
     }
 }

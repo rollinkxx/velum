@@ -16,17 +16,19 @@ class VelumEndpointSanitizeTest {
     @Test
     fun hostIngressResmiDiterima() {
         assertTrue(VelumProbePolicy.isWarpIngressHost("162.159.192.1"))
-        assertTrue(VelumProbePolicy.isWarpIngressHost("162.159.193.1"))
-        assertTrue(VelumProbePolicy.isWarpIngressHost("2606:4700:100::1"))
+        assertTrue(VelumProbePolicy.isWarpIngressHost("162.159.192.3"))
+        assertTrue(VelumProbePolicy.isWarpIngressHost("2606:4700:d0::a29f:c001"))
         assertTrue(VelumProbePolicy.isWarpIngressHost("engage.cloudflareclient.com"))
-        assertTrue(VelumProbePolicy.isWarpIngressHost("[2606:4700:100::2]"))
+        assertTrue(VelumProbePolicy.isWarpIngressHost("[2606:4700:d0::a29f:c002]"))
+        assertFalse(VelumProbePolicy.isWarpIngressHost("162.159.193.1"))
+        assertFalse(VelumProbePolicy.isWarpIngressHost("2606:4700:100::1"))
     }
 
     @Test
     fun hostDiLuarIngressDitolak() {
         assertFalse(VelumProbePolicy.isWarpIngressHost("188.114.96.1"))
         assertFalse(VelumProbePolicy.isWarpIngressHost("162.159.195.1"))
-        assertFalse(VelumProbePolicy.isWarpIngressHost("2606:4700:d0::a29f:c007"))
+        assertFalse(VelumProbePolicy.isWarpIngressHost("2606:4700:d0::a29f:c101"))
         assertFalse(VelumProbePolicy.isWarpIngressHost("1.1.1.1"))
         assertFalse(VelumProbePolicy.isWarpIngressHost(""))
     }
@@ -34,8 +36,9 @@ class VelumEndpointSanitizeTest {
     @Test
     fun endpointTersimpanDiLuarIngressDibuang() {
         assertNull(VelumProbePolicy.allowedStoredEndpoint("188.114.96.1:2408"))
-        assertNull(VelumProbePolicy.allowedStoredEndpoint("162.159.195.1:2408"))
-        assertNull(VelumProbePolicy.allowedStoredEndpoint("2606:4700:d0::a29f:c007:2408"))
+        assertNull(VelumProbePolicy.allowedStoredEndpoint("162.159.193.1:2408"))
+        assertNull(VelumProbePolicy.allowedStoredEndpoint("[2606:4700:100::1]:2408"))
+        assertNull(VelumProbePolicy.allowedStoredEndpoint("[2606:4700:d0::a29f:c101]:2408"))
         assertNull(VelumProbePolicy.allowedStoredEndpoint(""))
         assertNull(VelumProbePolicy.allowedStoredEndpoint(null))
     }
@@ -47,8 +50,8 @@ class VelumEndpointSanitizeTest {
             VelumProbePolicy.allowedStoredEndpoint("162.159.192.1:2408")
         )
         assertEquals(
-            "[2606:4700:100::1]:2408",
-            VelumProbePolicy.allowedStoredEndpoint("[2606:4700:100::1]:2408")
+            "[2606:4700:d0::a29f:c001]:2408",
+            VelumProbePolicy.allowedStoredEndpoint("[2606:4700:d0::a29f:c001]:2408")
         )
         assertEquals(
             "engage.cloudflareclient.com:2408",

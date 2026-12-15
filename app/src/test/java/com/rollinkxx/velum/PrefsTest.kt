@@ -119,17 +119,17 @@ class PrefsTest {
 
     @Test
     fun effectiveEndpointFollowsDocumentedPriority() {
-        prefs.endpoint = "registration:2408"
-        assertEquals("registration:2408", prefs.effectiveEndpoint)
+        prefs.endpoint = "162.159.192.1:2408"
+        assertEquals("162.159.192.1:2408", prefs.effectiveEndpoint)
 
-        prefs.speedEndpoint = "speed:2408"
-        assertEquals("speed:2408", prefs.effectiveEndpoint)
+        prefs.speedEndpoint = "162.159.192.2:2408"
+        assertEquals("162.159.192.2:2408", prefs.effectiveEndpoint)
 
-        prefs.workingEndpoint = "working:2408"
-        assertEquals("working:2408", prefs.effectiveEndpoint)
+        prefs.workingEndpoint = "162.159.192.3:2408"
+        assertEquals("162.159.192.3:2408", prefs.effectiveEndpoint)
 
-        prefs.pendingEndpoint = "pending:2408"
-        assertEquals("pending:2408", prefs.effectiveEndpoint)
+        prefs.pendingEndpoint = "162.159.192.4:2408"
+        assertEquals("162.159.192.4:2408", prefs.effectiveEndpoint)
 
         prefs.manualEndpoint = "manual:2408"
         assertEquals("manual:2408", prefs.effectiveEndpoint)

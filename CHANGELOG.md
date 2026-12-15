@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.4 — 2026-12-15
+
+### Fixed
+- Pool endpoint otomatis dibatasi ke ingress consumer WARP; alamat Cloudflare One/Zero Trust tidak lagi dipilih untuk registrasi konsumen.
+- Endpoint otomatis lama di luar rentang consumer dibersihkan dan diarahkan kembali ke ingress consumer yang valid.
+- Setelah handshake UDP 2408 gagal, Velum mencoba fallback UDP 500, 1701, dan 4500 pada host yang sama sebelum berpindah ke host consumer alternatif.
+- Endpoint manual tetap tidak disentuh oleh fallback otomatis.
+
+### Tests
+- Ditambahkan regresi untuk pemisahan endpoint consumer vs Cloudflare One, pemetaan IPv4/IPv6 consumer, sanitasi cache/DoH, urutan fallback port, dan endpoint manual.
+- Integrasi Cloudflare nyata wajib lulus kembali sebelum rilis.
+
 ## 1.0.3 — 2026-12-14
 
 ### Changed

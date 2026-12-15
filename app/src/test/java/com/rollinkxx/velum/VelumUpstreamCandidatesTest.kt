@@ -4,24 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Mengunci daftar endpoint pada rentang ingress WireGuard yang didokumentasikan
- * Cloudflare. Kandidat di luar rentang akan menang pada pengurutan RTT TCP:443
- * tetapi tidak pernah menerima handshake WireGuard.
- */
+/** Mengunci kandidat hanya pada ingress consumer WARP, bukan ingress Zero Trust. */
 class VelumUpstreamCandidatesTest {
 
-    private fun dalamRentang(ip: String): Boolean = when {
-        VelumFormat.isIpv4(ip) -> ip.startsWith("162.159.192.") || ip.startsWith("162.159.193.")
-        VelumFormat.isIpv6(ip) -> ip.startsWith("2606:4700:100:")
-        else -> false
-    }
-
     @Test
-    fun semuaKandidatBeradaDiRentangIngressWireGuard() {
+    fun semuaKandidatBeradaDiRentangConsumerWarp() {
         assertTrue(VelumUpstream.CANDIDATES.isNotEmpty())
-        VelumUpstream.CANDIDATES.forEach { ip ->
-            assertTrue("di luar rentang ingress: $ip", dalamRentang(ip))
+        VelumUpstream.CANDIDATES.forEach { host ->
+            assertTrue("host bukan ingress consumer WARP: $host", VelumProbePolicy.isWarpIngressHost(host))
         }
     }
 

@@ -14,10 +14,16 @@ class EndpointProbeTest {
 
     @Test
     fun applyCandidateMovesPendingEndpointToNewHost() {
-        assertTrue(EndpointProbe.applyCandidate(prefs, "162.159.193.1", null))
-        assertEquals("162.159.193.1:2408", prefs.pendingEndpoint)
+        assertTrue(EndpointProbe.applyCandidate(prefs, "162.159.192.2", null))
+        assertEquals("162.159.192.2:2408", prefs.pendingEndpoint)
     }
 
+    @Test
+    fun applyCandidateRejectsCloudflareOneIngressForConsumerRegistration() {
+        assertFalse(EndpointProbe.applyCandidate(prefs, "162.159.193.1", null))
+        assertFalse(EndpointProbe.applyCandidate(prefs, "2606:4700:100::1", null))
+        assertNull(prefs.pendingEndpoint)
+    }
     @Test
     fun applyCandidateRejectsTheHostThatJustFailed() {
         assertFalse(EndpointProbe.applyCandidate(prefs, "162.159.192.1", "162.159.192.1"))
@@ -26,20 +32,20 @@ class EndpointProbeTest {
 
     @Test
     fun applyCandidateBracketsIpv6Host() {
-        assertTrue(EndpointProbe.applyCandidate(prefs, "2606:4700:100::1", null))
+        assertTrue(EndpointProbe.applyCandidate(prefs, "2606:4700:d0::a29f:c001", null))
         assertTrue(prefs.pendingEndpoint!!.startsWith("["))
         assertTrue(prefs.pendingEndpoint!!.endsWith("]:2408"))
     }
 
     @Test
     fun promotePendingCandidateRecordsVerifiedWorkingEndpoint() {
-        prefs.pendingEndpoint = "162.159.193.1:2408"
+        prefs.pendingEndpoint = "162.159.192.2:2408"
 
         EndpointProbe.promotePendingCandidate(prefs)
 
         assertNull(prefs.pendingEndpoint)
-        assertEquals("162.159.193.1:2408", prefs.workingEndpoint)
-        assertEquals("162.159.193.1:2408", prefs.speedEndpoint)
+        assertEquals("162.159.192.2:2408", prefs.workingEndpoint)
+        assertEquals("162.159.192.2:2408", prefs.speedEndpoint)
         assertTrue(prefs.speedEndpointAt > 0L)
     }
 
@@ -55,8 +61,8 @@ class EndpointProbeTest {
 
     @Test
     fun discardPendingCandidateInvalidatesMatchingSpeedCache() {
-        prefs.pendingEndpoint = "162.159.193.1:2408"
-        prefs.speedEndpoint = "162.159.193.1:2408"
+        prefs.pendingEndpoint = "162.159.192.2:2408"
+        prefs.speedEndpoint = "162.159.192.2:2408"
         prefs.speedEndpointAt = 123L
 
         EndpointProbe.discardPendingCandidate(prefs)
@@ -68,13 +74,13 @@ class EndpointProbeTest {
 
     @Test
     fun applyRotationClearsPendingCandidateThatWouldMaskNewEndpoint() {
-        prefs.pendingEndpoint = "162.159.193.1:4500"
-        prefs.workingEndpoint = "162.159.193.1:2408"
-        prefs.speedEndpoint = "162.159.193.1:2408"
+        prefs.pendingEndpoint = "162.159.192.2:4500"
+        prefs.workingEndpoint = "162.159.192.2:2408"
+        prefs.speedEndpoint = "162.159.192.2:2408"
 
         val decision = VelumEndpointChoice.rotate(
             ranked = listOf("162.159.192.1"),
-            currentHost = "162.159.193.1",
+            currentHost = "162.159.192.2",
             registrationHost = "162.159.192.1",
         )
 

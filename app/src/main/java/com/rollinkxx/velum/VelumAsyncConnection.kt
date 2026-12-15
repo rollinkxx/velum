@@ -32,7 +32,7 @@ class VelumAsyncConnection(
         val isCancelled: Boolean get() = cancelled.get()
     }
 
-    private enum class Stage { PRIMARY, HOST }
+    private enum class Stage { PRIMARY, PORT, HOST, HOST_PORT }
 
     private companion object {
         const val PRIMARY_HANDSHAKE_WAIT_MS = 12_000L
@@ -96,6 +96,8 @@ class VelumAsyncConnection(
 
         var hostCandidates: List<String>? = null
         var hostIndex = 0
+        var portIndex = 0
+        val primaryHost = prefs.effectiveEndpoint?.let(VelumFormat::hostPart)
 
         fun isCancelled(): Boolean =
             cancelled.get() || externallyCancelled() || completed.get()
@@ -134,10 +136,47 @@ class VelumAsyncConnection(
             val hosts = hostCandidates.orEmpty()
             if (hostIndex < hosts.size) {
                 val host = hosts[hostIndex++]
+                portIndex = 0
                 attempt(Stage.HOST, host)
                 return
             }
             finish(false)
+        }
+
+        /** Coba port fallback resmi untuk host yang sama sebelum berpindah host. */
+        fun nextPort(host: String) {
+            if (isCancelled()) {
+                finish(false)
+                return
+            }
+            if (!prefs.manualEndpoint.isNullOrBlank()) {
+                nextFallback()
+                return
+            }
+            val ports = VelumUpstream.WG_FALLBACK_PORTS
+            while (portIndex < ports.size) {
+                val port = ports[portIndex++]
+                val endpoint = VelumPortFallback.endpointFor(host, port) ?: continue
+                val stage = if (host == primaryHost) Stage.PORT else Stage.HOST_PORT
+                attempt(stage, endpoint)
+                return
+            }
+            portIndex = 0
+            nextFallback()
+        }
+
+        /** Setelah kandidat gagal, lanjutkan port lain pada host sama, lalu host lain. */
+        fun afterFailure(stage: Stage, candidate: String?) {
+            if (stage != Stage.PRIMARY) EndpointProbe.discardPendingCandidate(prefs)
+            when (stage) {
+                Stage.PRIMARY -> primaryHost?.let(::nextPort) ?: nextFallback()
+                Stage.PORT -> candidate?.let { nextPort(VelumFormat.hostPart(it)) } ?: nextFallback()
+                Stage.HOST -> {
+                    portIndex = 0
+                    candidate?.let(::nextPort) ?: nextFallback()
+                }
+                Stage.HOST_PORT -> candidate?.let { nextPort(VelumFormat.hostPart(it)) } ?: nextFallback()
+            }
         }
 
         fun watch(stage: Stage, candidate: String?, baseline: Long) {
@@ -182,11 +221,7 @@ class VelumAsyncConnection(
                             VelumEndpointFallback.rememberWorkingEndpoint(prefs)
                             finish(true)
                         } else {
-                            if (stage != Stage.PRIMARY) {
-                                EndpointProbe.discardPendingCandidate(prefs)
-                                if (!isCancelled()) prefs.workingEndpoint = null
-                            }
-                            nextFallback()
+                            afterFailure(stage, candidate)
                         }
                     }
                 }
@@ -226,6 +261,16 @@ class VelumAsyncConnection(
                                 VelumTunnel.up(context, prefs)
                             }
                         }
+                        Stage.PORT, Stage.HOST_PORT -> {
+                            val endpoint = requireNotNull(candidate)
+                            val host = VelumFormat.hostPart(endpoint)
+                            val port = endpoint.substringAfterLast(':').toIntOrNull()
+                            if (port == null || !EndpointProbe.applyPortCandidate(prefs, host, port)) {
+                                afterFailure(stage, candidate)
+                                return@submit
+                            }
+                            VelumTunnel.restart(context, prefs, shouldContinue = { !isCancelled() })
+                        }
                         Stage.HOST -> {
                             val host = requireNotNull(candidate)
                             val failingHost = prefs.effectiveEndpoint?.let(VelumFormat::hostPart)
@@ -239,11 +284,7 @@ class VelumAsyncConnection(
                     watch(stage, candidate, baseline)
                 } catch (e: Exception) {
                     VelumLog.w("Velum", "kandidat koneksi gagal: $stage", e)
-                    if (stage != Stage.PRIMARY) {
-                        EndpointProbe.discardPendingCandidate(prefs)
-                        if (!isCancelled()) prefs.workingEndpoint = null
-                    }
-                    nextFallback()
+                    afterFailure(stage, candidate)
                 }
             }
         }

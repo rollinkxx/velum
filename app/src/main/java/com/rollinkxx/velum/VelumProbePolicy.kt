@@ -8,6 +8,7 @@ object VelumProbePolicy {
         ?.map(String::trim)
         ?.filter(VelumFormat::isIpLiteral)
         ?.filter(VelumAddress::isGloballyRoutable)
+        ?.filter(::isWarpIngressHost)
         ?.distinct()
         ?.take(VelumDoh.MAX_STORED)
         ?.toList()
@@ -21,16 +22,17 @@ object VelumProbePolicy {
      */
     fun candidatesFor(dohRaw: String?, static: List<String>): List<String> {
         val doh = sanitizeDohCandidates(dohRaw)
-        if (doh.isEmpty()) return static
-        if (static.isEmpty()) return doh
+        val safeStatic = static.filter(::isWarpIngressHost)
+        if (doh.isEmpty()) return safeStatic
+        if (safeStatic.isEmpty()) return doh
         val merged = LinkedHashSet<String>()
-        merged.addAll(static)
+        merged.addAll(safeStatic)
         merged.addAll(doh)
         return merged.take(VelumDoh.MAX_STORED).toList()
     }
 
     fun speedEndpointFor(host: String, registrationHost: String?): String? {
-        if (host == registrationHost || !VelumFormat.isIpLiteral(host)) return null
+        if (host == registrationHost || !VelumFormat.isIpLiteral(host) || !isWarpIngressHost(host)) return null
         val safeHost = if (VelumFormat.isIpv6(host)) "[$host]" else host
         return safeHost + ":" + VelumUpstream.WG_PORT
     }
@@ -53,25 +55,51 @@ object VelumProbePolicy {
 
 
     /**
-     * Host yang boleh dipakai sebagai endpoint WireGuard: rentang ingress resmi
-     * (`162.159.192.0/24`, `162.159.193.0/24`, `2606:4700:100::/48`) atau host
-     * registrasi resmi. Endpoint tersimpan di luar daftar ini — sisa pemilihan versi
-     * lama — tidak akan pernah menghasilkan handshake.
+     * Host endpoint untuk registrasi consumer WARP. Jangan campur rentang Cloudflare
+     * One/Zero Trust (162.159.193.0/24 dan 2606:4700:100::/48): kunci registrasi
+     * consumer tidak otomatis sah pada ingress organisasi.
      */
     fun isWarpIngressHost(host: String): Boolean {
         val bersih = host.trim().lowercase().removeSurrounding("[", "]")
         if (bersih.isEmpty()) return false
         if (bersih == VelumUpstream.ENGAGE_HOST) return true
-        if (VelumFormat.isIpv4(bersih)) {
-            return bersih.startsWith("162.159.192.") || bersih.startsWith("162.159.193.")
-        }
-        if (VelumFormat.isIpv6(bersih)) return bersih.startsWith("2606:4700:100:")
+        if (VelumFormat.isIpv4(bersih)) return bersih.startsWith("162.159.192.")
+        if (VelumFormat.isIpv6(bersih)) return isConsumerWarpIpv6(bersih)
         return false
     }
 
     /**
-     * Endpoint cache lama hanya dipertahankan untuk host ingress WARP yang sah.
-     * Port dari versi lama dinormalisasi menjadi 2408.
+     * IPv6 consumer WARP memetakan IPv4 162.159.192.x pada 32 bit terakhir
+     * di bawah prefix 2606:4700:d0::/64. Ekspansi dilakukan sendiri agar helper
+     * murni ini tidak pernah memicu DNS lookup.
+     */
+    private fun isConsumerWarpIpv6(host: String): Boolean {
+        if (!VelumFormat.isIpv6(host)) return false
+        val halves = host.split("::", limit = 2)
+        val left = halves[0].takeIf { it.isNotEmpty() }?.split(':').orEmpty()
+        val right = if (halves.size == 2) {
+            halves[1].takeIf { it.isNotEmpty() }?.split(':').orEmpty()
+        } else {
+            emptyList()
+        }
+        val missing = 8 - left.size - right.size
+        if (missing < 0 || (halves.size == 1 && missing != 0) || (halves.size == 2 && missing < 1)) {
+            return false
+        }
+        val groups = left + List(missing) { "0" } + right
+        if (groups.size != 8) return false
+        val words = groups.map { it.toIntOrNull(16) ?: return false }
+        return words[0] == 0x2606 &&
+            words[1] == 0x4700 &&
+            words[2] == 0x00d0 &&
+            words[3] == 0 && words[4] == 0 && words[5] == 0 &&
+            words[6] == 0xa29f &&
+            words[7] in 0xc000..0xc0ff
+    }
+
+    /**
+     * Endpoint cache hanya dipertahankan untuk host ingress WARP yang sah.
+     * Port default/fallback resmi dipertahankan; port nonstandar dinormalisasi ke 2408.
      */
     fun allowedStoredEndpoint(endpoint: String?): String? {
         val nilai = endpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -79,12 +107,23 @@ object VelumProbePolicy {
         return forceWireGuardPort(nilai)
     }
 
-    /** Pertahankan host, tetapi selalu bentuk endpoint pada UDP 2408. */
+    /**
+     * Pertahankan host dan port WireGuard resmi. Port asing dari cache lama tetap
+     * dinormalisasi ke port default 2408.
+     */
     fun forceWireGuardPort(endpoint: String?): String? {
         val nilai = endpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val host = VelumFormat.hostPart(nilai).takeIf { it.isNotBlank() } ?: return null
+        val requestedPort = when {
+            nilai.startsWith("[") -> nilai.substringAfter("]:", "").toIntOrNull()
+            nilai.count { it == ':' } == 1 -> nilai.substringAfterLast(':').toIntOrNull()
+            else -> null
+        }
+        val safePort = requestedPort?.takeIf {
+            it == VelumUpstream.WG_PORT || it in VelumUpstream.WG_FALLBACK_PORTS
+        } ?: VelumUpstream.WG_PORT
         val safeHost = if (VelumFormat.isIpv6(host)) "[$host]" else host
-        return safeHost + ":" + VelumUpstream.WG_PORT
+        return "$safeHost:$safePort"
     }
 
     fun shouldInvalidateSpeed(current: String?, failed: String?): Boolean =
@@ -104,18 +143,18 @@ object VelumProbePolicy {
     }
 
     /**
-     * Registrasi lama menyimpan `engage.cloudflareclient.com:2408` (domain). Klien resmi
-     * tidak me-resolve nama itu lewat DNS; di sini domain tsb diganti IPv4 anycast statis
-     * pertama supaya tunnel tidak bergantung pada DNS jaringan. Endpoint lain (termasuk
-     * pilihan manual, yang tidak melewati fungsi ini) dibiarkan.
+     * Endpoint otomatis harus berasal dari ingress consumer WARP. Domain registrasi
+     * dan alamat lama dari pool Zero Trust (mis. 162.159.193.1) dipetakan ke IPv4
+     * consumer pertama. Endpoint manual tidak melewati fungsi ini dan tetap dihormati.
      */
     fun avoidEngageDns(endpoint: String?): String? {
         if (endpoint == null) return null
-        if (!VelumFormat.hostPart(endpoint).equals(VelumUpstream.ENGAGE_HOST, ignoreCase = true)) {
-            return forceWireGuardPort(endpoint)
+        val host = VelumFormat.hostPart(endpoint)
+        if (host.equals(VelumUpstream.ENGAGE_HOST, ignoreCase = true) || !isWarpIngressHost(host)) {
+            val ip = VelumUpstream.CANDIDATES.firstOrNull(VelumFormat::isIpv4) ?: return null
+            return "$ip:" + VelumUpstream.WG_PORT
         }
-        val ip = VelumUpstream.CANDIDATES.firstOrNull(VelumFormat::isIpv4) ?: return forceWireGuardPort(endpoint)
-        return ip + ":" + VelumUpstream.WG_PORT
+        return forceWireGuardPort(endpoint)
     }
 
     /**
