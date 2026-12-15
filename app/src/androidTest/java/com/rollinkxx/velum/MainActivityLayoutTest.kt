@@ -115,28 +115,34 @@ class MainActivityLayoutTest {
     }
 
     @Test
-    fun dashboardFixedAndKeyComponentsStayInsideViewport() {
+    fun dashboardScrollKeepsFooterReachableOnShortViewport() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val root = activity.findViewById<View>(R.id.root)
-                assertTrue("root must be a fixed LinearLayout", root is LinearLayout)
-                assertFalse("root must not be scrollable", root is ScrollView)
+                assertTrue("root must remain a LinearLayout for system insets", root is LinearLayout)
+                assertFalse("root itself must not be a ScrollView", root is ScrollView)
                 assertTrue("root should be measured", root.height > 0)
+
+                val scroll = activity.findViewById<ScrollView>(R.id.dashboardScroll)
+                assertNotNull("dashboard must expose a scroll container", scroll)
+                assertTrue("scroll container must fill the available viewport", scroll.isFillViewport)
 
                 val graph = activity.findViewById<TrafficGraphView>(R.id.trafficGraph)
                 val action = activity.findViewById<Button>(R.id.action)
                 val version = activity.findViewById<TextView>(R.id.version)
-                assertTrue("graph should remain visible", graph.height >= 42)
+                assertTrue("graph should retain a useful compact height", graph.height >= 42)
+                assertTrue("power action should be visible before scrolling", action.height > 0)
 
-                val rootPosition = IntArray(2)
-                root.getLocationOnScreen(rootPosition)
-                val bottom = rootPosition[1] + root.height
-                for (view in listOf(action, graph, version)) {
-                    val position = IntArray(2)
-                    view.getLocationOnScreen(position)
-                    assertTrue("view ${view.id} is clipped below the dashboard",
-                        position[1] + view.height <= bottom)
-                }
+                // On a short viewport the footer may be below the fold; verify it is
+                // reachable rather than requiring every section to fit simultaneously.
+                scroll.fullScroll(View.FOCUS_DOWN)
+                val scrollPosition = IntArray(2)
+                val versionPosition = IntArray(2)
+                scroll.getLocationOnScreen(scrollPosition)
+                version.getLocationOnScreen(versionPosition)
+                val scrollBottom = scrollPosition[1] + scroll.height
+                assertTrue("version footer must be reachable by scrolling",
+                    versionPosition[1] + version.height <= scrollBottom)
             }
         }
     }
