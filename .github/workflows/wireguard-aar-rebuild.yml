@@ -41,6 +41,8 @@ jobs:
           sdkmanager --list_installed
           cmake --version || true
           go version || true
+          find "$ANDROID_HOME/ndk" -maxdepth 2 -name source.properties -print -exec grep -E 'Pkg.Revision' {} \\; || true
+          find "$ANDROID_HOME/cmake" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort -V
 
       - name: Rebuild dan bandingkan AAR
         run: bash tools/rebuild_wireguard_aar.sh
