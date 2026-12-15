@@ -22,8 +22,8 @@ class VelumPortFallbackTest {
     @Test
     fun bracketsIpv6IngressAddress() {
         assertEquals(
-            "[2606:4700:100::1]:500",
-            VelumPortFallback.endpointFor("2606:4700:100::1", 500)
+            "[2606:4700:d0::a29f:c001]:500",
+            VelumPortFallback.endpointFor("2606:4700:d0::a29f:c001", 500)
         )
     }
 
