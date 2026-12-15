@@ -355,9 +355,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         rxTotalView.text = VelumFormat.formatBytes(reading.rxTotalBytes)
         txTotalView.text = VelumFormat.formatBytes(reading.txTotalBytes)
         // Nilai tetap byte/detik dari WireGuard; tidak dikonversi ke bit.
-        trafficGraph.addSample(downloadRate, uploadRate)
-        rxSparkline.addSample(downloadRate)
-        txSparkline.addSample(uploadRate)
+        if (controller.state == Tunnel.State.UP &&
+            controller.connectionState != ConnectionUiState.DISCONNECTING
+        ) {
+            trafficGraph.addSample(downloadRate, uploadRate)
+            rxSparkline.addSample(downloadRate)
+            txSparkline.addSample(uploadRate)
+        }
     }
 
     private fun updateGraphLive(isLive: Boolean, waitingForStats: Boolean = false) {
