@@ -215,6 +215,18 @@ object EndpointProbe {
      * @return true bila pemasangan benar-benar memindahkan endpoint efektif; `false`
      *   berarti kandidat ini tidak mengubah apa pun dan tidak layak diuji handshake.
      */
+    /**
+     * Menyiapkan port WireGuard cadangan untuk host ingress yang sama.
+     * Endpoint manual tidak pernah diubah oleh mekanisme fallback otomatis.
+     */
+    fun applyPortCandidate(prefs: Prefs, host: String, port: Int): Boolean {
+        if (!prefs.manualEndpoint.isNullOrBlank()) return false
+        val endpoint = VelumPortFallback.endpointFor(host, port) ?: return false
+        prefs.pendingEndpoint = endpoint
+        VelumLog.i(TAG, "mencoba port WireGuard cadangan: $endpoint")
+        return true
+    }
+
     fun applyCandidate(prefs: Prefs, host: String, failingHost: String?): Boolean {
         val d = VelumEndpointChoice.rotate(
             ranked = listOf(host),
