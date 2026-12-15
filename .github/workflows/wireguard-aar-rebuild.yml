@@ -2,6 +2,12 @@ name: WireGuard AAR source rebuild
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "third_party/wireguard-tunnel/**"
+      - "tools/rebuild_wireguard_aar.sh"
+      - ".github/workflows/wireguard-aar-rebuild.yml"
   pull_request:
     branches: ["main"]
     paths:
