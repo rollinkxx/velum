@@ -70,8 +70,8 @@ object VelumProbePolicy {
     }
 
     /**
-     * Endpoint cache lama hanya dipertahankan untuk host ingress WARP yang sah.
-     * Port dari versi lama dinormalisasi menjadi 2408.
+     * Endpoint cache hanya dipertahankan untuk host ingress WARP yang sah.
+     * Port default/fallback resmi dipertahankan; port nonstandar dinormalisasi ke 2408.
      */
     fun allowedStoredEndpoint(endpoint: String?): String? {
         val nilai = endpoint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
