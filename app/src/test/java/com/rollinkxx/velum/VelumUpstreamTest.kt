@@ -65,6 +65,8 @@ class VelumUpstreamTest {
     fun kandidatAnycast_tidakMemakaiMasqueAtauZeroTrust() {
         val terlarang = listOf(
             "162.159.197.",
+            "162.159.193.",
+            "2606:4700:100:",
             "162.159.137.105",
             "162.159.138.105",
             "162.159.36.1",
