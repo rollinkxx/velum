@@ -94,6 +94,30 @@ class VelumConnectionContractTest {
     }
 
     @Test
+    fun baselineTraceMengikutiAwalSesiTunnelBukanTimestampLama() {
+        val baseline = VelumConnectionContract.sessionHandshakeBaseline(
+            upSinceElapsedMs = 90_000L,
+            nowElapsedMs = 100_000L,
+            nowEpochMs = 1_000_000L
+        )
+        assertEquals(990_000L, baseline)
+        assertFalse(VelumConnectionContract.isFreshHandshake(989_999L, baseline))
+        assertTrue(VelumConnectionContract.isFreshHandshake(990_001L, baseline))
+    }
+
+    @Test
+    fun baselineTraceFailClosedJikaWaktuSesiTidakValid() {
+        assertEquals(
+            1_000_000L,
+            VelumConnectionContract.sessionHandshakeBaseline(0L, 100_000L, 1_000_000L)
+        )
+        assertEquals(
+            1_000_000L,
+            VelumConnectionContract.sessionHandshakeBaseline(101_000L, 100_000L, 1_000_000L)
+        )
+    }
+
+    @Test
     fun baselineHandshakeMemakaiWaktuMulaiBilaStatistikBackendKosong() {
         assertEquals(10_000L, VelumConnectionContract.handshakeBaseline(null, 10_000L))
         assertFalse(VelumConnectionContract.isFreshHandshake(9_999L, 10_000L))
