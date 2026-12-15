@@ -33,6 +33,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var versionView: TextView
     private lateinit var deviceView: TextView
     private lateinit var trafficGraph: TrafficGraphView
+    private lateinit var rxSparkline: TrafficSparklineView
+    private lateinit var txSparkline: TrafficSparklineView
     private lateinit var controller: VelumController
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -81,6 +83,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         versionView = findViewById(R.id.version)
         deviceView = findViewById(R.id.device)
         trafficGraph = findViewById(R.id.trafficGraph)
+        rxSparkline = findViewById(R.id.rxSparkline)
+        txSparkline = findViewById(R.id.txSparkline)
 
         controller = VelumController(this, this)
         actionButton.setOnClickListener { onAction() }
@@ -250,6 +254,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // Baseline akan diisi saat statistik pertama dari backend tersedia.
         if (!VelumTrafficSession.snapshot().active) {
             trafficGraph.clearSamples()
+            rxSparkline.clearSamples()
+            txSparkline.clearSamples()
             VelumTrafficSession.begin(-1L, -1L, SystemClock.elapsedRealtime())
         }
     }
@@ -341,7 +347,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView.text = formatRate(uploadRate)
         rxTotalView.text = VelumFormat.formatBytes(reading.rxTotalBytes)
         txTotalView.text = VelumFormat.formatBytes(reading.txTotalBytes)
-        trafficGraph.addSample(downloadRate.toFloat(), uploadRate.toFloat())
+        // Nilai tetap byte/detik dari WireGuard; tidak dikonversi ke bit.
+        trafficGraph.addSample(downloadRate, uploadRate)
+        rxSparkline.addSample(downloadRate)
+        txSparkline.addSample(uploadRate)
     }
 
     private fun showUnavailableTraffic() {
@@ -352,7 +361,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun formatRate(bytesPerSecond: Long): String =
-        getString(R.string.ui_rate_suffix, VelumFormat.formatBytes(bytesPerSecond))
+        VelumFormat.formatRate(bytesPerSecond)
 
     private companion object {
         const val REQ_VPN = 1001
