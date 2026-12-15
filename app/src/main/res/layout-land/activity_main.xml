@@ -356,7 +356,7 @@
             <com.rollinkxx.velum.TrafficGraphView
                 android:id="@+id/trafficGraph"
                 android:layout_width="match_parent"
-                android:layout_height="80dp"
+                android:layout_height="56dp"
                 android:layout_marginTop="4dp"
                 android:contentDescription="@string/ui_graph_description"
                 android:importantForAccessibility="yes"

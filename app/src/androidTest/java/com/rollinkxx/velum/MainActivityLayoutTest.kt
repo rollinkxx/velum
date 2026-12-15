@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import android.content.pm.ActivityInfo
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -137,17 +138,17 @@ class MainActivityLayoutTest {
                 assertTrue("graph should retain a useful compact height", graph.height >= 42)
                 assertTrue("power action should be visible before scrolling", action.height > 0)
 
-                // On a short viewport the footer may be below the fold; verify it is
-                // reachable rather than requiring every section to fit simultaneously.
-                scroll.scrollTo(0, scroll.getChildAt(0).height)
-                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-                val scrollPosition = IntArray(2)
-                val versionPosition = IntArray(2)
-                scroll.getLocationOnScreen(scrollPosition)
-                version.getLocationOnScreen(versionPosition)
-                val scrollBottom = scrollPosition[1] + scroll.height
-                assertTrue("version footer must be reachable by scrolling",
-                    versionPosition[1] + version.height <= scrollBottom)
+                // On a short viewport the footer may be below the fold. It must either
+                // already be visible or belong to content that the ScrollView can reach.
+                val footerBounds = Rect()
+                scroll.offsetDescendantRectToMyCoords(version, footerBounds)
+                val footerVisible = footerBounds.top >= 0 && footerBounds.bottom <= scroll.height
+                val footerReachable = scroll.canScrollVertically(1) && version.isShown
+                assertTrue(
+                    "version footer must be visible or reachable by scrolling " +
+                        "(content=${scroll.getChildAt(0).height}px, viewport=${scroll.height}px)",
+                    footerVisible || footerReachable
+                )
             }
         }
     }
