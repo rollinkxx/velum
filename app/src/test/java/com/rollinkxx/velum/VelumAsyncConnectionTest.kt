@@ -114,6 +114,47 @@ class VelumAsyncConnectionTest {
     }
 
     @Test
+    fun fallbackPortsAreAlsoTriedForEachAlternateHost() {
+        every { prefs.effectiveEndpoint } returns "162.159.193.1:2408"
+        every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns listOf("162.159.192.1")
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        val connection = VelumAsyncConnection(worker, watcher)
+
+        connection.connect(context, prefs, 1_000L) {
+            result.set(it)
+            completed.countDown()
+        }
+
+        // Primary host: 2408 lalu 500/1701/4500.
+        awaitCalls.awaitAtLeast(1)
+        repeat(4) { index ->
+            handshakeCallback.get().invoke(false)
+            awaitCalls.awaitAtLeast(index + 2)
+        }
+
+        // Host cadangan: 2408 lalu port fallback yang sama.
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(6)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(7)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(8)
+        handshakeCallback.get().invoke(false)
+
+        assertTrue(completed.await(1, TimeUnit.SECONDS))
+        assertFalse(result.get())
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 4500) }
+        verify { EndpointProbe.applyCandidate(prefs, "162.159.192.1", "162.159.193.1") }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
+    }
+
+    @Test
     fun manualEndpointIsNotRewrittenOrRetriedWithAutomaticPorts() {
         every { prefs.effectiveEndpoint } returns "162.159.193.1:2408"
         every { prefs.manualEndpoint } returns "custom.example:2408"
