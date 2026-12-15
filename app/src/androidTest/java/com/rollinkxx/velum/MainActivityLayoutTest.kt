@@ -1,6 +1,8 @@
 package com.rollinkxx.velum
 
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.SystemClock
 import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
@@ -63,8 +65,22 @@ class MainActivityLayoutTest {
             scenario.onActivity { activity ->
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
-            // Orientation changes are asynchronous; wait for the new resource layout
-            // and its first measurement before asserting view bounds.
+            // Orientation changes/recreation are asynchronous and can take longer on
+            // slower emulator runners. Do not accidentally inspect the portrait layout
+            // while running landscape-only clipping assertions.
+            val deadline = SystemClock.uptimeMillis() + 5_000L
+            var landscapeReady = false
+            while (!landscapeReady && SystemClock.uptimeMillis() < deadline) {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val root = activity.findViewById<LinearLayout>(R.id.root)
+                    landscapeReady =
+                        activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                        root.orientation == LinearLayout.HORIZONTAL
+                }
+                if (!landscapeReady) SystemClock.sleep(50L)
+            }
+            assertTrue("landscape resource layout must be applied before bounds checks", landscapeReady)
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 val root = activity.findViewById<View>(R.id.root)
