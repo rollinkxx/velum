@@ -1,15 +1,15 @@
-# Uji Perangkat Velum 1.0.3
+# Uji Perangkat Velum 1.0.4
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.3 menggunakan dashboard satu layar: logo Velum, status, durasi, endpoint,
+UI 1.0.4 menggunakan dashboard satu layar: logo Velum, status, durasi, endpoint,
 satu tombol power, kecepatan download/upload, total transfer per sesi, dan grafik
 trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.3-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.3 dan cocok dengan checksum
+  gunakan Velum-1.0.4-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.4 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -28,7 +28,7 @@ trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 | M6 | Putuskan lalu sambungkan kembali. Saat memutus, tombol memberi indikator merah. | Durasi mulai dari sesi baru dan total transfer direset. | NOT RUN |
 | M7 | Putar layar atau tinggalkan lalu kembali ke aplikasi. | Status dan durasi mengikuti tunnel; Activity tidak mereset sesi yang masih aktif. | NOT RUN |
 | M8 | Gunakan ukuran font besar/layar pendek. | dashboard tetap dalam satu layar tanpa scroll; grafik tetap tampak dan tidak ada komponen yang terpotong. | NOT RUN |
-| M9 | Pastikan koneksi WireGuard hanya menggunakan UDP 2408; saat handshake gagal, aplikasi tidak mencoba port lain. | Endpoint utama dan host alternatif tetap menggunakan UDP 2408. | NOT RUN |\n| M10 | Aktifkan TalkBack dan fokuskan tombol power. | TalkBack mengumumkan aksi Sambungkan/Putuskan sesuai keadaan. | NOT RUN |
+| M9 | Amati percobaan koneksi saat UDP 2408 tidak menghasilkan handshake. | Velum mencoba UDP 500, 1701, dan 4500 pada host consumer sebelum berpindah host; status tidak boleh menjadi tersambung tanpa handshake. | NOT RUN |\n| M10 | Aktifkan TalkBack dan fokuskan tombol power. | TalkBack mengumumkan aksi Sambungkan/Putuskan sesuai keadaan. | NOT RUN |
 
 ## Batas verifikasi
 
