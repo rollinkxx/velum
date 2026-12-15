@@ -79,10 +79,11 @@ class MainActivityLayoutTest {
                     val view = activity.findViewById<View>(id)
                     val position = IntArray(2)
                     view.getLocationOnScreen(position)
-                    assertTrue("view $id clipped left", position[0] >= rootPosition[0])
-                    assertTrue("view $id clipped right", position[0] + view.width <= rootRight)
-                    assertTrue("view $id clipped top", position[1] >= rootPosition[1])
-                    assertTrue("view $id clipped bottom", position[1] + view.height <= rootBottom)
+                    val viewName = activity.resources.getResourceEntryName(id)
+                    assertTrue("$viewName clipped left: view=${position[0]}, root=${rootPosition[0]}", position[0] >= rootPosition[0])
+                    assertTrue("$viewName clipped right: viewRight=${position[0] + view.width}, rootRight=$rootRight", position[0] + view.width <= rootRight)
+                    assertTrue("$viewName clipped top: view=${position[1]}, root=${rootPosition[1]}", position[1] >= rootPosition[1])
+                    assertTrue("$viewName clipped bottom: viewBottom=${position[1] + view.height}, rootBottom=$rootBottom", position[1] + view.height <= rootBottom)
                 }
                 val graphHeightPx = activity.findViewById<TrafficGraphView>(R.id.trafficGraph).height
                 val minimumGraphHeightPx =
