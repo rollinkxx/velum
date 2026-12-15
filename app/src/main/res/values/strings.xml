@@ -120,7 +120,7 @@
     <string name="ui_status_off">Tidak tersambung</string>
     <string name="ui_status_connecting">Menyambung…</string>
     <string name="ui_status_disconnecting">Memutuskan…</string>
-    <string name="ui_status_connected">Tersambung</string>
+    <string name="ui_status_connected">Terhubung</string>
     <string name="ui_action_connect">Sambung</string>
     <string name="ui_action_disconnect">Putuskan</string>
     <string name="ui_action_cancel">Batalkan</string>
@@ -138,6 +138,10 @@
     <string name="ui_session_total">TOTAL TRANSFER SESI INI</string>
     <string name="ui_graph_title">AKTIVITAS JARINGAN</string>
     <string name="ui_graph_legend">Hijau: ↓  ·  Biru: ↑</string>
+    <string name="ui_graph_live">● LIVE</string>
+    <string name="ui_graph_download_legend">● Download</string>
+    <string name="ui_graph_upload_legend">● Upload</string>
+    <string name="ui_graph_auto_hint">Data kecepatan diperbarui otomatis</string>
     <string name="ui_graph_description">Grafik kecepatan download dan upload selama sesi VPN.</string>
     <string name="ui_rate_suffix">%1$s/s</string>
     <string name="ui_version_value">VELUM %1$s</string>
