@@ -135,8 +135,14 @@ object VelumUpstream {
     /** Endpoint cadangan bila registrasi tidak mengembalikan endpoint. */
     const val DEFAULT_ENDPOINT = "$ENGAGE_HOST:2408"
 
-    /** Port WireGuard yang digunakan Velum: UDP 2408. */
+    /** Port WireGuard default. */
     const val WG_PORT = 2408
+
+    /**
+     * Port fallback resmi WireGuard yang didokumentasikan Cloudflare.
+     * Selalu dicoba setelah port default gagal menghasilkan handshake.
+     */
+    val WG_FALLBACK_PORTS: List<Int> = listOf(500, 1701, 4500)
 
     /**
      * Kandidat anycast WARP yang dikenal, dipakai `EndpointProbe`.
