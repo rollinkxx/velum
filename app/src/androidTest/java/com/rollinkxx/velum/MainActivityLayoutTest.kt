@@ -8,6 +8,7 @@ import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -61,6 +62,9 @@ class MainActivityLayoutTest {
             scenario.onActivity { activity ->
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
+            // Orientation changes are asynchronous; wait for the new resource layout
+            // and its first measurement before asserting view bounds.
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 val root = activity.findViewById<View>(R.id.root)
                 assertTrue(root is LinearLayout)
@@ -135,7 +139,8 @@ class MainActivityLayoutTest {
 
                 // On a short viewport the footer may be below the fold; verify it is
                 // reachable rather than requiring every section to fit simultaneously.
-                scroll.fullScroll(View.FOCUS_DOWN)
+                scroll.scrollTo(0, scroll.getChildAt(0).height)
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 val scrollPosition = IntArray(2)
                 val versionPosition = IntArray(2)
                 scroll.getLocationOnScreen(scrollPosition)
