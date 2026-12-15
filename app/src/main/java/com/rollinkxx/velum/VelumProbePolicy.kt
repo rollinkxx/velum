@@ -8,6 +8,7 @@ object VelumProbePolicy {
         ?.map(String::trim)
         ?.filter(VelumFormat::isIpLiteral)
         ?.filter(VelumAddress::isGloballyRoutable)
+        ?.filter(::isWarpIngressHost)
         ?.distinct()
         ?.take(VelumDoh.MAX_STORED)
         ?.toList()
@@ -30,7 +31,7 @@ object VelumProbePolicy {
     }
 
     fun speedEndpointFor(host: String, registrationHost: String?): String? {
-        if (host == registrationHost || !VelumFormat.isIpLiteral(host)) return null
+        if (host == registrationHost || !VelumFormat.isIpLiteral(host) || !isWarpIngressHost(host)) return null
         val safeHost = if (VelumFormat.isIpv6(host)) "[$host]" else host
         return safeHost + ":" + VelumUpstream.WG_PORT
     }
@@ -53,20 +54,46 @@ object VelumProbePolicy {
 
 
     /**
-     * Host yang boleh dipakai sebagai endpoint WireGuard: rentang ingress resmi
-     * (`162.159.192.0/24`, `162.159.193.0/24`, `2606:4700:100::/48`) atau host
-     * registrasi resmi. Endpoint tersimpan di luar daftar ini — sisa pemilihan versi
-     * lama — tidak akan pernah menghasilkan handshake.
+     * Host endpoint untuk registrasi consumer WARP. Jangan campur rentang Cloudflare
+     * One/Zero Trust (162.159.193.0/24 dan 2606:4700:100::/48): kunci registrasi
+     * consumer tidak otomatis sah pada ingress organisasi.
      */
     fun isWarpIngressHost(host: String): Boolean {
         val bersih = host.trim().lowercase().removeSurrounding("[", "]")
         if (bersih.isEmpty()) return false
         if (bersih == VelumUpstream.ENGAGE_HOST) return true
-        if (VelumFormat.isIpv4(bersih)) {
-            return bersih.startsWith("162.159.192.") || bersih.startsWith("162.159.193.")
-        }
-        if (VelumFormat.isIpv6(bersih)) return bersih.startsWith("2606:4700:100:")
+        if (VelumFormat.isIpv4(bersih)) return bersih.startsWith("162.159.192.")
+        if (VelumFormat.isIpv6(bersih)) return isConsumerWarpIpv6(bersih)
         return false
+    }
+
+    /**
+     * IPv6 consumer WARP memetakan IPv4 162.159.192.x pada 32 bit terakhir
+     * di bawah prefix 2606:4700:d0::/64. Ekspansi dilakukan sendiri agar helper
+     * murni ini tidak pernah memicu DNS lookup.
+     */
+    private fun isConsumerWarpIpv6(host: String): Boolean {
+        if (!VelumFormat.isIpv6(host)) return false
+        val halves = host.split("::", limit = 2)
+        val left = halves[0].takeIf { it.isNotEmpty() }?.split(':').orEmpty()
+        val right = if (halves.size == 2) {
+            halves[1].takeIf { it.isNotEmpty() }?.split(':').orEmpty()
+        } else {
+            emptyList()
+        }
+        val missing = 8 - left.size - right.size
+        if (missing < 0 || (halves.size == 1 && missing != 0) || (halves.size == 2 && missing < 1)) {
+            return false
+        }
+        val groups = left + List(missing) { "0" } + right
+        if (groups.size != 8) return false
+        val words = groups.map { it.toIntOrNull(16) ?: return false }
+        return words[0] == 0x2606 &&
+            words[1] == 0x4700 &&
+            words[2] == 0x00d0 &&
+            words[3] == 0 && words[4] == 0 && words[5] == 0 &&
+            words[6] == 0xa29f &&
+            words[7] in 0xc000..0xc0ff
     }
 
     /**
