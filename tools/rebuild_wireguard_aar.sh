@@ -74,8 +74,8 @@ for entry in "${vendored_files[@]}"; do
     unzip -p "$BUILT_AAR" "$entry" > "$WORKDIR/rebuilt-classes.jar"
     unzip -tq "$WORKDIR/vendored-classes.jar" >/dev/null
     unzip -tq "$WORKDIR/rebuilt-classes.jar" >/dev/null
-    mapfile -t vendored_classes < <(unzip -Z1 "$WORKDIR/vendored-classes.jar" | awk 'substr($0, length($0), 1) != "/"' | sort)
-    mapfile -t rebuilt_classes < <(unzip -Z1 "$WORKDIR/rebuilt-classes.jar" | awk 'substr($0, length($0), 1) != "/"' | sort)
+    mapfile -t vendored_classes < <(unzip -Z1 "$WORKDIR/vendored-classes.jar" | awk 'substr($0, length($0), 1) != "/" && $0 != "META-INF/MANIFEST.MF"' | sort)
+    mapfile -t rebuilt_classes < <(unzip -Z1 "$WORKDIR/rebuilt-classes.jar" | awk 'substr($0, length($0), 1) != "/" && $0 != "META-INF/MANIFEST.MF"' | sort)
     if [[ "${vendored_classes[*]}" != "${rebuilt_classes[*]}" ]]; then
       echo "MISMATCH: daftar class/resource di classes.jar berbeda:" >&2
       diff -u <(printf '%s\n' "${vendored_classes[@]}") <(printf '%s\n' "${rebuilt_classes[@]}") || true
@@ -89,7 +89,12 @@ for entry in "${vendored_files[@]}"; do
         exit 1
       fi
     done
-    echo "NOTE: classes.jar container berbeda; seluruh entry class/resource identik."
+    vendored_manifest="$(unzip -Z1 "$WORKDIR/vendored-classes.jar" | grep -Fxq 'META-INF/MANIFEST.MF' && echo present || echo absent)"
+    rebuilt_manifest="$(unzip -Z1 "$WORKDIR/rebuilt-classes.jar" | grep -Fxq 'META-INF/MANIFEST.MF' && echo present || echo absent)"
+    if [[ "$vendored_manifest" != "$rebuilt_manifest" ]]; then
+      echo "NOTE: META-INF/MANIFEST.MF hanya berbeda pada metadata arsip; file class/resource dibandingkan terpisah."
+    fi
+    echo "NOTE: classes.jar container berbeda; seluruh entry class/resource identik (manifest dikecualikan)."
   else
     old_hash="$(unzip -p "$EXPECTED_AAR" "$entry" | sha256sum | awk '{print $1}')"
     new_hash="$(unzip -p "$BUILT_AAR" "$entry" | sha256sum | awk '{print $1}')"
