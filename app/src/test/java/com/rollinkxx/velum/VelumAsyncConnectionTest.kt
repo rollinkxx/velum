@@ -53,6 +53,7 @@ class VelumAsyncConnectionTest {
         every { VelumTunnel.restart(any(), any(), any()) } just runs
         every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns emptyList()
         every { EndpointProbe.applyCandidate(any(), any(), any()) } returns true
+        every { EndpointProbe.applyPortCandidate(any(), any(), any()) } returns true
         every { EndpointProbe.promotePendingCandidate(any()) } just runs
         every { EndpointProbe.discardPendingCandidate(any()) } just runs
         every {
@@ -80,7 +81,9 @@ class VelumAsyncConnectionTest {
     }
 
     @Test
-    fun primaryFailureWithoutAlternateHostStopsWithoutTryingAnotherPort() {
+    fun primaryFailureTriesAllOfficialFallbackPortsBeforeStopping() {
+        every { prefs.effectiveEndpoint } returns "162.159.193.1:2408"
+
         val result = AtomicReference<Boolean>()
         val completed = CountDownLatch(1)
         val connection = VelumAsyncConnection(worker, watcher)
@@ -92,11 +95,21 @@ class VelumAsyncConnectionTest {
 
         awaitCalls.awaitAtLeast(1)
         handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(2)
+        assertEquals(7_000L, handshakeWaits[1])
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(3)
+        handshakeCallback.get().invoke(false)
+        awaitCalls.awaitAtLeast(4)
+        handshakeCallback.get().invoke(false)
 
         assertTrue(completed.await(1, TimeUnit.SECONDS))
         assertFalse(result.get())
-        assertEquals(1, awaitCalls.get())
-        assertEquals(listOf(1_000L), handshakeWaits.toList())
+        assertEquals(4, awaitCalls.get())
+        assertEquals(listOf(1_000L, 7_000L, 7_000L, 7_000L), handshakeWaits.toList())
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.193.1", 4500) }
         verify(exactly = 0) { EndpointProbe.applyCandidate(any(), any(), any()) }
     }
 
