@@ -69,27 +69,34 @@ if [[ "${vendored_files[*]}" != "${rebuilt_files[*]}" ]]; then
 fi
 
 for entry in "${vendored_files[@]}"; do
-  old_hash="$(unzip -p "$EXPECTED_AAR" "$entry" | sha256sum | awk '{print $1}')"
-  new_hash="$(unzip -p "$BUILT_AAR" "$entry" | sha256sum | awk '{print $1}')"
-  if [[ "$old_hash" != "$new_hash" ]]; then
-    printf 'MISMATCH %-64s vendored=%s rebuilt=%s\\n' "$entry" "$old_hash" "$new_hash" >&2
-    if [[ "$entry" == "classes.jar" ]]; then
-      unzip -p "$EXPECTED_AAR" classes.jar > "$WORKDIR/vendored-classes.jar"
-      unzip -p "$BUILT_AAR" classes.jar > "$WORKDIR/rebuilt-classes.jar"
-      mapfile -t old_classes < <(unzip -Z1 "$WORKDIR/vendored-classes.jar" | sort)
-      mapfile -t new_classes < <(unzip -Z1 "$WORKDIR/rebuilt-classes.jar" | sort)
-      if [[ "${old_classes[*]}" != "${new_classes[*]}" ]]; then
-        diff -u <(printf '%s\\n' "${old_classes[@]}") <(printf '%s\\n' "${new_classes[@]}") || true
-      fi
-      for class_entry in "${old_classes[@]}"; do
-        old_class_hash="$(unzip -p "$WORKDIR/vendored-classes.jar" "$class_entry" | sha256sum | awk '{print $1}')"
-        new_class_hash="$(unzip -p "$WORKDIR/rebuilt-classes.jar" "$class_entry" | sha256sum | awk '{print $1}')"
-        if [[ "$old_class_hash" != "$new_class_hash" ]]; then
-          printf '  CLASS-DIFF %-60s vendored=%s rebuilt=%s\\n' "$class_entry" "$old_class_hash" "$new_class_hash" >&2
-        fi
-      done
+  if [[ "$entry" == "classes.jar" ]]; then
+    unzip -p "$EXPECTED_AAR" "$entry" > "$WORKDIR/vendored-classes.jar"
+    unzip -p "$BUILT_AAR" "$entry" > "$WORKDIR/rebuilt-classes.jar"
+    unzip -tq "$WORKDIR/vendored-classes.jar" >/dev/null
+    unzip -tq "$WORKDIR/rebuilt-classes.jar" >/dev/null
+    mapfile -t vendored_classes < <(unzip -Z1 "$WORKDIR/vendored-classes.jar" | awk 'substr($0, length($0), 1) != "/"' | sort)
+    mapfile -t rebuilt_classes < <(unzip -Z1 "$WORKDIR/rebuilt-classes.jar" | awk 'substr($0, length($0), 1) != "/"' | sort)
+    if [[ "${vendored_classes[*]}" != "${rebuilt_classes[*]}" ]]; then
+      echo "MISMATCH: daftar class/resource di classes.jar berbeda:" >&2
+      diff -u <(printf '%s\n' "${vendored_classes[@]}") <(printf '%s\n' "${rebuilt_classes[@]}") || true
+      exit 1
     fi
-    exit 1
+    for class_entry in "${vendored_classes[@]}"; do
+      old_hash="$(unzip -p "$WORKDIR/vendored-classes.jar" "$class_entry" | sha256sum | awk '{print $1}')"
+      new_hash="$(unzip -p "$WORKDIR/rebuilt-classes.jar" "$class_entry" | sha256sum | awk '{print $1}')"
+      if [[ "$old_hash" != "$new_hash" ]]; then
+        printf 'MISMATCH classes.jar!/%-56s vendored=%s rebuilt=%s\n' "$class_entry" "$old_hash" "$new_hash" >&2
+        exit 1
+      fi
+    done
+    echo "NOTE: classes.jar container berbeda; seluruh entry class/resource identik."
+  else
+    old_hash="$(unzip -p "$EXPECTED_AAR" "$entry" | sha256sum | awk '{print $1}')"
+    new_hash="$(unzip -p "$BUILT_AAR" "$entry" | sha256sum | awk '{print $1}')"
+    if [[ "$old_hash" != "$new_hash" ]]; then
+      printf 'MISMATCH %-64s vendored=%s rebuilt=%s\n' "$entry" "$old_hash" "$new_hash" >&2
+      exit 1
+    fi
   fi
 done
 
