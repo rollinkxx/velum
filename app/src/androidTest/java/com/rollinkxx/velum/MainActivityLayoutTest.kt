@@ -60,6 +60,19 @@ class MainActivityLayoutTest {
     }
 
     @Test
+    fun grafikOtomatisTanpaKontrolSentuhDanMemakaiDuaSparkline() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val graph = activity.findViewById<TrafficGraphView>(R.id.trafficGraph)
+                assertFalse("grafik hanya untuk pemantauan otomatis", graph.isClickable)
+                assertFalse("grafik tidak menyediakan long-press", graph.isLongClickable)
+                assertNotNull(activity.findViewById<TrafficSparklineView>(R.id.rxSparkline))
+                assertNotNull(activity.findViewById<TrafficSparklineView>(R.id.txSparkline))
+            }
+        }
+    }
+
+    @Test
     fun landscapeDashboardKeepsPrimaryComponentsInsideViewport() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
