@@ -143,18 +143,18 @@ object VelumProbePolicy {
     }
 
     /**
-     * Registrasi lama menyimpan `engage.cloudflareclient.com:2408` (domain). Klien resmi
-     * tidak me-resolve nama itu lewat DNS; di sini domain tsb diganti IPv4 anycast statis
-     * pertama supaya tunnel tidak bergantung pada DNS jaringan. Endpoint lain (termasuk
-     * pilihan manual, yang tidak melewati fungsi ini) dibiarkan.
+     * Endpoint otomatis harus berasal dari ingress consumer WARP. Domain registrasi
+     * dan alamat lama dari pool Zero Trust (mis. 162.159.193.1) dipetakan ke IPv4
+     * consumer pertama. Endpoint manual tidak melewati fungsi ini dan tetap dihormati.
      */
     fun avoidEngageDns(endpoint: String?): String? {
         if (endpoint == null) return null
-        if (!VelumFormat.hostPart(endpoint).equals(VelumUpstream.ENGAGE_HOST, ignoreCase = true)) {
-            return forceWireGuardPort(endpoint)
+        val host = VelumFormat.hostPart(endpoint)
+        if (host.equals(VelumUpstream.ENGAGE_HOST, ignoreCase = true) || !isWarpIngressHost(host)) {
+            val ip = VelumUpstream.CANDIDATES.firstOrNull(VelumFormat::isIpv4) ?: return null
+            return "$ip:" + VelumUpstream.WG_PORT
         }
-        val ip = VelumUpstream.CANDIDATES.firstOrNull(VelumFormat::isIpv4) ?: return forceWireGuardPort(endpoint)
-        return ip + ":" + VelumUpstream.WG_PORT
+        return forceWireGuardPort(endpoint)
     }
 
     /**
