@@ -184,8 +184,8 @@ class VelumProbePolicyTest {
         // setelah restart. Hanya port nonstandar dari cache yang dinormalisasi ke 2408.
         assertEquals("162.159.192.1:500",
             VelumProbePolicy.allowedStoredEndpoint("162.159.192.1:500"))
-        assertEquals("[2606:4700:100::1]:4500",
-            VelumProbePolicy.allowedStoredEndpoint("[2606:4700:100::1]:4500"))
+        assertEquals("[2606:4700:d0::a29f:c001]:4500",
+            VelumProbePolicy.allowedStoredEndpoint("[2606:4700:d0::a29f:c001]:4500"))
         assertEquals("162.159.192.1:2408",
             VelumProbePolicy.allowedStoredEndpoint("162.159.192.1:444"))
     }
