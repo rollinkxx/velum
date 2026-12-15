@@ -28,6 +28,12 @@ class VelumPortFallbackTest {
     }
 
     @Test
+    fun rejectsCloudflareOneIngressForConsumerRegistration() {
+        assertNull(VelumPortFallback.endpointFor("162.159.193.1", 500))
+        assertNull(VelumPortFallback.endpointFor("2606:4700:100::1", 500))
+    }
+
+    @Test
     fun rejectsNonIngressHostAndUnsupportedPort() {
         assertNull(VelumPortFallback.endpointFor("192.0.2.1", 500))
         assertNull(VelumPortFallback.endpointFor("162.159.192.1", 443))
