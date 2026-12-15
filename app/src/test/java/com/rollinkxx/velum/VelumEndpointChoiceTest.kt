@@ -18,7 +18,7 @@ import org.junit.Test
 class VelumEndpointChoiceTest {
 
     private val ipA = "162.159.192.1"
-    private val ipB = "162.159.193.1"
+    private val ipB = "162.159.192.2"
     private val regHost = "engage.cloudflareclient.com"
 
     private fun putar(
@@ -104,7 +104,7 @@ class VelumEndpointChoiceTest {
 
     @Test
     fun pemenangLiteralIpv6_speedEndpointDibungkusKurungSiku() {
-        val ipv6 = "2606:4700:d0::1"
+        val ipv6 = "2606:4700:d0::a29f:c001"
         val d = putar(listOf(ipv6), current = ipA)
         assertEquals(ipv6, d.host)
         assertEquals("[$ipv6]:${VelumUpstream.WG_PORT}", d.speedEndpoint)
