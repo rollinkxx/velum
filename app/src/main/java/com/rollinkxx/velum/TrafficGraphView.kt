@@ -11,7 +11,6 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
 import java.util.Locale
-import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
@@ -34,7 +33,7 @@ class TrafficGraphView @JvmOverloads constructor(
     private val samples = ArrayDeque<Sample>()
     private val density = resources.displayMetrics.density
     private val scaledDensity = resources.displayMetrics.scaledDensity
-    private val labelWidth = 48f * density
+    private val labelWidth = 60f * density
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.card_stroke)
@@ -176,26 +175,38 @@ class TrafficGraphView @JvmOverloads constructor(
 
     private fun calculateScale(peakBytes: Long): AxisScale {
         val safePeak = peakBytes.coerceAtLeast(1L).toDouble()
-        val unitPower = when {
+        var unitPower = when {
             safePeak >= GIB -> 3
             safePeak >= MIB -> 2
             safePeak >= KIB -> 1
             else -> 0
         }
-        val multiplier = 1024.0.pow(unitPower)
-        val peakInUnit = safePeak / multiplier
-        val rawStep = (peakInUnit / 3.0).coerceAtLeast(0.0001)
-        val magnitude = 10.0.pow(floor(log10(rawStep)))
-        val normalized = rawStep / magnitude
-        val niceStep = when {
-            normalized <= 1.0 -> 1.0
-            normalized <= 2.0 -> 2.0
-            normalized <= 2.5 -> 2.5
-            normalized <= 5.0 -> 5.0
-            else -> 10.0
-        } * magnitude
-        val step = niceStep.coerceAtLeast(1.0 / 1024.0)
-        return AxisScale(unitPower, step, step * 3.0 * multiplier)
+        var step: Double
+        var maxBytes: Double
+        while (true) {
+            val multiplier = 1024.0.pow(unitPower)
+            val peakInUnit = safePeak / multiplier
+            val rawStep = (peakInUnit / 3.0).coerceAtLeast(0.0001)
+            val magnitude = 10.0.pow(floor(log10(rawStep)))
+            val normalized = rawStep / magnitude
+            val niceStep = when {
+                normalized <= 1.0 -> 1.0
+                normalized <= 2.0 -> 2.0
+                normalized <= 2.5 -> 2.5
+                normalized <= 5.0 -> 5.0
+                else -> 10.0
+            } * magnitude
+            step = if (unitPower == 0) niceStep.coerceAtLeast(1.0) else niceStep.coerceAtLeast(1.0 / 1024.0)
+            maxBytes = step * 3.0 * multiplier
+            // Jika pembulatan sumbu melewati batas 1024, naikkan unit agar
+            // label tetap ringkas dan tidak menampilkan angka seperti 1.500 KB/s.
+            if (maxBytes >= multiplier * 1024.0 && unitPower < 3) {
+                unitPower++
+            } else {
+                break
+            }
+        }
+        return AxisScale(unitPower, step, maxBytes)
     }
 
     private fun formatAxis(value: Double, unitPower: Int): String {
@@ -237,7 +248,7 @@ class TrafficSparklineView @JvmOverloads constructor(
 
     private val values = ArrayDeque<Long>()
     private val density = resources.displayMetrics.density
-    private val color = ContextCompat.getColor(context, R.color.download)
+    private var color = ContextCompat.getColor(context, R.color.download)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         strokeWidth = 2f * density
@@ -251,6 +262,12 @@ class TrafficSparklineView @JvmOverloads constructor(
         isClickable = false
         isFocusable = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    fun setSeriesColor(newColor: Int) {
+        color = newColor
+        line.color = newColor
+        invalidate()
     }
 
     fun clearSamples() {
