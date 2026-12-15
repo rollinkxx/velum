@@ -7,13 +7,21 @@ on:
     paths:
       - "third_party/wireguard-tunnel/**"
       - "tools/rebuild_wireguard_aar.sh"
+      - "docs/audits/**"
+      - "docs/uji-prarilis.md"
+      - "CHANGELOG.md"
       - ".github/workflows/wireguard-aar-rebuild.yml"
+      - ".github/workflows/publish-release.yml"
   pull_request:
     branches: ["main"]
     paths:
       - "third_party/wireguard-tunnel/**"
       - "tools/rebuild_wireguard_aar.sh"
+      - "docs/audits/**"
+      - "docs/uji-prarilis.md"
+      - "CHANGELOG.md"
       - ".github/workflows/wireguard-aar-rebuild.yml"
+      - ".github/workflows/publish-release.yml"
 
 permissions:
   contents: read
