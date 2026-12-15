@@ -27,6 +27,13 @@ object VelumFormat {
         return String.format(Locale.US, "%.2f GB", mb / 1024.0).replace('.', ',')
     }
 
+    /**
+     * Memformat laju trafik tanpa mengubah byte menjadi bit.
+     * Satuan naik otomatis mengikuti besar nilai: B/s, KB/s, MB/s, atau GB/s.
+     */
+    fun formatRate(bytesPerSecond: Long): String =
+        "${formatBytes(bytesPerSecond.coerceAtLeast(0L))}/s"
+
     /** Memformat durasi (ms) ke `mm:ss` atau `h:mm:ss` bila lebih dari satu jam. */
     fun formatDuration(ms: Long): String {
         val totalSec = (ms / 1000).coerceAtLeast(0)
