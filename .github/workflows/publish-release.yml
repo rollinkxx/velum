@@ -96,10 +96,13 @@ jobs:
           runs=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100")
           infra=$(jq -r '[.workflow_runs[] | select(.name == "Android tests (infrastructure)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
           vpn=$(jq -r '[.workflow_runs[] | select(.name == "VPN integration (real Cloudflare)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
+          aar=$(jq -r '[.workflow_runs[] | select(.name == "WireGuard AAR source rebuild" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
           [ -n "$infra" ] || { echo "::error::Android tests (infrastructure) belum sukses pada $TAG_SHA"; exit 1; }
           [ -n "$vpn" ] || { echo "::error::VPN integration (real Cloudflare) belum sukses pada $TAG_SHA"; exit 1; }
+          [ -n "$aar" ] || { echo "::error::WireGuard AAR source rebuild belum sukses pada $TAG_SHA"; exit 1; }
           echo "Android tests (infrastructure): run $infra"
           echo "VPN integration (real Cloudflare): run $vpn"
+          echo "WireGuard AAR source rebuild: run $aar"
 
 
       - name: Setup Android SDK
