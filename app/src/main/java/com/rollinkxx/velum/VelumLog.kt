@@ -39,6 +39,10 @@ object VelumLog {
     @Volatile
     internal var verboseEnabled: Boolean = BuildConfig.DEBUG
 
+    /** Stack trace hanya boleh masuk logcat pada build debug. */
+    @Volatile
+    internal var errorDetailsEnabled: Boolean = BuildConfig.DEBUG
+
     /**
      * Tujuan akhir setiap pesan. Bawaannya platform `android.util.Log`; unit test
      * menggantinya dengan penadah (JVM tidak punya `android.util.Log`, dan tidak akan
@@ -124,12 +128,12 @@ object VelumLog {
     /** Peringatan — kegagalan nyata tanpa data sensitif; menyala di semua build. */
     fun w(tag: String, message: String, tr: Throwable? = null) {
         record(LEVEL_W, tag, message, tr)
-        sink(LEVEL_W, tag, message, tr)
+        sink(LEVEL_W, tag, message, if (errorDetailsEnabled) tr else null)
     }
 
     /** Galat — kegagalan serius tanpa data sensitif; menyala di semua build. */
     fun e(tag: String, message: String, tr: Throwable? = null) {
         record(LEVEL_E, tag, message, tr)
-        sink(LEVEL_E, tag, message, tr)
+        sink(LEVEL_E, tag, message, if (errorDetailsEnabled) tr else null)
     }
 }
