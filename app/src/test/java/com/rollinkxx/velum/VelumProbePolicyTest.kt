@@ -17,20 +17,20 @@ class VelumProbePolicyTest {
     @Test
     fun effectiveEndpoint_mengikutiUrutanPendingWorkingSpeedRegistrasi() {
         assertEquals(
-            "pending:2408",
-            VelumProbePolicy.effectiveEndpoint(null, "pending:2", "working:3", "speed:4", "reg:5")
+            "162.159.192.2:2408",
+            VelumProbePolicy.effectiveEndpoint(null, "162.159.192.2:2", "162.159.192.3:3", "162.159.192.4:4", "162.159.192.5:5")
         )
         assertEquals(
-            "working:2408",
-            VelumProbePolicy.effectiveEndpoint(null, null, "working:3", "speed:4", "reg:5")
+            "162.159.192.3:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, "162.159.192.3:3", "162.159.192.4:4", "162.159.192.5:5")
         )
         assertEquals(
-            "speed:2408",
-            VelumProbePolicy.effectiveEndpoint(null, null, null, "speed:4", "reg:5")
+            "162.159.192.4:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, null, "162.159.192.4:4", "162.159.192.5:5")
         )
         assertEquals(
-            "reg:2408",
-            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "reg:5")
+            "162.159.192.5:2408",
+            VelumProbePolicy.effectiveEndpoint(null, null, null, null, "162.159.192.5:5")
         )
         assertNull(VelumProbePolicy.effectiveEndpoint(null, null, null, null, null))
     }
@@ -196,7 +196,9 @@ class VelumProbePolicyTest {
 
     @Test
     fun avoidEngageDns_endpointLainDibiarkan() {
-        assertEquals("162.159.192.1:2408", VelumProbePolicy.avoidEngageDns("162.159.192.1:2408"))
+        assertEquals("162.159.192.2:2408", VelumProbePolicy.avoidEngageDns("162.159.192.2:2408"))
+        assertEquals("162.159.192.1:2408", VelumProbePolicy.avoidEngageDns("162.159.193.1:2408"))
+        assertEquals("162.159.192.1:2408", VelumProbePolicy.avoidEngageDns("engage.cloudflareclient.com:2408"))
         assertNull(VelumProbePolicy.avoidEngageDns(null))
     }
 }
