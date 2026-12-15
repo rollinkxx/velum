@@ -139,6 +139,8 @@
     <string name="ui_graph_title">AKTIVITAS JARINGAN</string>
     <string name="ui_graph_legend">Hijau: ↓  ·  Biru: ↑</string>
     <string name="ui_graph_live">● LIVE</string>
+    <string name="ui_graph_waiting">● MENUNGGU</string>
+    <string name="ui_graph_paused">● JEDA</string>
     <string name="ui_graph_download_legend">● Download</string>
     <string name="ui_graph_upload_legend">● Upload</string>
     <string name="ui_graph_auto_hint">Data kecepatan diperbarui otomatis</string>
