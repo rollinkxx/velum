@@ -15,9 +15,27 @@ Fork ini **tidak mengubah implementasi WireGuard native**. AAR hanya mengganti k
 ## Provenance
 
 - Upstream: `https://github.com/WireGuard/wireguard-android`
-- Upstream tag: `1.0.20260102`
+- Upstream tag: `1.0.20260102` (signed tag object `3831cab2da844319291459308a6e535d36dde4b3`)
+- Resolved upstream commit: `09b75c2bd37f749e2a8c85876394854113c74be7`
 - Patch source: [`foreground-service.patch`](foreground-service.patch)
 - Artifact: `app/libs/tunnel-1.0.20260102-velum1.aar`
 - Checksum: [`SHA256SUMS`](SHA256SUMS)
 
 Setiap pembaruan dependency wajib mengulang inspeksi bytecode/source `GoBackend`, memastikan `setContentIntent` menunjuk ke `MainActivity`, menerapkan patch secara eksplisit, membangun ulang AAR, memperbarui checksum, lalu menjalankan `testDebugUnitTest`, `lintDebug`, dan `assemblePreview`.
+
+## Rebuild and integrity verification
+
+Run `tools/rebuild_wireguard_aar.sh` from the repository root on a machine with
+Git, JDK 17, Android SDK/NDK, CMake, and the toolchain required by the pinned
+upstream project. The script checks out the immutable upstream commit above,
+initializes its submodules, applies the checked-in patch, builds
+`:tunnel:assembleRelease`, and compares the result byte-for-byte with the
+vendored AAR. It never overwrites the vendored binary.
+
+The checked-in SHA-256 is an integrity check for the artifact currently in the
+repository; by itself it is **not** proof that the AAR was produced from the
+published source. A rebuild that differs must be investigated (especially
+NDK/CMake/SDK versions and ZIP metadata) before updating the binary or checksum.
+The original build environment's exact NDK revision is not currently recorded,
+so bit-for-bit reproducibility remains unverified until the script succeeds in
+a documented, pinned environment.
