@@ -64,13 +64,13 @@ if [[ "$actual" != "$expected" ]]; then
   mapfile -t rebuilt_entries < <(unzip -Z1 "$BUILT_AAR" | sort)
   if [[ "${entries[*]}" != "${rebuilt_entries[*]}" ]]; then
     echo "Daftar entry AAR berbeda:" >&2
-    diff -u <(printf '%s\\n' "${entries[@]}") <(printf '%s\\n' "${rebuilt_entries[@]}") || true
+    diff -u <(printf '%s\n' "${entries[@]}") <(printf '%s\n' "${rebuilt_entries[@]}") || true
   fi
   for entry in "${entries[@]}"; do
     old_hash="$(unzip -p "$EXPECTED_AAR" "$entry" | sha256sum | awk '{print $1}')"
     new_hash="$(unzip -p "$BUILT_AAR" "$entry" | sha256sum | awk '{print $1}')"
     if [[ "$old_hash" != "$new_hash" ]]; then
-      printf '  DIFF %-64s vendored=%s rebuilt=%s\\n' "$entry" "$old_hash" "$new_hash" >&2
+      printf '  DIFF %-64s vendored=%s rebuilt=%s\n' "$entry" "$old_hash" "$new_hash" >&2
     fi
   done
   echo "Jangan menimpa AAR otomatis; selidiki toolchain/build metadata terlebih dahulu." >&2
