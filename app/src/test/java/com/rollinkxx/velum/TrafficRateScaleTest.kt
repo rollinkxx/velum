@@ -10,7 +10,7 @@ class TrafficRateScaleTest {
     fun trafikKecilTetapMemakaiBytePerDetik() {
         val scale = TrafficRateScale.fromPeakBytesPerSecond(400L)
 
-        assertEquals("B/s", scale.unit)
+        assertEquals("B", scale.unit)
         assertEquals(200.0, scale.step, 0.0)
         assertEquals(600.0, scale.maxBytesPerSecond, 0.0)
         assertEquals("200 B/s", scale.labelAt(1))
@@ -21,7 +21,7 @@ class TrafficRateScaleTest {
     fun puncakDekatSatuKibDipromosikanAgarSumbuTidakMenjadiEmpatDigit() {
         val scale = TrafficRateScale.fromPeakBytesPerSecond(800L)
 
-        assertEquals("KB/s", scale.unit)
+        assertEquals("KB", scale.unit)
         assertEquals(0.5, scale.step, 0.000001)
         assertEquals(1.5 * 1024.0, scale.maxBytesPerSecond, 0.000001)
         assertEquals("0,5 KB/s", scale.labelAt(1))
@@ -33,9 +33,9 @@ class TrafficRateScaleTest {
         val mega = TrafficRateScale.fromPeakBytesPerSecond(1_572_864L)
         val giga = TrafficRateScale.fromPeakBytesPerSecond(1_073_741_824L)
 
-        assertEquals("MB/s", mega.unit)
+        assertEquals("MB", mega.unit)
         assertEquals("1,5 MB/s", mega.labelAt(3))
-        assertEquals("GB/s", giga.unit)
+        assertEquals("GB", giga.unit)
         assertEquals("1,5 GB/s", giga.labelAt(3))
     }
 
@@ -44,7 +44,7 @@ class TrafficRateScaleTest {
         val zero = TrafficRateScale.fromPeakBytesPerSecond(0L)
         val negative = TrafficRateScale.fromPeakBytesPerSecond(-100L)
 
-        assertEquals("B/s", zero.unit)
+        assertEquals("B", zero.unit)
         assertEquals("0 B/s", zero.labelAt(0))
         assertEquals("3 B/s", zero.labelAt(3))
         assertEquals(zero.maxBytesPerSecond, negative.maxBytesPerSecond, 0.0)
