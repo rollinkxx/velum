@@ -55,6 +55,24 @@ actual="$(sha256sum "$BUILT_AAR" | awk '{print $1}')"
 }
 if [[ "$actual" != "$expected" ]]; then
   echo "MISMATCH: source rebuild=$actual, vendored=$expected" >&2
+  echo "Rincian checksum per entry AAR (source vs vendored):" >&2
+  if ! command -v unzip >/dev/null 2>&1; then
+    echo "ERROR: unzip diperlukan untuk diagnosis entry AAR." >&2
+    exit 1
+  fi
+  mapfile -t entries < <(unzip -Z1 "$EXPECTED_AAR" | sort)
+  mapfile -t rebuilt_entries < <(unzip -Z1 "$BUILT_AAR" | sort)
+  if [[ "${entries[*]}" != "${rebuilt_entries[*]}" ]]; then
+    echo "Daftar entry AAR berbeda:" >&2
+    diff -u <(printf '%s\\n' "${entries[@]}") <(printf '%s\\n' "${rebuilt_entries[@]}") || true
+  fi
+  for entry in "${entries[@]}"; do
+    old_hash="$(unzip -p "$EXPECTED_AAR" "$entry" | sha256sum | awk '{print $1}')"
+    new_hash="$(unzip -p "$BUILT_AAR" "$entry" | sha256sum | awk '{print $1}')"
+    if [[ "$old_hash" != "$new_hash" ]]; then
+      printf '  DIFF %-64s vendored=%s rebuilt=%s\\n' "$entry" "$old_hash" "$new_hash" >&2
+    fi
+  done
   echo "Jangan menimpa AAR otomatis; selidiki toolchain/build metadata terlebih dahulu." >&2
   exit 1
 fi
