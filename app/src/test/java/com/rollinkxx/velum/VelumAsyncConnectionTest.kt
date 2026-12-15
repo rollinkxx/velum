@@ -107,9 +107,9 @@ class VelumAsyncConnectionTest {
         assertFalse(result.get())
         assertEquals(4, awaitCalls.get())
         assertEquals(listOf(1_000L, 7_000L, 7_000L, 7_000L), handshakeWaits.toList())
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 500) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 1701) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 4500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
         verify(exactly = 0) { EndpointProbe.applyCandidate(any(), any(), any()) }
     }
 
@@ -149,9 +149,9 @@ class VelumAsyncConnectionTest {
         verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
         verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
         verify { EndpointProbe.applyCandidate(prefs, "162.159.192.2", "162.159.192.1") }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 500) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 1701) }
-        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.1", 4500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 500) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 1701) }
+        verify { EndpointProbe.applyPortCandidate(prefs, "162.159.192.2", 4500) }
     }
 
     @Test
