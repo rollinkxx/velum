@@ -1,0 +1,47 @@
+name: WireGuard AAR source rebuild
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "third_party/wireguard-tunnel/**"
+      - "tools/rebuild_wireguard_aar.sh"
+      - ".github/workflows/wireguard-aar-rebuild.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wireguard-aar-rebuild-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    name: Rebuild vendored AAR from pinned source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Catat toolchain native yang tersedia
+        run: |
+          java -version
+          ./gradlew --version
+          sdkmanager --list_installed
+          cmake --version || true
+          go version || true
+
+      - name: Rebuild dan bandingkan AAR
+        run: bash tools/rebuild_wireguard_aar.sh
