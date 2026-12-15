@@ -369,11 +369,11 @@
                 <com.rollinkxx.velum.TrafficGraphView
                     android:id="@+id/trafficGraph"
                     android:layout_width="match_parent"
-                    android:layout_height="210dp"
+                    android:layout_height="130dp"
                     android:layout_marginTop="8dp"
                     android:contentDescription="@string/ui_graph_description"
                     android:importantForAccessibility="yes"
-                    android:minHeight="140dp" />
+                    android:minHeight="110dp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
