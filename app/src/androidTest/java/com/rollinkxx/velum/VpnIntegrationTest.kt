@@ -162,6 +162,27 @@ class VpnIntegrationTest {
             // hanya sempat UP sesaat ketika dialog izin VPN selesai.
             assertTunnelStable("setelah trace dan DNS canary", sessionStartedAtMs)
 
+            // Simulasikan sesi yang tidak menerima trafik aplikasi selama beberapa saat.
+            // Setelah idle, tunnel harus tetap UP dan harus mampu mengalirkan trafik lagi.
+            Thread.sleep(15_000)
+            assertTunnelStable("setelah idle 15 detik", sessionStartedAtMs)
+            val afterIdleBaseline = VelumTunnel.traffic(context)
+                ?: throw AssertionError("Statistik tunnel tidak tersedia setelah idle")
+            val postIdleTrace = VelumApi.fetchTrace()
+            assertTrue(
+                "Egress WARP hilang setelah periode idle: " +
+                    postIdleTrace.warp + "/" + postIdleTrace.colo,
+                VelumTrace.isWarpActive(postIdleTrace)
+            )
+            assertTrue(
+                "Tunnel tidak mengalirkan TX/RX lagi setelah idle",
+                waitFor(10_000) {
+                    val current = VelumTunnel.traffic(context) ?: return@waitFor false
+                    current.txBytes > afterIdleBaseline.txBytes &&
+                        current.rxBytes > afterIdleBaseline.rxBytes
+                }
+            )
+
             // Activity dipindah ke latar (bukan dihancurkan). VPN foreground harus
             // tetap membawa trafik selama pengguna keluar dari layar utama.
             scenario.moveToState(Lifecycle.State.CREATED)
