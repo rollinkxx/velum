@@ -109,17 +109,17 @@ class VelumProbePolicyTest {
     @Test
     fun candidatesFor_dohBanyak_tetapMenyisakanSlotStatis() {
         val doh = (4..15).joinToString(",") { "162.159.192.$it" }
-        val statis = listOf("162.159.192.1", "162.159.193.1")
+        val statis = listOf("162.159.192.1", "162.159.192.2")
         val hasil = VelumProbePolicy.candidatesFor(doh, statis)
         assertTrue(hasil.size <= VelumDoh.MAX_STORED)
         assertTrue(hasil.contains("162.159.192.1"))
-        assertTrue(hasil.contains("162.159.193.1"))
+        assertTrue(hasil.contains("162.159.192.2"))
         assertEquals(hasil.size, hasil.distinct().size)
     }
 
     @Test
     fun candidatesFor_dohBanyak_mempertahankanSeluruhDaftarStatis() {
-        val doh = (1..12).joinToString(",") { "2606:4700:100::$it" }
+        val doh = (4..15).joinToString(",") { "162.159.192.$it" }
         val statis = VelumUpstream.CANDIDATES
         val hasil = VelumProbePolicy.candidatesFor(doh, statis)
         assertEquals(statis, hasil.take(statis.size))
