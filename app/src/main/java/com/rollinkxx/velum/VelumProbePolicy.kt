@@ -22,10 +22,11 @@ object VelumProbePolicy {
      */
     fun candidatesFor(dohRaw: String?, static: List<String>): List<String> {
         val doh = sanitizeDohCandidates(dohRaw)
-        if (doh.isEmpty()) return static
-        if (static.isEmpty()) return doh
+        val safeStatic = static.filter(::isWarpIngressHost)
+        if (doh.isEmpty()) return safeStatic
+        if (safeStatic.isEmpty()) return doh
         val merged = LinkedHashSet<String>()
-        merged.addAll(static)
+        merged.addAll(safeStatic)
         merged.addAll(doh)
         return merged.take(VelumDoh.MAX_STORED).toList()
     }
