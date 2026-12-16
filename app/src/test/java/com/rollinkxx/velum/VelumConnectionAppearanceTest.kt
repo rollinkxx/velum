@@ -8,7 +8,7 @@ class VelumConnectionAppearanceTest {
     fun disconnectedUsesNeutralButtonAndStatus() {
         assertEquals(R.drawable.bg_power_button_off,
             VelumConnectionAppearance.buttonBackground(ConnectionUiState.IDLE, false))
-        assertEquals(R.color.off, VelumConnectionAppearance.statusColor(ConnectionUiState.IDLE, false))
+        assertEquals(R.color.danger, VelumConnectionAppearance.statusColor(ConnectionUiState.IDLE, false))
     }
 
     @Test

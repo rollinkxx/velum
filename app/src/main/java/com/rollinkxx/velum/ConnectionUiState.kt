@@ -52,6 +52,6 @@ internal object VelumConnectionAppearance {
     fun statusColor(state: ConnectionUiState, tunnelUp: Boolean): Int = when (state) {
         ConnectionUiState.CONNECTING -> R.color.warning
         ConnectionUiState.DISCONNECTING -> R.color.danger
-        ConnectionUiState.IDLE -> if (tunnelUp) R.color.ok else R.color.off
+        ConnectionUiState.IDLE -> if (tunnelUp) R.color.ok else R.color.danger
     }
 }

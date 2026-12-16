@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -27,6 +28,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var endpointView: TextView
     private lateinit var messageView: TextView
     private lateinit var statusDotView: TextView
+    private lateinit var statusIconView: ImageView
+    private lateinit var statePillView: TextView
+    private lateinit var liveCardTitleView: TextView
     private lateinit var actionButton: Button
     private lateinit var actionHintView: TextView
     private lateinit var resetView: TextView
@@ -81,6 +85,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         endpointView = findViewById(R.id.endpoint)
         messageView = findViewById(R.id.message)
         statusDotView = findViewById(R.id.statusDot)
+        statusIconView = findViewById(R.id.statusIcon)
+        statePillView = findViewById(R.id.statePill)
         actionButton = findViewById(R.id.action)
         actionHintView = findViewById(R.id.actionHint)
         resetView = findViewById(R.id.reset)
@@ -91,6 +97,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txTotalView = findViewById(R.id.txTotal)
         totalTransferView = findViewById(R.id.totalTransfer)
         liveBadgeView = findViewById(R.id.liveBadge)
+        liveCardTitleView = findViewById(R.id.liveCardTitle)
         liveBarDown = findViewById(R.id.liveBarDown)
         liveBarUp = findViewById(R.id.liveBarUp)
         versionView = findViewById(R.id.version)
@@ -241,7 +248,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 controller.state == Tunnel.State.UP
             )
         )
-        statusView.setTextColor(color)
+        statusView.setTextColor(ContextCompat.getColor(this, R.color.fg))
         statusDotView.setTextColor(color)
     }
 
@@ -250,7 +257,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun setMessage(text: String) {
-        messageView.text = text
+        messageView.text = if (text.isEmpty() && controller.connectionState == ConnectionUiState.CONNECTING) {
+            getString(R.string.ui_hint_connecting)
+        } else {
+            text
+        }
     }
 
     override fun setTestTextRes(resId: Int) = Unit
@@ -268,24 +279,64 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             }
         )
         applyStatusColor()
+        statusIconView.setImageResource(
+            when {
+                up -> R.drawable.ic_state_connected
+                phase == ConnectionUiState.CONNECTING -> R.drawable.ic_state_connecting
+                else -> R.drawable.ic_state_off
+            }
+        )
+        statusIconView.setBackgroundResource(
+            if (up) R.drawable.bg_status_glow_on else R.drawable.bg_status_glow_off
+        )
+
+        val pillText = when (phase) {
+            ConnectionUiState.CONNECTING -> R.string.ui_pill_waiting
+            ConnectionUiState.DISCONNECTING -> R.string.ui_pill_disconnecting
+            ConnectionUiState.IDLE -> if (up) R.string.ui_pill_active else R.string.ui_pill_connect
+        }
+        statePillView.setText(pillText)
+        statePillView.setTextColor(
+            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.fg else R.color.gold_bright)
+        )
+        statePillView.setBackgroundResource(
+            if (up && phase == ConnectionUiState.IDLE) R.drawable.bg_pill_green else R.drawable.bg_pill_gold
+        )
+
         actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
-        actionButton.setTextColor(ContextCompat.getColor(this, R.color.fg))
+        actionButton.setTextColor(
+            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.fg else R.color.gold_bright)
+        )
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
-        actionButton.text = if (phase == ConnectionUiState.IDLE) getString(R.string.ui_power_symbol) else "…"
+        actionButton.text = when (phase) {
+            ConnectionUiState.CONNECTING -> getString(R.string.ui_status_connecting)
+            ConnectionUiState.DISCONNECTING -> getString(R.string.ui_status_disconnecting)
+            ConnectionUiState.IDLE -> getString(if (up) R.string.btn_disconnect else R.string.btn_connect)
+        }
+        val iconRes = if (phase == ConnectionUiState.CONNECTING) R.drawable.ic_action_refresh else R.drawable.ic_action_power
+        val icon = ContextCompat.getDrawable(this, iconRes)?.mutate()
+        icon?.setTint(
+            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.fg else R.color.gold_bright)
+        )
+        actionButton.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
+        actionButton.compoundDrawablePadding = (10 * resources.displayMetrics.density).toInt()
         actionButton.contentDescription = getString(
-            when (controller.connectionState) {
+            when (phase) {
                 ConnectionUiState.CONNECTING -> R.string.ui_power_cancel
                 ConnectionUiState.DISCONNECTING -> R.string.ui_power_disconnecting
                 ConnectionUiState.IDLE -> if (up) R.string.ui_power_disconnect else R.string.ui_power_connect
             }
         )
         actionHintView.setText(
-            when (controller.connectionState) {
+            when (phase) {
                 ConnectionUiState.CONNECTING -> R.string.btn_cancel
                 ConnectionUiState.DISCONNECTING -> R.string.status_disconnecting
                 ConnectionUiState.IDLE -> if (up) R.string.btn_disconnect else R.string.btn_connect
             }
         )
+        if (phase == ConnectionUiState.CONNECTING && messageView.text.isBlank()) {
+            messageView.setText(R.string.ui_hint_connecting)
+        }
         if (up && !VelumTrafficSession.snapshot().active) beginTrafficSession()
         refreshStaticInfo()
         updateDashboard()
@@ -321,14 +372,18 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun refreshStaticInfo() {
         val endpoint = runCatching { Prefs.of(this).effectiveEndpoint }.getOrNull()
-        endpointView.text = endpoint ?: getString(R.string.ui_endpoint_none)
+        endpointView.text = if (controller.connectionState == ConnectionUiState.CONNECTING && controller.state != Tunnel.State.UP) {
+            getString(R.string.ui_endpoint_searching)
+        } else {
+            endpoint ?: getString(R.string.ui_endpoint_none)
+        }
         @Suppress("DEPRECATION")
         val packageInfo = packageManager.getPackageInfo(packageName, 0)
         versionView.text = getString(R.string.ui_version_value, packageInfo.versionName ?: "—")
         val maker = Build.MANUFACTURER.orEmpty().trim()
         val model = Build.MODEL.orEmpty().trim()
         deviceView.text = listOf(maker, model).filter { it.isNotBlank() }.distinct().joinToString(" ")
-            .ifBlank { getString(R.string.value_none) }
+            .ifBlank { getString(R.string.ui_android) }
     }
 
     private fun beginTrafficSession() {
@@ -396,7 +451,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 showUnavailableTraffic()
             }
         } else {
-            updateLiveBadge(isLive = false)
+            updateLiveBadge(
+                isLive = false,
+                waitingForStats = controller.connectionState == ConnectionUiState.CONNECTING
+            )
             if (currentSession.active && sampleArrived) {
                 // Ambil delta terakhir jika backend masih mengembalikan statistik setelah DOWN.
                 if (stats != null) {
@@ -435,15 +493,16 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun updateLiveBadge(isLive: Boolean, waitingForStats: Boolean = false) {
-        liveBadgeView.setText(
-            when {
-                isLive -> R.string.ui_graph_live
-                waitingForStats -> R.string.ui_graph_waiting
-                else -> R.string.ui_graph_paused
-            }
-        )
+        liveBadgeView.setText(R.string.ui_bullet)
         liveBadgeView.setTextColor(
-            ContextCompat.getColor(this, if (isLive) R.color.ok else R.color.muted)
+            ContextCompat.getColor(this, if (waitingForStats) R.color.warning else R.color.ok)
+        )
+        liveCardTitleView.setText(
+            when {
+                waitingForStats -> R.string.ui_card_connecting
+                isLive -> R.string.ui_card_transfer
+                else -> R.string.ui_card_status
+            }
         )
     }
 
