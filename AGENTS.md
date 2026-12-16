@@ -30,7 +30,8 @@
   `publish-release` mewajibkan infra + VPN integration pada SHA tag.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
   `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
-  (API 24/29/35), CodeQL, `dokumen`, dan `VelumAarProvenanceTest` (checksum AAR).
+  (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan
+  `WireGuard AAR provenance` (komposisi AAR vs upstream + patch).
 - Workflow `leak-lab.yml`, `leak-emulator.yml`, dan `leak-real.yml` **dihapus**
   pada v1.0.0. `tools/leak-lab` dan skrip leak-emulator/real adalah arsip historis,
   bukan gate aktif.
@@ -59,7 +60,10 @@
 - **Device matrix** — `.github/workflows/device-matrix.yml` (API 24/29/35).
 - **Artefak AAR** — `VelumAarProvenanceTest` membandingkan SHA-256
   `app/libs/tunnel-*.aar` dengan `third_party/wireguard-tunnel/SHA256SUMS`.
-  Rebuild reproducible dari source masih **BLOCKED** (lihat issue #126; PR #123 ditutup).
+  `tools/verify_wireguard_aar.py` + workflow `WireGuard AAR provenance`
+  memverifikasi komposisi sebenarnya: AAR Maven upstream + tiga class `GoBackend`
+  yang dikompilasi dari source+patch dan identik byte-for-byte. Rebuild Gradle penuh
+  tidak dipakai; lihat `third_party/wireguard-tunnel/README.md`.
 - **Always-on** — `VelumAlwaysOn` memasang `GoBackend.setAlwaysOnCallback` dari
   `VelumApp.onCreate`; perilaku perangkat/OEM tetap **NOT VERIFIED**.
 - Jangan menulis PASS untuk lapisan yang tidak dijalankan; lihat `docs/uji-leak.md`
