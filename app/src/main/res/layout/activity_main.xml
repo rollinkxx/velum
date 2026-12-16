@@ -82,7 +82,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/hero_meta_top_margin"
-        android:gravity="center_vertical"
+        android:gravity="center"
         android:orientation="horizontal">
 
         <ImageView
@@ -112,13 +112,13 @@
 
         <TextView
             android:id="@+id/endpoint"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
-            android:layout_weight="1"
             android:ellipsize="middle"
             android:fontFamily="monospace"
             android:maxLines="1"
+            android:maxWidth="160dp"
             android:text="@string/ui_endpoint_none"
             android:textColor="@color/muted"
             android:textSize="9sp" />
@@ -422,11 +422,6 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
 
     <Button
         android:id="@+id/action"

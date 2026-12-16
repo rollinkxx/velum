@@ -2,9 +2,14 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="72dp" android:height="72dp"
     android:viewportWidth="72" android:viewportHeight="72">
-    <path android:fillColor="#FFD36A" android:fillType="evenOdd"
-        android:pathData="M36,7a29,29 0,1 0,0 58a29,29 0,1 0,0 -58M36,13a23,23 0,1 1,0 46a23,23 0,1 1,0 -46" />
-    <path android:fillColor="#FFFFE3A3" android:strokeColor="#FFFFE3A3"
-        android:strokeWidth="5" android:strokeLineCap="round"
-        android:pathData="M36,10a26,26 0,0 1,25 19" />
+    <!-- Satu cincin gelap dengan satu busur emas; tidak ada cincin ganda. -->
+    <path android:fillColor="#0A0804"
+        android:pathData="M36,4a32,32 0,1 0,0 64a32,32 0,1 0,0 -64" />
+    <path android:strokeColor="#D9A441" android:strokeWidth="5"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M36,8a28,28 0,1 1,-0.01,0" />
+    <path android:strokeColor="#FFE3A3" android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M36,8a28,28 0,0 1,19.8 8.2" />
 </vector>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.9 — 2026-12-16
+
+### Fixed
+- Ikon status `Menyambung…` memakai satu cincin gelap dengan busur emas, bukan cincin ganda.
+- Baris durasi dan endpoint sekarang berada di tengah, dengan endpoint yang tidak lagi memenuhi lebar baris.
+- Spacer fleksibel di bawah kartu total dihapus; tombol aksi dan footer langsung mengikuti kartu tanpa area kosong besar.
+
 ## 1.0.8 — 2026-12-16
 
 ### Fixed
