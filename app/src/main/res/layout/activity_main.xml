@@ -13,17 +13,17 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="30dp"
+        android:layout_height="@dimen/hero_header_height"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
             android:id="@+id/logo"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="@dimen/hero_logo_size"
+            android:layout_height="@dimen/hero_logo_size"
             android:contentDescription="@string/cd_app_logo"
             android:scaleType="fitCenter"
-            android:src="@drawable/logo_velum_header" />
+            android:src="@drawable/logo_velum_mark_adaptive" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -32,16 +32,16 @@
             android:letterSpacing="0.04"
             android:text="@string/app_name"
             android:textColor="@color/fg"
-            android:textSize="22sp"
+            android:textSize="@dimen/hero_title_size"
             android:textStyle="bold" />
     </LinearLayout>
 
     <ImageView
         android:id="@+id/statusIcon"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
+        android:layout_width="@dimen/hero_icon_size"
+        android:layout_height="@dimen/hero_icon_size"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="@dimen/hero_icon_top_margin"
         android:background="@drawable/bg_status_glow_off"
         android:contentDescription="@string/ui_status_off"
         android:importantForAccessibility="no"
@@ -51,8 +51,8 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:layout_marginTop="1dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hero_status_top_margin"
         android:gravity="center"
         android:orientation="horizontal">
 
@@ -74,14 +74,14 @@
             android:letterSpacing="-0.02"
             android:text="@string/ui_status_off"
             android:textColor="@color/fg"
-            android:textSize="25sp"
+            android:textSize="@dimen/hero_status_text_size"
             android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="18dp"
-        android:layout_marginTop="1dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hero_meta_top_margin"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -128,7 +128,7 @@
         android:id="@+id/message"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="@dimen/hero_message_top_margin"
         android:accessibilityLiveRegion="polite"
         android:breakStrategy="simple"
         android:maxLines="3"
@@ -142,7 +142,7 @@
         android:layout_width="wrap_content"
         android:layout_height="26dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/hero_pill_top_margin"
         android:background="@drawable/bg_pill_gold"
         android:clickable="false"
         android:focusable="false"
@@ -161,14 +161,14 @@
         android:id="@+id/cardStack"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="@dimen/hero_cards_top_margin"
         android:clipChildren="false"
         android:orientation="vertical">
 
         <LinearLayout
             android:id="@+id/liveCard"
             android:layout_width="match_parent"
-            android:layout_height="156dp"
+            android:layout_height="@dimen/hero_live_card_height"
             android:background="@drawable/bg_card_velum"
             android:clipChildren="false"
             android:elevation="8dp"
@@ -333,7 +333,7 @@
         <LinearLayout
             android:id="@+id/totalCard"
             android:layout_width="match_parent"
-            android:layout_height="82dp"
+            android:layout_height="@dimen/hero_total_card_height"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_card_velum_total"
             android:elevation="6dp"
@@ -431,8 +431,8 @@
     <Button
         android:id="@+id/action"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="5dp"
+        android:layout_height="@dimen/hero_action_height"
+        android:layout_marginTop="@dimen/hero_action_top_margin"
         android:background="@drawable/bg_power_button_off"
         android:contentDescription="@string/ui_power_connect"
         android:drawableStart="@drawable/ic_action_power"

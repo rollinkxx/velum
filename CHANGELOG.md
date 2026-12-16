@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.8 — 2026-12-16
+
+### Fixed
+- Logo header tidak lagi menduplikasi wordmark kecil; memakai mark Velum saja.
+- Layout layar tinggi memakai proporsi responsif: ikon status lebih besar, jarak vertikal lebih dekat ke mockup, dan celah besar antara kartu dan tombol aksi dihilangkan.
+- Footer tidak lagi menampilkan nama pabrikan dua kali (mis. `INFINIX Infinix X6833B` menjadi `Infinix X6833B`).
+- Latar emas-hitam dibuat lebih gelap dan tidak mendominasi konten.
+
 ## 1.0.7 — 2026-12-16
 
 ### Changed
