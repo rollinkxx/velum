@@ -28,20 +28,21 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.10` (`versionCode=45`), **belum dirilis**; implementasi
-  dashboard 3D premium black-gold.
-- Latest public release: `v1.0.9` (commit `8670c58fd2c963bc41513eef94e38b6cadd1efa6`,
-  tag `v1.0.9`, publish run `49850422913`). Gate rilis pada SHA tag: build
-  `49848772146`, infra `49848773045`, VPN integration `49848772206`, provenance AAR
-  `49848772334`, device matrix `49848772149`. Rilis sebelumnya `v1.0.8` memakai
-  commit `43d01ece861ffaefbc191f480ebbd89388b9dc4b`; `v1.0.0` diterbitkan **tanpa**
+- Current source version: `1.0.10` (`versionCode=45`), dirilis sebagai `v1.0.10`.
+- Latest public release: `v1.0.10` (commit `ccc3ded54849bb9dc298ff5fea311606c2c23ef0`,
+  tag `v1.0.10`, publish run `49892301674`). Gate rilis pada SHA tag: build
+  `49890971891`, infra `49890972700`, VPN integration `49890971845`, provenance AAR
+  `49890971801`, device matrix `49890971826`. Rilis sebelumnya `v1.0.9` memakai
+  commit `8670c58fd2c963bc41513eef94e38b6cadd1efa6`; `v1.0.0` diterbitkan **tanpa**
   gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
-- UI v1.0.9: dashboard portrait tetap tanpa scroll dengan latar emas-hitam,
-  ikon keadaan, pill status non-klik, kartu live/total, dan satu tombol aksi lebar
-  di bawah. Ikon `Menyambung…` memakai satu cincin/busur, durasi/endpoint
-  terpusat, dan spacer bawah dihapus. Temuan `UI-J-001`/`UI-J-002` lolos gate CI;
-  verifikasi perangkat fisik/OEM tetap **NOT VERIFIED**.
+- UI v1.0.10: dashboard portrait 3D premium black-gold. Orb status kustom
+  (`StatusOrbView`) menggambar glow/bezel/kaca dan hanya beranimasi pada state
+  menyambung; durasi/endpoint terpisah dan terpusat; kontrol bawah berupa orb ikon
+  plus pill aksi; kartu memakai lapisan highlight metalik. Screenshot tiga state
+  dihasilkan oleh `DashboardScreenshotRobolectricTest` dan diunggah sebagai artifact
+  `ui-screenshots` pada run build. Verifikasi perangkat fisik/OEM tetap
+  **NOT VERIFIED**.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
   `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
   (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan
