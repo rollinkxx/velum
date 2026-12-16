@@ -104,11 +104,22 @@ class DashboardScreenshotTest {
         activity.findViewById<StatusOrbView>(R.id.statusIcon).setState(phase, up)
         bind(activity)
         val root = activity.findViewById<View>(R.id.root)
+        if (root.width <= 0 || root.height <= 0) {
+            val dm = activity.resources.displayMetrics
+            root.measure(
+                View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.EXACTLY)
+            )
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        }
         if (root.width <= 0 || root.height <= 0) return
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
-        val dir = File(activity.getExternalFilesDir(null), "ui-screenshots").apply { mkdirs() }
-        FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val base = activity.getExternalFilesDir(null) ?: activity.filesDir
+        val dir = File(base, "ui-screenshots").apply { mkdirs() }
+        val file = File(dir, "$name.png")
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        android.util.Log.i("DashboardScreenshot", "saved ${file.absolutePath} ${bitmap.width}x${bitmap.height}")
     }
 
     private fun bind(
