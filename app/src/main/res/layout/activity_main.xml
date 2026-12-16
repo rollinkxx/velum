@@ -36,18 +36,14 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <ImageView
+    <com.rollinkxx.velum.StatusOrbView
         android:id="@+id/statusIcon"
         android:layout_width="@dimen/hero_icon_size"
         android:layout_height="@dimen/hero_icon_size"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="@dimen/hero_icon_top_margin"
-        android:background="@drawable/bg_status_glow_off"
         android:contentDescription="@string/ui_status_off"
-        android:importantForAccessibility="no"
-        android:padding="4dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_state_off" />
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -100,12 +96,19 @@
             android:fontFamily="monospace"
             android:text="@string/ui_duration_zero"
             android:textColor="@color/gold_bright"
-            android:textSize="9sp" />
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:orientation="horizontal">
 
         <ImageView
             android:layout_width="15dp"
             android:layout_height="15dp"
-            android:layout_marginStart="12dp"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_endpoint" />
@@ -117,11 +120,12 @@
             android:layout_marginStart="5dp"
             android:ellipsize="middle"
             android:fontFamily="monospace"
+            android:gravity="center"
             android:maxLines="1"
-            android:maxWidth="160dp"
+            android:maxWidth="230dp"
             android:text="@string/ui_endpoint_none"
             android:textColor="@color/muted"
-            android:textSize="9sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 
     <TextView
@@ -131,6 +135,7 @@
         android:layout_marginTop="@dimen/hero_message_top_margin"
         android:accessibilityLiveRegion="polite"
         android:breakStrategy="simple"
+        android:gravity="center"
         android:maxLines="3"
         android:minHeight="15dp"
         android:text="@string/ui_hint_off"
@@ -423,29 +428,48 @@
         </LinearLayout>
     </LinearLayout>
 
-    <Button
-        android:id="@+id/action"
+    <LinearLayout
+        android:id="@+id/actionRow"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/hero_action_height"
+        android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/hero_action_top_margin"
-        android:background="@drawable/bg_power_button_off"
-        android:contentDescription="@string/ui_power_connect"
-        android:drawableStart="@drawable/ic_action_power"
-        android:drawablePadding="10dp"
-        android:elevation="8dp"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:minHeight="0dp"
-        android:minWidth="0dp"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
-        android:stateListAnimator="@null"
-        android:text="@string/btn_connect"
-        android:textAllCaps="false"
-        android:textColor="@color/gold_bright"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/actionOrb"
+            android:layout_width="@dimen/hero_action_orb_size"
+            android:layout_height="@dimen/hero_action_orb_size"
+            android:background="@drawable/bg_action_orb_off"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:padding="13dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_action_power" />
+
+        <Button
+            android:id="@+id/action"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/hero_action_height"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_power_button_off"
+            android:contentDescription="@string/ui_power_connect"
+            android:elevation="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_connect"
+            android:textAllCaps="false"
+            android:textColor="@color/gold_bright"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/actionHint"
