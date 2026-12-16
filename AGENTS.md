@@ -27,7 +27,8 @@
   `49736035061`). Gate rilis pada SHA tag: infra `49734953115`, VPN integration
   `49734952550`, build bertanda tangan `49734952419`. `v1.0.0` diterbitkan
   **tanpa** gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5`
-  `publish-release` mewajibkan infra + VPN integration pada SHA tag.
+  `publish-release` mewajibkan infra + VPN integration + provenance AAR pada SHA tag
+  (provenance AAR sejak commit `2dc1130`).
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
   `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
   (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan

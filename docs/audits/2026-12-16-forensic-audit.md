@@ -19,8 +19,9 @@ bukti uji diambil dari GitHub Actions pada SHA di atas.
 > (reset in-app + sanitasi state lama), F-04 (klaim/verifikasi egress), F-05
 > (recovery pada DOWN yang diminta), F-06 (Keystore), F-09 (polling latar), F-10
 > (filter path gate VPN), dan F-13 (baseline trace) diperbaiki. F-07 diperbaiki
-> pada dokumen. F-08 ditambah gate checksum AAR (`VelumAarProvenanceTest`), tetapi
-> rebuild reproducible tetap **BLOCKED**. F-03 tetap catatan historis rilis v1.0.0.
+> pada dokumen. F-08 diselesaikan lewat gate provenance komposisi
+> (`WireGuard AAR provenance`): AAR vendored = AAR Maven upstream + tiga class
+> `GoBackend` byte-identik. F-03 tetap catatan historis rilis v1.0.0.
 > F-11, F-12, F-14 sebagian, F-15 sebagian, F-16 (kode mati), dan F-17 tetap
 > risiko residual. Koreksi F-16: cold-start saat aplikasi dibuka memang dapat
 > menyambung lewat `refreshState` → `onStateChange(DOWN)` → `recoverIfNeeded` bila
@@ -286,15 +287,20 @@ jelas historis (atau hapus bagian yang sudah tidak dapat dijalankan).
   tidak ada `Runtime.exec`, `DexClassLoader`, telemetry, atau kelas asing. SHA256 AAR sama
   dengan `third_party/SHA256SUMS`.
 - `[fakta]` PR #123 (saat audit masih terbuka; ditutup 2026-12-16, AAR → #126) melaporkan rebuild dari source+patch menghasilkan
-  `Backend.class` yang **berbeda bytecode** dari AAR vendored, dan gate
-  `wireguard-aar-rebuild.yml` masih gagal. Artinya provenance belum terbukti reproducible.
+  `Backend.class` yang **berbeda bytecode** dari AAR vendored. Akar masalahnya: AAR
+  vendored bukan hasil `:tunnel:assembleRelease` penuh, melainkan AAR Maven upstream
+  + tiga class `GoBackend` yang dikompilasi ulang dengan `javac -source 8 -target 8`.
+  Perbandingan dengan build Gradle penuh karena itu tidak pernah bisa match.
+- `[fakta]` Resolusi 2026-12-16: `tools/verify_wireguard_aar.py` memverifikasi
+  komposisi itu byte-for-byte (gate run `49740633213` pada `2dc1130`), dan
+  `publish-release` mewajibkan gate tersebut pada SHA tag.
 - `[dugaan]` Perbedaan dapat berasal dari toolchain/debug info, bukan perubahan berbahaya,
   tetapi tanpa build reproducible klaim “hanya patch foreground” tidak dapat diaudit ulang
   oleh pihak lain.
 
-**Perbaikan:** pin commit upstream + toolchain, hasilkan AAR deterministik, simpan
-`SHA256SUMS` dan verifikasi di Gradle/CI sebelum build; sampai itu selesai, jangan merilis
-ulang AAR baru tanpa audit bytecode.
+**Perbaikan:** pin commit upstream + toolchain, verifikasi komposisi AAR di CI
+(sekarang: `WireGuard AAR provenance`), simpan `SHA256SUMS`, dan wajibkan gate itu
+pada rilis. Jangan merilis ulang AAR baru tanpa audit bytecode.
 
 #### F-09 — Polling statistik terus berjalan saat aplikasi di latar
 
@@ -433,7 +439,7 @@ operasional yang harus dipantau; jangan menganggapnya kontrak stabil.
 | Always-on / lockdown | kode tidak mendaftarkan callback; uji dihapus | **FAIL (statis) / NOT VERIFIED (runtime)** |
 | Boot auto-reconnect | `BootReceiver` tidak terdaftar | **NOT AVAILABLE** |
 | Perangkat fisik/OEM, Doze, handover, kill switch | tidak ada runner | **NOT VERIFIED** |
-| Reproducible AAR | rebuild gagal (dipindah ke #126) | **BLOCKED** |
+| Provenance AAR | gate komposisi run `49740633213` | **PASS (CI)** |
 | Keamanan runtime APK rilis | tidak ada APK HEAD; v1.0.0 tanpa gate VPN | **NOT VERIFIED** |
 
 ---

@@ -3,8 +3,7 @@
 ## Unreleased
 
 ### Security
-- Menambahkan gate provenance AAR WireGuard yang deterministik: AAR vendored harus sama dengan AAR Maven upstream + tiga class `GoBackend` hasil kompilasi source+patch, byte-for-byte. Gate tidak memakai Gradle/NDK dan berjalan di setiap push `main`.
-
+- Menambahkan gate provenance AAR WireGuard yang deterministik: AAR vendored harus sama dengan AAR Maven upstream + tiga class `GoBackend` hasil kompilasi source+patch, byte-for-byte. Gate tidak memakai Gradle/NDK, berjalan di setiap push `main`, dan wajib sukses sebelum `publish-release` menerbitkan APK.
 
 ## 1.0.5 — 2026-12-16
 

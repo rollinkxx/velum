@@ -43,9 +43,13 @@ VENDORED_AAR = ROOT / "app/libs/tunnel-1.0.20260102-velum1.aar"
 SUMS = ROOT / "third_party/wireguard-tunnel/SHA256SUMS"
 PATCH = ROOT / "third_party/wireguard-tunnel/foreground-service.patch"
 
-UPSTREAM_AAR_URL = (
+UPSTREAM_AAR_URLS = (
+    "https://repo.maven.apache.org/maven2/com/wireguard/android/tunnel/"
+    "1.0.20260102/tunnel-1.0.20260102.aar",
+    "https://maven-central.storage-download.googleapis.com/maven2/"
+    "com/wireguard/android/tunnel/1.0.20260102/tunnel-1.0.20260102.aar",
     "https://repo1.maven.org/maven2/com/wireguard/android/tunnel/"
-    "1.0.20260102/tunnel-1.0.20260102.aar"
+    "1.0.20260102/tunnel-1.0.20260102.aar",
 )
 UPSTREAM_AAR_SHA256 = "2b9c16db026496123e4db695d26d03d1958a201096c7c4c89b21077dc70f3119"
 UPSTREAM_JAVA_URL = (
@@ -67,18 +71,32 @@ ANDROID_JAR_SHA256 = "6cea1df3efb77103ac3e2beb9bf4718964b0e0869ab16d39d29d5cbae1
 
 DEPENDENCIES = {
     "annotation-jvm-1.9.1.jar": (
-        "https://dl.google.com/dl/android/maven2/androidx/annotation/"
-        "annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar",
+        (
+            "https://dl.google.com/dl/android/maven2/androidx/annotation/"
+            "annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar",
+            "https://maven.google.com/androidx/annotation/"
+            "annotation-jvm/1.9.1/annotation-jvm-1.9.1.jar",
+        ),
         "1e343917ebf27ba96fe4dc52b1cad7fd32b738fbc6355bb6cd5b3b305d7212d0",
     ),
     "collection-jvm-1.5.0.jar": (
-        "https://dl.google.com/dl/android/maven2/androidx/collection/"
-        "collection-jvm/1.5.0/collection-jvm-1.5.0.jar",
+        (
+            "https://dl.google.com/dl/android/maven2/androidx/collection/"
+            "collection-jvm/1.5.0/collection-jvm-1.5.0.jar",
+            "https://maven.google.com/androidx/collection/"
+            "collection-jvm/1.5.0/collection-jvm-1.5.0.jar",
+        ),
         "70b35924e4babcdffa37d0e575ee039c56a2d97123342624c48b603233704341",
     ),
     "jsr305-3.0.2.jar": (
-        "https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/"
-        "3.0.2/jsr305-3.0.2.jar",
+        (
+            "https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/"
+            "3.0.2/jsr305-3.0.2.jar",
+            "https://maven-central.storage-download.googleapis.com/maven2/"
+            "com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar",
+            "https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/"
+            "3.0.2/jsr305-3.0.2.jar",
+        ),
         "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7",
     ),
 }
@@ -109,25 +127,33 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(url: str, destination: Path, expected: str) -> None:
-    last = None
-    for attempt in range(1, 4):
-        try:
-            print(f"  unduh {url}")
-            with urllib.request.urlopen(url, timeout=120) as response:
-                data = response.read()
-            actual = sha256_bytes(data)
-            if actual != expected:
-                fail(f"checksum {destination.name} tidak cocok: {actual} != {expected}")
-            destination.write_bytes(data)
-            return
-        except SystemExit:
-            raise
-        except Exception as error:  # urllib errors are not stable across Python versions
-            last = error
-            if attempt < 3:
-                time.sleep(2 * attempt)
-    fail(f"gagal mengunduh {url}: {last}")
+def download(urls: str | tuple[str, ...], destination: Path, expected: str) -> None:
+    candidates = (urls,) if isinstance(urls, str) else urls
+    errors: list[str] = []
+    for attempt in range(1, 5):
+        for url in candidates:
+            try:
+                print(f"  unduh {url}")
+                request = urllib.request.Request(
+                    url, headers={"User-Agent": "velum-aar-verify/1.0"}
+                )
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    data = response.read()
+                actual = sha256_bytes(data)
+                if actual != expected:
+                    errors.append(f"{url}: checksum {actual} != {expected}")
+                    continue
+                destination.write_bytes(data)
+                return
+            except SystemExit:
+                raise
+            except Exception as error:  # urllib errors are not stable across versions
+                errors.append(f"{url}: {error}")
+                if "429" in str(error):
+                    time.sleep(2 * attempt)
+        if attempt < 4:
+            time.sleep(2 * attempt)
+    fail(f"gagal mengunduh {destination.name}: " + "; ".join(errors[-6:]))
 
 
 def java_tool(name: str) -> Path:
@@ -225,7 +251,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="velum-aar-verify.") as tmp:
         work = Path(tmp)
         upstream_aar = work / "upstream.aar"
-        download(UPSTREAM_AAR_URL, upstream_aar, UPSTREAM_AAR_SHA256)
+        download(UPSTREAM_AAR_URLS, upstream_aar, UPSTREAM_AAR_SHA256)
 
         source = work / "src/tunnel/src/main/java/com/wireguard/android/backend/GoBackend.java"
         source.parent.mkdir(parents=True)
@@ -274,9 +300,9 @@ def main() -> None:
                 fail(f"class yang tidak seharusnya berubah: {name}")
 
         deps = []
-        for filename, (url, digest) in DEPENDENCIES.items():
+        for filename, (urls, digest) in DEPENDENCIES.items():
             target = work / filename
-            download(url, target, digest)
+            download(urls, target, digest)
             deps.append(str(target))
         classes_jar = work / "upstream-classes.jar"
         classes_jar.write_bytes(upstream_zip.read(CLASSES_JAR))

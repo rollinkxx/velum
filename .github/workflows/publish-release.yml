@@ -8,6 +8,7 @@ name: publish-release
 #
 # Sebelum mengunggah, workflow menolak rilis bila:
 # - tag tidak cocok dengan version.properties di commit tag;
+# - Android tests, VPN integration, atau provenance AAR belum sukses pada SHA tag;
 # - versionName/versionCode di dalam APK tidak cocok dengan tag;
 # - APK ditandatangani kunci debug atau tidak bertanda tangan;
 # - sidik jari penandatangan berbeda dari rilis publik sebelumnya
@@ -88,18 +89,23 @@ jobs:
           fi
           echo "TAG_SHA=$sha" >> "$GITHUB_ENV"
 
-      # Dua gate wajib pada SHA yang sama: suite Android umum dan koneksi WARP nyata.
-      # UI test / build sukses saja tidak membuktikan VPN benar-benar membawa trafik.
-      - name: Wajibkan Android tests dan VPN integration pada commit tag
+      # Tiga gate wajib pada SHA yang sama: suite Android umum, koneksi WARP nyata,
+      # dan provenance AAR. UI test / build sukses saja tidak membuktikan VPN benar-benar
+      # membawa trafik atau bahwa AAR hanya berisi patch foreground yang diharapkan.
+      - name: Wajibkan Android tests, VPN integration, dan AAR provenance pada commit tag
         run: |
           set -euo pipefail
           runs=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100")
           infra=$(jq -r '[.workflow_runs[] | select(.name == "Android tests (infrastructure)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
           vpn=$(jq -r '[.workflow_runs[] | select(.name == "VPN integration (real Cloudflare)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
+          aar=$(jq -r '[.workflow_runs[] | select(.name == "WireGuard AAR provenance" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
           [ -n "$infra" ] || { echo "::error::Android tests (infrastructure) belum sukses pada $TAG_SHA"; exit 1; }
           [ -n "$vpn" ] || { echo "::error::VPN integration (real Cloudflare) belum sukses pada $TAG_SHA"; exit 1; }
+          [ -n "$aar" ] || { echo "::error::WireGuard AAR provenance belum sukses pada $TAG_SHA"; exit 1; }
           echo "Android tests (infrastructure): run $infra"
           echo "VPN integration (real Cloudflare): run $vpn"
+          echo "WireGuard AAR provenance: run $aar"
+          echo "AAR_RUN=$aar" >> "$GITHUB_ENV"
 
 
       - name: Setup Android SDK
@@ -208,6 +214,7 @@ jobs:
             echo "- Commit: \`${TAG_SHA:-?}\`"
             echo "- Run build sumber: ${BUILD_RUN:-?}"
             echo "- Sidik jari SHA-256: \`${SIDIK:-?}\`"
+            echo "- Gate AAR provenance: ${AAR_RUN:-?}"
             echo "- Dibandingkan dengan: ${PREV_TAG:-(tidak ada)}"
             echo "- Dipublikasikan: ${{ inputs.publish }}"
             if [ -f out/SHA256SUMS.txt ]; then
