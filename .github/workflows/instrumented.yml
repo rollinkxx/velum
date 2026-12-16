@@ -78,9 +78,9 @@ jobs:
           script: >-
             ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest;
             mkdir -p app/build/outputs/ui-screenshots;
-            adb pull /sdcard/Download/velum-disconnected.png app/build/outputs/ui-screenshots/disconnected.png || true;
-            adb pull /sdcard/Download/velum-connecting.png app/build/outputs/ui-screenshots/connecting.png || true;
-            adb pull /sdcard/Download/velum-connected.png app/build/outputs/ui-screenshots/connected.png || true
+            adb pull /data/local/tmp/velum-disconnected.png app/build/outputs/ui-screenshots/disconnected.png || true;
+            adb pull /data/local/tmp/velum-connecting.png app/build/outputs/ui-screenshots/connecting.png || true;
+            adb pull /data/local/tmp/velum-connected.png app/build/outputs/ui-screenshots/connected.png || true
 
       - name: Unggah laporan instrumentasi
         if: always()

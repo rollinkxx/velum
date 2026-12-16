@@ -120,7 +120,7 @@ class DashboardScreenshotTest {
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         android.util.Log.i("DashboardScreenshot", "saved ${file.absolutePath} ${bitmap.width}x${bitmap.height}")
         // Salin ke Download sebelum Gradle mencopot paket debug; artifact CI diambil dari sana.
-        val command = "run-as ${activity.packageName} cat files/ui-screenshots/$name.png > /sdcard/Download/velum-$name.png"
+        val command = "run-as ${activity.packageName} cat files/ui-screenshots/$name.png > /data/local/tmp/velum-$name.png"
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
         pfd.close()
