@@ -14,10 +14,39 @@ Fork ini **tidak mengubah implementasi WireGuard native**. AAR hanya mengganti k
 
 ## Provenance
 
-- Upstream: `https://github.com/WireGuard/wireguard-android`
-- Upstream tag: `1.0.20260102`
-- Patch source: [`foreground-service.patch`](foreground-service.patch)
-- Artifact: `app/libs/tunnel-1.0.20260102-velum1.aar`
-- Checksum: [`SHA256SUMS`](SHA256SUMS)
+AAR vendored **bukan hasil build Gradle penuh**. Komposisinya:
 
-Setiap pembaruan dependency wajib mengulang inspeksi bytecode/source `GoBackend`, memastikan `setContentIntent` menunjuk ke `MainActivity`, menerapkan patch secara eksplisit, membangun ulang AAR, memperbarui checksum, lalu menjalankan `testDebugUnitTest`, `lintDebug`, dan `assemblePreview`.
+- seluruh isi AAR resmi `com.wireguard.android:tunnel:1.0.20260102` dari Maven Central
+  (SHA-256 `2b9c16db026496123e4db695d26d03d1958a201096c7c4c89b21077dc70f3119`);
+- tiga class yang diganti: `GoBackend`, `GoBackend$VpnService`,
+  `GoBackend$AlwaysOnCallback`;
+- class pengganti dikompilasi dari source upstream commit
+  `09b75c2bd37f749e2a8c85876394854113c74be7` + patch ini, memakai JDK 17:
+  `javac -source 8 -target 8` (tanpa `-g`);
+- `classes.jar` memuat `META-INF/MANIFEST.MF` tambahan hasil repack; seluruh class
+  dan resource lain identik byte-for-byte dengan AAR upstream.
+
+Gate provenance:
+
+```sh
+python3 tools/verify_wireguard_aar.py
+```
+
+Workflow: `.github/workflows/wireguard-aar-provenance.yml` (setiap push `main`, PR
+yang menyentuh AAR/patch/gate, dan manual). Script memerlukan JDK 17 dan
+`platforms;android-34`; tanpa SDK ia mengunduh arsip platform yang dipin. Gate tidak
+memakai Gradle, NDK, atau CMake.
+
+Yang diverifikasi gate:
+
+1. checksum AAR vendored cocok dengan [`SHA256SUMS`](SHA256SUMS);
+2. checksum AAR upstream, source upstream, dan patch cocok dengan pin;
+3. daftar file AAR sama; semua payload selain `classes.jar` identik;
+4. `classes.jar` hanya berbeda pada tiga class `GoBackend` (plus manifest repack);
+5. hasil `javac` atas source+patch identik byte-for-byte dengan tiga class vendored.
+
+Setiap pembaruan dependency wajib mengulang inspeksi bytecode/source `GoBackend`,
+memastikan `setContentIntent` menunjuk ke `MainActivity`, memperbarui
+`foreground-service.patch`, membangun ulang tiga class dengan prosedur di atas,
+memperbarui AAR + `SHA256SUMS`, lalu menjalankan gate ini, `testDebugUnitTest`,
+`lintDebug`, dan `assemblePreview`.

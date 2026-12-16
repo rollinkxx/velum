@@ -92,6 +92,7 @@ Semua skenario manual yang belum dijalankan tetap menjadi risiko residual.
 | Lint | build workflow | ya | run ID |
 | Android instrumentation umum | Android tests (infrastructure) | ya | run ID + jumlah tes |
 | Integrasi WARP nyata | VPN integration (real Cloudflare) | ya | run ID pada SHA tag |
+| Provenance AAR WireGuard | WireGuard AAR provenance | ya | run ID; tiga class patched identik byte-for-byte |
 | Analisis kode | CodeQL | ya | run ID |
 | Pemindaian sumber seluler | MobSFScan | ya | run ID |
 | Keamanan workflow | actionlint + zizmor | ya | run ID |
