@@ -157,4 +157,29 @@ class PrefsTest {
         assertFalse(prefs.setWasUpDurable(true))
         assertThrows(IOException::class.java) { prefs.writeBootRecordDurable("OK|1|2") }
     }
+
+    @Test
+    fun clearAllRemovesRegistrationAndUserOwnedFields() {
+        prefs.saveRegistration(registration(), "private-key")
+        prefs.wasUp = true
+        prefs.manualEndpoint = "162.159.192.1:2408"
+        prefs.excludedApps = setOf("com.example")
+        prefs.lastTest = VelumTestResult(VelumTestResult.Kind.OFF, 1L)
+
+        prefs.clearAll()
+
+        assertFalse(prefs.isRegistered)
+        assertFalse(prefs.wasUp)
+        assertNull(prefs.manualEndpoint)
+        assertTrue(prefs.excludedApps.isEmpty())
+        assertNull(prefs.lastTest)
+    }
+
+    @Test
+    fun clearAllLeavesValuesWhenCommitFails() {
+        prefs.privateKey = "key"
+        storage.failCommit = true
+        assertThrows(StorageException::class.java) { prefs.clearAll() }
+        assertEquals("key", prefs.privateKey)
+    }
 }

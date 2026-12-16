@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.5 — 2026-12-16
+
+### Fixed
+- Always-on VPN sistem kini benar-benar menyambung: `VelumApp` memasang `GoBackend.setAlwaysOnCallback`, memverifikasi handshake, dan memperbarui monitor reconnect.
+- Aksi "Setel ulang koneksi" (tombol di footer atau tahan tombol power) menghapus registrasi, endpoint manual, daftar pengecualian, dan memo sesi setelah tunnel benar-benar turun.
+- Endpoint manual lama di luar ingress consumer WARP dibuang saat sanitasi; paket pengecualian yang sudah tidak terpasang tidak lagi membuat pembangunan tunnel gagal.
+- Kegagalan Android Keystore saat start menampilkan layar pemulihan, bukan crash loop.
+- Hasil uji trace `OFF`/`FAILED` kini terlihat; pesan setelah tunnel UP menyatakan "memverifikasi", bukan langsung "aman".
+- Rotasi endpoint tidak lagi memicu recovery kedua melalui `onStateChange` untuk DOWN yang memang diminta aplikasi.
+- Polling statistik berhenti saat layar tidak terlihat.
+
+### Tests
+- Regresi untuk keputusan Always-on, sanitasi endpoint manual, filter paket split tunneling, klasifikasi DOWN, dan checksum AAR vendored.
+- Gate VPN integration kini juga dipicu oleh `version.properties`, file build root, dan artefak AAR.
+
+
 ## 1.0.4 — 2026-12-15
 
 ### Fixed

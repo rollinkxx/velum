@@ -41,7 +41,7 @@ tidak lagi berlaku.
 | Active network bertipe VPN dan DNS sesuai | ConnectivityManager/LinkProperties | ya | TRANSPORT_VPN + DNS 1.1.1.1/1.0.0.1 |
 | Egress IPv4 aktif WARP | Cloudflare cdn-cgi/trace | ya | warp=on atau warp=plus |
 | Egress IPv6 aktif WARP | trace melalui alamat IPv6 khusus | ya | warp=on atau warp=plus |
-| DNS canary tidak keluar langsung via UDP/53 | packet capture host | ya | kontrol positif terlihat dan canary emulator tidak terlihat |
+| DNS canary tidak keluar langsung via UDP/53 | packet capture host | ya | kontrol positif terlihat dan canary emulator tidak terlihat (DoH/TCP DNS belum dicakup) |
 
 Rilis diblokir bila workflow VPN integration (real Cloudflare) tidak lulus pada
 SHA tag yang sama. Registrasi ditolak, handshake gagal, route hilang, trace tidak
@@ -52,7 +52,7 @@ langsung harus dilaporkan sebagai GAGAL. Tidak boleh di-skip menjadi PASS.
 
 | Kondisi | Cara verifikasi | Otomatis | Bukti wajib |
 |---|---|---|---|
-| API 24, 29, 31, 35 | device-matrix | ya | run ID dan hasil per API |
+| API 24, 29, 35 | device-matrix | ya | run ID dan hasil per API |
 | ABI arm64-v8a, armeabi-v7a, x86_64 | build release | ya | artifact per ABI |
 | Wi-Fi pada emulator | VPN integration | ya | registrasi, handshake, trace |
 | IPv4 dan IPv6 | VPN integration | ya | route dan trace dual-stack |
@@ -80,6 +80,8 @@ Semua skenario manual yang belum dijalankan tetap menjadi risiko residual.
 | TalkBack membaca status dan tombol | perangkat fisik | manual | hasil aksesibilitas |
 | Dashboard UI | MainActivityLayoutTest dan pemeriksaan perangkat | ya/sebagian | satu tombol power, grafik, nilai kecepatan/total, status |
 | Statistik sesi | VelumTrafficAccumulatorTest dan perangkat | ya/sebagian | total reset saat sesi baru; nilai tidak tersedia ditampilkan sebagai — |
+| Setel ulang koneksi | manual (tombol di layar) | tidak | tunnel turun, registrasi/endpoint manual/pengecualian terhapus, daftar ulang berhasil |
+| Always-on VPN sistem | manual (Settings + perangkat) | tidak | service dimulai sistem, handshake baru terjadi, tidak ada klaim aman sebelum verifikasi |
 
 ## 6. Keamanan dan kualitas otomatis
 

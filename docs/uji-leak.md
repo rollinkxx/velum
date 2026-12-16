@@ -15,6 +15,10 @@
 > commit/run historis yang disebutkan di bawah; jangan menggunakannya untuk
 > menandai pengujian pada SHA baru sebagai PASS.
 
+> **Catatan 2026-12-16:** §3b (`JalurLangsungTest`) juga sudah dihapus. Penggantinya
+> adalah `VelumAarProvenanceTest` (checksum AAR) dan VPN integration nyata. Bagian 3,
+> 4, dan 6 di bawah dipertahankan hanya sebagai arsip historis.
+
 # Pengujian kebocoran VPN (tiga lapisan)
 
 Dokumen ini menjelaskan cara menjalankan pengujian kebocoran Velum **tanpa**
@@ -37,7 +41,7 @@ dijalankan dari apa yang belum.
 
 Sandbox agen tidak menyediakan `/dev/kvm`; karena itu lapisan emulator tidak dijalankan
 di sana. Runner GitHub `ubuntu-24.04` menyediakan `/dev/kvm`, dan workflow
-`instrumented.yml`/`leak-emulator.yml` memverifikasinya serta gagal keras bila tidak ada.
+`instrumented.yml`, `device-matrix.yml`, dan `vpn-integration.yml` memverifikasinya serta gagal keras bila tidak ada.
 Lapisan SIMULATION tidak membutuhkan KVM.
 
 ## 2. SIMULATION — lab namespace
@@ -92,7 +96,7 @@ yang diharapkan dari aplikasi: AllowedIPs penuh, DNS melalui tunnel, kill
 switch). Lab **tidak** menjalankan aplikasi Android dan tidak membuktikan
 VpnService/OEM. Itu tugas lapisan emulator/perangkat.
 
-## 3. EMULATOR + REAL NETWORK
+## 3. EMULATOR + REAL NETWORK (historis — workflow tidak ada di HEAD)
 
 Workflow: `.github/workflows/leak-emulator.yml` (manual + harian 03:00 UTC + PR
 yang menyentuh `app/src/androidTest/**`, workflow ini, atau skrip post-nya).
@@ -176,7 +180,7 @@ menutup lapisan "WebRTC/lokal" pada tingkat statis; pembuktian runtime tetap
 `excludeApplications`) adalah bypass yang disengaja oleh pengguna, bukan
 kebocoran.
 
-## 4. REAL DEVICE
+## 4. REAL DEVICE (historis — workflow tidak ada di HEAD)
 
 Workflow: `.github/workflows/leak-real.yml` (manual, `runs-on: [self-hosted,
 android-device]`). Workflow ini merekam model/versi Android, `ip route`,
@@ -191,7 +195,7 @@ Semua lapisan memakai **GitHub-hosted runner gratis untuk repo publik**
 berbayar yang dipakai. Bila suatu saat butuh VM dengan nested virtualization
 di luar GitHub Actions, biayanya harus dilaporkan dan disetujui lebih dulu.
 
-## 6. Regresi
+## 6. Regresi (historis — jangan dipakai sebagai gate)
 
 - `leak-lab.yml`: berjalan pada PR/push yang menyentuh `tools/leak-lab/**`;
   run terverifikasi: [`48225761384`](https://github.com/rollinkxx/velum/actions/runs/48225761384)

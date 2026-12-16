@@ -14,7 +14,7 @@
     <string name="btn_connect">Sambungkan</string>
     <string name="btn_disconnect">Putuskan</string>
     <string name="btn_test">Uji koneksi</string>
-    <string name="btn_reset">Daftar ulang</string>
+    <string name="btn_reset">Setel ulang</string>
     <string name="btn_back">Kembali</string>
     <string name="btn_cancel">Batal</string>
     <string name="update_dialog_title">Pembaruan tersedia</string>
@@ -42,8 +42,8 @@
     <string name="update_apk_package">APK pembaruan bukan untuk aplikasi ini.</string>
     <string name="update_apk_not_newer">APK pembaruan bukan versi yang lebih baru.</string>
     <string name="update_apk_signer">Tanda tangan APK pembaruan tidak cocok dengan aplikasi ini.</string>
-    <string name="reset_confirm_title">Daftar ulang perangkat?</string>
-    <string name="reset_confirm_body">Registrasi perangkat ini dihapus dari server lalu didaftarkan ulang. Sambungan diputus dan Velum tidak akan tersambung otomatis saat boot sampai Anda menekan Sambungkan lagi.</string>
+    <string name="reset_confirm_title">Setel ulang koneksi?</string>
+    <string name="reset_confirm_body">Registrasi perangkat, endpoint manual, dan daftar pengecualian dihapus. Sambungan diputus; Velum akan mendaftar ulang saat Anda menekan Sambungkan.</string>
     <string name="btn_vpn_settings">Selalu aktif</string>
     <string name="btn_copy_diag">Salin diagnostik</string>
     <string name="btn_exclusions">Kecualikan aplikasi</string>
@@ -127,7 +127,7 @@
     <string name="ui_endpoint">Endpoint: %1$s</string>
     <string name="ui_endpoint_none">belum dipilih</string>
     <string name="ui_hint_off">Tekan Sambung untuk mulai.</string>
-    <string name="ui_hint_connected">Koneksi VPN aktif dan aman.</string>
+    <string name="ui_hint_connected">Tunnel tersambung. Memverifikasi lalu lintas…</string>
 
     <!-- Dashboard utama Velum 1.0.2 -->
     <string name="ui_duration_label">DURASI SESI</string>
@@ -153,6 +153,7 @@
     <string name="ui_power_connect_hint">KETUK UNTUK MENYAMBUNGKAN</string>
     <string name="ui_power_disconnect_hint">KETUK UNTUK MEMUTUSKAN</string>
     <string name="ui_power_cancel_hint">KETUK UNTUK MEMBATALKAN</string>
+    <string name="ui_reset_connection">Setel ulang koneksi</string>
 
     <string name="ui_power_disconnecting">Sedang memutuskan VPN</string>
     <string name="ui_power_disconnecting_hint">SEDANG MEMUTUSKAN VPN…</string>

@@ -1,15 +1,15 @@
-# Uji Perangkat Velum 1.0.4
+# Uji Perangkat Velum 1.0.5
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.4 menggunakan dashboard satu layar: logo Velum, status, durasi, endpoint,
+UI 1.0.5 menggunakan dashboard satu layar: logo Velum, status, durasi, endpoint,
 satu tombol power, kecepatan download/upload, total transfer per sesi, dan grafik
 trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.4-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.4 dan cocok dengan checksum
+  gunakan Velum-1.0.5-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.5 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -27,8 +27,11 @@ trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 | M5 | Amati total transfer. | Total download/upload bertambah selama sesi dan tidak memakai total trafik perangkat. | NOT RUN |
 | M6 | Putuskan lalu sambungkan kembali. Saat memutus, tombol memberi indikator merah. | Durasi mulai dari sesi baru dan total transfer direset. | NOT RUN |
 | M7 | Putar layar atau tinggalkan lalu kembali ke aplikasi. | Status dan durasi mengikuti tunnel; Activity tidak mereset sesi yang masih aktif. | NOT RUN |
-| M8 | Gunakan ukuran font besar/layar pendek. | dashboard tetap dalam satu layar tanpa scroll; grafik tetap tampak dan tidak ada komponen yang terpotong. | NOT RUN |
-| M9 | Amati percobaan koneksi saat UDP 2408 tidak menghasilkan handshake. | Velum mencoba UDP 500, 1701, dan 4500 pada host consumer sebelum berpindah host; status tidak boleh menjadi tersambung tanpa handshake. | NOT RUN |\n| M10 | Aktifkan TalkBack dan fokuskan tombol power. | TalkBack mengumumkan aksi Sambungkan/Putuskan sesuai keadaan. | NOT RUN |
+| M8 | Gunakan ukuran font besar/layar pendek. | dashboard dapat digulir bila perlu; grafik dan footer tetap dapat dicapai tanpa komponen terpotong. | NOT RUN |
+| M9 | Amati percobaan koneksi saat UDP 2408 tidak menghasilkan handshake. | Velum mencoba UDP 500, 1701, dan 4500 pada host consumer sebelum berpindah host; status tidak boleh menjadi tersambung tanpa handshake. | NOT RUN |
+| M10 | Aktifkan TalkBack dan fokuskan tombol power. | TalkBack mengumumkan aksi Sambungkan/Putuskan sesuai keadaan. | NOT RUN |
+| M11 | Tekan "Setel ulang koneksi" di bawah layar (atau tahan tombol power), lalu konfirmasi. | Tunnel berhenti; registrasi, endpoint manual, dan daftar pengecualian terhapus; pesan reset tampil; Sambungkan berikutnya mendaftar ulang. | NOT RUN |
+| M12 | Aktifkan Always-on VPN untuk Velum di Settings, lalu buka aplikasi. | Sistem memulai layanan dan Velum menyambung dengan handshake; status tidak boleh mengklaim "aman" sebelum verifikasi selesai. | NOT RUN |
 
 ## Batas verifikasi
 
@@ -36,6 +39,8 @@ trafik. Pengaturan lanjutan tidak ditampilkan pada layar utama.
 - Statistik trafik dibaca dari penghitung byte peer WireGuard melalui GoBackend. Jika backend
   belum siap atau gagal membaca penghitung, angka ditampilkan sebagai —,
   bukan diganti dengan estimasi atau statistik seluruh perangkat.
+- Always-on VPN, kill switch, Doze, handover jaringan, dan perilaku OEM belum diverifikasi
+  pada perangkat fisik; uji DNS leak di CI hanya mencakup DNS UDP/53 (bukan DoH/TCP).
 - Uji manual pada perangkat fisik/OEM, perubahan jaringan, Doze, dan layar mati tetap
   harus dicatat terpisah; status awal dokumen ini adalah NOT RUN.
 

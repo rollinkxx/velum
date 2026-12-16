@@ -71,6 +71,15 @@ object VelumTunnel : Tunnel {
     var upSinceElapsedMs: Long = 0L
         private set
 
+    /**
+     * Waktu naik yang sama dalam epoch milik backend (`latestHandshakeEpochMillis`).
+     * Dipakai sebagai baseline uji trace agar handshake dari sesi sebelumnya tidak
+     * dianggap bukti sesi ini. `0` bila tunnel turun.
+     */
+    @Volatile
+    var upSinceEpochMs: Long = 0L
+        private set
+
     /** Callback UI tunggal dengan compare-and-clear agar Activity lama tidak melepas pemilik baru. */
     private val listener = AtomicReference<((Tunnel.State) -> Unit)?>(null)
 
@@ -186,9 +195,13 @@ object VelumTunnel : Tunnel {
             if (newState == Tunnel.State.UP) {
                 // Hanya diisi bila belum terisi: pantulan down->up yang cepat tidak boleh
                 // mereset durasi yang sudah berjalan.
-                if (upSinceElapsedMs == 0L) upSinceElapsedMs = SystemClock.elapsedRealtime()
+                if (upSinceElapsedMs == 0L) {
+                    upSinceElapsedMs = SystemClock.elapsedRealtime()
+                    upSinceEpochMs = System.currentTimeMillis()
+                }
             } else {
                 upSinceElapsedMs = 0L
+                upSinceEpochMs = 0L
             }
             callback = listener.get()
         }
@@ -200,17 +213,20 @@ object VelumTunnel : Tunnel {
         if (newState == Tunnel.State.DOWN) {
             val expected = expectedDownTransitions.consume()
             appContext?.let { ctx ->
-                if (!expected && previous == Tunnel.State.UP) {
-                    // GoBackend tidak menjatuhkan interface hanya karena jaringan putus;
-                    // DOWN tak diminta saat sebelumnya UP berarti VpnService dihentikan dari
-                    // sistem/Settings. Hormati tindakan itu dan batalkan niat pemulihan.
-                    val cancel = runCatching { cancelIntent(Prefs.of(ctx)) }.getOrNull()
-                    if (cancel != null && !cancel.persisted) {
-                        VelumLog.w(TAG, "niat putus eksternal tidak dapat disimpan")
+                when (VelumRecoveryDecision.downAction(expected, previous == Tunnel.State.UP)) {
+                    VelumRecoveryDecision.DownAction.NONE -> Unit
+                    VelumRecoveryDecision.DownAction.CANCEL_INTENT -> {
+                        // GoBackend tidak menjatuhkan interface hanya karena jaringan putus;
+                        // DOWN tak diminta saat sebelumnya UP berarti VpnService dihentikan dari
+                        // sistem/Settings. Hormati tindakan itu dan batalkan niat pemulihan.
+                        val cancel = runCatching { cancelIntent(Prefs.of(ctx)) }.getOrNull()
+                        if (cancel != null && !cancel.persisted) {
+                            VelumLog.w(TAG, "niat putus eksternal tidak dapat disimpan")
+                        }
+                        ReconnectMonitor.stop(ctx)
                     }
-                    ReconnectMonitor.stop(ctx)
-                } else {
-                    ReconnectMonitor.recoverIfNeeded(ctx, VelumRecoveryDecision.Trigger.TUNNEL_DOWN)
+                    VelumRecoveryDecision.DownAction.RECOVER ->
+                        ReconnectMonitor.recoverIfNeeded(ctx, VelumRecoveryDecision.Trigger.TUNNEL_DOWN)
                 }
             }
         }
@@ -249,7 +265,7 @@ object VelumTunnel : Tunnel {
     @Synchronized
     @Throws(Exception::class)
     fun up(context: Context, prefs: Prefs) {
-        backend(context).setState(this, Tunnel.State.UP, buildConfig(prefs))
+        backend(context).setState(this, Tunnel.State.UP, buildConfig(context, prefs))
     }
 
     /** Mematikan tunnel. Blocking; panggil dari thread latar. */
@@ -288,7 +304,7 @@ object VelumTunnel : Tunnel {
             throw e
         }
         if (!shouldContinue()) return // intent baru membatalkan sebelum tunnel dihidupkan lagi
-        b.setState(this, Tunnel.State.UP, buildConfig(prefs))
+        b.setState(this, Tunnel.State.UP, buildConfig(context, prefs))
     }
 
     /** Hasil baca statistik transfer dari backend; null bila gagal. */
@@ -344,7 +360,7 @@ object VelumTunnel : Tunnel {
         }
     }
 
-    private fun buildConfig(prefs: Prefs): Config {
+    private fun buildConfig(context: Context, prefs: Prefs): Config {
         val addresses = buildString {
             append(prefs.addressV4).append("/32")
             prefs.addressV6?.takeIf { it.isNotEmpty() }?.let { append(", ").append(it).append("/128") }
@@ -354,7 +370,17 @@ object VelumTunnel : Tunnel {
             .parseAddresses(addresses)
             .parseDnsServers(DNS)
             .parseMtu(MTU.toString())
-        val excluded = prefs.excludedApps
+        val storedExcluded = prefs.excludedApps
+        val excluded = VelumSplitTunnel.retained(storedExcluded) { pkg ->
+            runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+        }
+        if (excluded.size != storedExcluded.size) {
+            // Paket yang sudah dicopot akan membuat addDisallowedApplication melempar
+            // NameNotFoundException; bersihkan agar tunnel tidak gagal dibangun.
+            runCatching { prefs.excludedApps = excluded }
+                .onFailure { VelumLog.w(TAG, "daftar pengecualian tidak dapat dibersihkan", it) }
+            VelumLog.i(TAG, "paket pengecualian yang sudah tidak terpasang dibuang")
+        }
         if (excluded.isNotEmpty()) ifaceBuilder.excludeApplications(excluded)
         val iface = ifaceBuilder.build()
         val peer = Peer.Builder()

@@ -246,6 +246,14 @@ object EndpointProbe {
      */
     fun sanitizeStoredEndpoints(prefs: Prefs): Boolean {
         var berubah = false
+        // UI endpoint manual sudah dihapus sejak v1.0.0. Nilai yang tersisa dari versi
+        // lama dapat menunjuk host di luar ingress consumer dan mengalahkan seluruh
+        // pemilihan otomatis, sehingga tidak bisa dipulihkan tanpa menghapus data aplikasi.
+        val manual = prefs.manualEndpoint
+        if (manual != null && !VelumProbePolicy.isWarpIngressHost(VelumFormat.hostPart(manual))) {
+            prefs.manualEndpoint = null
+            berubah = true
+        }
         val kerja = VelumProbePolicy.allowedStoredEndpoint(prefs.workingEndpoint)
         if (kerja != prefs.workingEndpoint) {
             prefs.workingEndpoint = kerja

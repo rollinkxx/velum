@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.widget.Button
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.wireguard.android.backend.Tunnel
@@ -25,6 +26,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var messageView: TextView
     private lateinit var actionButton: Button
     private lateinit var actionHintView: TextView
+    private lateinit var resetView: TextView
     private lateinit var durationView: TextView
     private lateinit var rxSpeedView: TextView
     private lateinit var txSpeedView: TextView
@@ -44,6 +46,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     @Volatile private var dashboardActive = false
     @Volatile private var dashboardVisible = false
     private var suppressNextRateSample = false
+    private var storageFailed = false
 
     private val dashboardTicker = object : Runnable {
         override fun run() {
@@ -76,6 +79,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         messageView = findViewById(R.id.message)
         actionButton = findViewById(R.id.action)
         actionHintView = findViewById(R.id.actionHint)
+        resetView = findViewById(R.id.reset)
         durationView = findViewById(R.id.duration)
         rxSpeedView = findViewById(R.id.rxSpeed)
         txSpeedView = findViewById(R.id.txSpeed)
@@ -90,36 +94,105 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.upload))
         graphLiveView = findViewById(R.id.graphLive)
 
-        controller = VelumController(this, this)
+        controller = try {
+            VelumController(this, this)
+        } catch (e: KeystoreUnavailableException) {
+            // Tanpa keystore tidak ada tempat aman untuk kunci privat. Tampilkan
+            // pemulihan (bukan crash) dan jangan biarkan lifecycle menyentuh controller.
+            storageFailed = true
+            VelumLog.w("Velum", "penyimpanan aman tidak tersedia saat start", e)
+            showStorageFailure()
+            return
+        }
         actionButton.setOnClickListener { onAction() }
+        actionButton.setOnLongClickListener {
+            confirmReset()
+            true
+        }
+        resetView.setOnClickListener { confirmReset() }
         refreshStaticInfo()
         controller.applyCurrentState()
+        restoreMessage()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (storageFailed) return
+        suppressNextRateSample = VelumTrafficSession.snapshot().active
+        startDashboard()
     }
 
     override fun onResume() {
         super.onResume()
-        dashboardActive = true
+        if (storageFailed) return
         dashboardVisible = true
         suppressNextRateSample = VelumTrafficSession.snapshot().active
         controller.applyCurrentState()
         controller.refreshStateAsync { refreshStaticInfo() }
-        statsHandler.removeCallbacks(dashboardTicker)
-        statsHandler.post(dashboardTicker)
+        startDashboard()
     }
 
     override fun onPause() {
-        // Polling tetap berjalan saat Activity di latar agar total sesi tidak terputus.
         dashboardVisible = false
         super.onPause()
     }
 
+    override fun onStop() {
+        // Tidak ada alasan memanggil getStatistics() terus-menerus saat layar tidak
+        // terlihat: total sesi hidup di level proses dan sampel pertama saat kembali
+        // sudah ditekan (suppressNextRateSample).
+        stopDashboard()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        stopDashboard()
+        statsThread.quitSafely()
+        if (!storageFailed && ::controller.isInitialized) controller.destroy()
+        super.onDestroy()
+    }
+
+    private fun startDashboard() {
+        dashboardActive = true
+        statsHandler.removeCallbacks(dashboardTicker)
+        statsHandler.post(dashboardTicker)
+    }
+
+    private fun stopDashboard() {
         dashboardActive = false
         dashboardVisible = false
         statsHandler.removeCallbacks(dashboardTicker)
-        statsThread.quitSafely()
-        controller.destroy()
-        super.onDestroy()
+    }
+
+    private fun showStorageFailure() {
+        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+            .setTitle(R.string.err_keystore_title)
+            .setMessage(R.string.err_keystore_body)
+            .setCancelable(false)
+            .setPositiveButton(R.string.btn_close_app) { _, _ -> finish() }
+            .show()
+    }
+
+    private fun confirmReset() {
+        if (storageFailed || !::controller.isInitialized || controller.busy) return
+        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+            .setTitle(R.string.reset_confirm_title)
+            .setMessage(R.string.reset_confirm_body)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.btn_reset) { _, _ -> controller.factoryReset() }
+            .show()
+    }
+
+    /** Pesan yang hilang setelah rotasi: `prevState` dimulai dari state sebenarnya. */
+    private fun restoreMessage() {
+        if (storageFailed || !::controller.isInitialized) return
+        messageView.text = if (controller.state == Tunnel.State.UP) {
+            runCatching { Prefs.of(this).lastTest }.getOrNull()
+                ?.let { controller.testMessage(it) }
+                ?: getString(R.string.ui_hint_connected)
+        } else {
+            getString(R.string.ui_hint_off)
+        }
     }
 
     private fun onAction() {

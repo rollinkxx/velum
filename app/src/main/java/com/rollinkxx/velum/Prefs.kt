@@ -282,6 +282,23 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         if (!ed.commit()) throw StorageException("penyimpanan lokal tidak dapat dibersihkan")
     }
 
+    /**
+     * Menghapus SELURUH state lokal, termasuk `wasUp`, endpoint manual, daftar
+     * pengecualian, dan rekaman diagnostik.
+     *
+     * Dipakai aksi "Setel ulang koneksi": sejak v1.0.0 tidak ada lagi UI endpoint
+     * manual/pengecualian, sehingga state lama yang macet harus dapat dibuang tanpa
+     * meminta pengguna menghapus data aplikasi dari Settings.
+     */
+    @SuppressLint("ApplySharedPref")
+    @Throws(IOException::class)
+    fun clearAll() {
+        pendingEndpoint = null
+        if (!sp.edit().clear().commit()) {
+            throw StorageException("penyimpanan lokal tidak dapat dibersihkan")
+        }
+    }
+
     companion object {
         @Volatile
         private var instance: Prefs? = null
