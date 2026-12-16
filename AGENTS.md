@@ -59,7 +59,7 @@
 - **Device matrix** — `.github/workflows/device-matrix.yml` (API 24/29/35).
 - **Artefak AAR** — `VelumAarProvenanceTest` membandingkan SHA-256
   `app/libs/tunnel-*.aar` dengan `third_party/wireguard-tunnel/SHA256SUMS`.
-  Rebuild reproducible dari source masih **BLOCKED** (lihat PR #123).
+  Rebuild reproducible dari source masih **BLOCKED** (lihat issue #126; PR #123 ditutup).
 - **Always-on** — `VelumAlwaysOn` memasang `GoBackend.setAlwaysOnCallback` dari
   `VelumApp.onCreate`; perilaku perangkat/OEM tetap **NOT VERIFIED**.
 - Jangan menulis PASS untuk lapisan yang tidak dijalankan; lihat `docs/uji-leak.md`
