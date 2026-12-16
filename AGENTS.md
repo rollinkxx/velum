@@ -23,10 +23,11 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit: `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`
-- Latest public release: `v1.0.0` (`68a309a`). `v1.0.1`..`v1.0.4` hanya bump
-  sumber sebelum rilis `v1.0.5`. `v1.0.0` diterbitkan **tanpa** gate VPN pada SHA
-  tag (temuan F-03 laporan 2026-12-16); mulai `v1.0.5` `publish-release` mewajibkan
-  infra test dan VPN integration sukses pada SHA tag.
+- Latest public release: `v1.0.5` (commit `c8b52e0`, tag `v1.0.5`, publish run
+  `49736035061`). Gate rilis pada SHA tag: infra `49734953115`, VPN integration
+  `49734952550`, build bertanda tangan `49734952419`. `v1.0.0` diterbitkan
+  **tanpa** gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5`
+  `publish-release` mewajibkan infra + VPN integration pada SHA tag.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
   `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
   (API 24/29/35), CodeQL, `dokumen`, dan `VelumAarProvenanceTest` (checksum AAR).
