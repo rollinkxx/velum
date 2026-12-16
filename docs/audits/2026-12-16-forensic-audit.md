@@ -30,6 +30,8 @@ bukti uji diambil dari GitHub Actions pada SHA di atas.
 > `49734952550`, build bertanda tangan `49734952419`. Aset 3 APK + `SHA256SUMS.txt`
 > terverifikasi `sha256sum -c`, sidik jari pembanding v1.0.0 sama. Always-on dan
 > perilaku OEM/Doze/handover tetap **NOT VERIFIED** sampai ada uji perangkat.
+> PR #123 ditutup pada 2026-12-16 sebagai superseded; pekerjaan AAR dipindahkan ke
+> issue #126 dan branch `fix/forensic-findings-2026-12-15`.
 
 ---
 
@@ -283,7 +285,7 @@ jelas historis (atau hapus bagian yang sudah tidak dapat dijalankan).
   tambahan hanya notification/`startForeground`/`Velum VPN`/`com.rollinkxx.velum.MainActivity`;
   tidak ada `Runtime.exec`, `DexClassLoader`, telemetry, atau kelas asing. SHA256 AAR sama
   dengan `third_party/SHA256SUMS`.
-- `[fakta]` PR #123 (masih terbuka) melaporkan rebuild dari source+patch menghasilkan
+- `[fakta]` PR #123 (saat audit masih terbuka; ditutup 2026-12-16, AAR → #126) melaporkan rebuild dari source+patch menghasilkan
   `Backend.class` yang **berbeda bytecode** dari AAR vendored, dan gate
   `wireguard-aar-rebuild.yml` masih gagal. Artinya provenance belum terbukti reproducible.
 - `[dugaan]` Perbedaan dapat berasal dari toolchain/debug info, bukan perubahan berbahaya,
@@ -347,7 +349,7 @@ hanya untuk data backend, atau catat offset.
 `baselineHandshakeMs` (`VelumController.kt:632-636`; default 0 di
 `VelumConnectionContract.kt:96-101`), sehingga handshake sesi sebelumnya dapat meloloskan
 pemeriksaan dan `rememberWorkingEndpoint()` mencatat endpoint yang belum diverifikasi sesi
-ini. PR #123 sudah memperbaiki bagian ini; dicatat agar tidak hilang bila PR ditutup.
+ini. PR #123 sudah memperbaiki bagian ini; PR ditutup dan perbaikannya sudah masuk `v1.0.5`.
 
 #### F-14 — Kualitas gate keamanan dan cakupan uji
 
@@ -431,14 +433,14 @@ operasional yang harus dipantau; jangan menganggapnya kontrak stabil.
 | Always-on / lockdown | kode tidak mendaftarkan callback; uji dihapus | **FAIL (statis) / NOT VERIFIED (runtime)** |
 | Boot auto-reconnect | `BootReceiver` tidak terdaftar | **NOT AVAILABLE** |
 | Perangkat fisik/OEM, Doze, handover, kill switch | tidak ada runner | **NOT VERIFIED** |
-| Reproducible AAR | PR #123 rebuild gagal | **BLOCKED** |
+| Reproducible AAR | rebuild gagal (dipindah ke #126) | **BLOCKED** |
 | Keamanan runtime APK rilis | tidak ada APK HEAD; v1.0.0 tanpa gate VPN | **NOT VERIFIED** |
 
 ---
 
 ## 6. Hubungan dengan laporan/PR yang ada
 
-- PR #123 (`0bdbb054`, terbuka) sudah menangani: baseline trace sesi (F-13), log
+- PR #123 (`0bdbb054`, ditutup; AAR → #126) sudah menangani: baseline trace sesi (F-13), log
   `Throwable` pada build non-debug, dan menambahkan gate rebuild AAR (F-08). Laporan ini
   **mengonfirmasi** temuan F-01/F-02/F-03-nya secara independen.
 - PR #123 menyatakan F-03 (`BootReceiver`) “NOT APPLICABLE pada runtime saat ini”; audit ini
