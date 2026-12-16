@@ -8,8 +8,8 @@ import org.junit.Test
 
 /**
  * Menjaga agar AAR WireGuard yang benar-benar dipakai build identik dengan artefak
- * yang checksum-nya dicatat di `third_party/`. Tanpa ini, mengganti `app/libs/*.aar`
- * tidak terdeteksi oleh unit test, review, maupun lint.
+ * yang checksum-nya dicatat di `third_party/`. Tanpa ini, mengganti berkas AAR di
+ * `app/libs/` tidak terdeteksi oleh unit test, review, maupun lint.
  */
 class VelumAarProvenanceTest {
     private val aarName = "tunnel-1.0.20260102-velum1.aar"
