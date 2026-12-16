@@ -1,4 +1,4 @@
-> **Kebijakan Velum 1.0.5:** aplikasi memakai registrasi consumer WARP dan hanya
+> **Kebijakan Velum 1.0.6:** aplikasi memakai registrasi consumer WARP dan hanya
 > memilih ingress consumer (IPv4 162.159.192.0/24 serta IPv6 consumer yang dipetakan
 > ke rentang itu). Ingress Cloudflare One/Zero Trust (162.159.193.0/24 dan
 > 2606:4700:100::/48) tidak dipakai untuk kredensial konsumen. Port utama UDP 2408;
@@ -7,7 +7,7 @@
 
 # Kontrak endpoint dan alur koneksi Velum
 
-Tanggal pemeriksaan: 15 Desember 2026
+Tanggal pemeriksaan: 16 Desember 2026
 
 ## Ringkasan
 
