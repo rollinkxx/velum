@@ -25,6 +25,11 @@ bukti uji diambil dari GitHub Actions pada SHA di atas.
 > risiko residual. Koreksi F-16: cold-start saat aplikasi dibuka memang dapat
 > menyambung lewat `refreshState` → `onStateChange(DOWN)` → `recoverIfNeeded` bila
 > `wasUp` true; yang tidak ada adalah auto-reconnect saat **boot** tanpa Always-on.
+> Rilis remediasi: tag `v1.0.5` pada commit `c8b52e0` (`publish-release` run
+> `49736035061`); gate pada SHA tag: infra `49734953115`, VPN integration
+> `49734952550`, build bertanda tangan `49734952419`. Aset 3 APK + `SHA256SUMS.txt`
+> terverifikasi `sha256sum -c`, sidik jari pembanding v1.0.0 sama. Always-on dan
+> perilaku OEM/Doze/handover tetap **NOT VERIFIED** sampai ada uji perangkat.
 
 ---
 
