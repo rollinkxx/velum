@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.6 — 2026-12-16
+
+### Changed
+- Dashboard baru mengikuti konsep J: kartu live dan kartu total sesi bertumpuk, status di atas, dan satu tombol koneksi bulat di bawah.
+- Kecepatan download/upload real-time dan total transfer per arah kini terlihat di layar utama; total sesi adalah jumlah byte download + upload.
+- Grafik koneksi dihapus dari layar utama agar tidak mendominasi dan tidak ada render grafik kontinu saat dashboard terbuka.
+- Kartu memakai efek 2.5D dari layer, elevation, dan rotasi tipis; tidak ada engine 3D, dependency baru, atau animasi kontinu.
 
 ### Security
 - Menambahkan gate provenance AAR WireGuard yang deterministik: AAR vendored harus sama dengan AAR Maven upstream + tiga class `GoBackend` hasil kompilasi source+patch, byte-for-byte. Gate tidak memakai Gradle/NDK, berjalan di setiap push `main`, dan wajib sukses sebelum `publish-release` menerbitkan APK.

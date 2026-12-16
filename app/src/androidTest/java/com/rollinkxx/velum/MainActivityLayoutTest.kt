@@ -54,20 +54,25 @@ class MainActivityLayoutTest {
 
                 val endpoint = aktivitas.findViewById<TextView>(R.id.endpoint)
                 assertTrue(endpoint.text.toString().isNotBlank())
-                assertNotNull(aktivitas.findViewById<TrafficGraphView>(R.id.trafficGraph))
+                assertNotNull(aktivitas.findViewById<TextView>(R.id.totalTransfer))
+                assertNotNull(aktivitas.findViewById<TextView>(R.id.rxTotal))
+                assertNotNull(aktivitas.findViewById<TextView>(R.id.txTotal))
             }
         }
     }
 
     @Test
-    fun grafikOtomatisTanpaKontrolSentuhDanMemakaiDuaSparkline() {
+    fun kartuLiveDanTotalTampilTanpaGrafik() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val graph = activity.findViewById<TrafficGraphView>(R.id.trafficGraph)
-                assertFalse("grafik hanya untuk pemantauan otomatis", graph.isClickable)
-                assertFalse("grafik tidak menyediakan long-press", graph.isLongClickable)
-                assertNotNull(activity.findViewById<TrafficSparklineView>(R.id.rxSparkline))
-                assertNotNull(activity.findViewById<TrafficSparklineView>(R.id.txSparkline))
+                assertNotNull(activity.findViewById<View>(R.id.liveCard))
+                assertNotNull(activity.findViewById<View>(R.id.totalCard))
+                assertNotNull(activity.findViewById<TextView>(R.id.liveBadge))
+                assertNotNull(activity.findViewById<TextView>(R.id.rxSpeed))
+                assertNotNull(activity.findViewById<TextView>(R.id.txSpeed))
+                assertNotNull(activity.findViewById<TextView>(R.id.totalTransfer))
+                assertNotNull(activity.findViewById<View>(R.id.liveBarDown))
+                assertNotNull(activity.findViewById<View>(R.id.liveBarUp))
             }
         }
     }
@@ -104,7 +109,7 @@ class MainActivityLayoutTest {
                 val rootRight = rootPosition[0] + root.width
                 val rootBottom = rootPosition[1] + root.height
                 for (id in listOf(R.id.action, R.id.message, R.id.rxSpeed, R.id.txSpeed,
-                    R.id.rxTotal, R.id.txTotal, R.id.trafficGraph, R.id.version)) {
+                    R.id.rxTotal, R.id.txTotal, R.id.totalTransfer, R.id.version)) {
                     val view = activity.findViewById<View>(id)
                     val position = IntArray(2)
                     view.getLocationOnScreen(position)
@@ -114,12 +119,12 @@ class MainActivityLayoutTest {
                     assertTrue("$viewName clipped top: view=${position[1]}, root=${rootPosition[1]}", position[1] >= rootPosition[1])
                     assertTrue("$viewName clipped bottom: viewBottom=${position[1] + view.height}, rootBottom=$rootBottom", position[1] + view.height <= rootBottom)
                 }
-                val graphHeightPx = activity.findViewById<TrafficGraphView>(R.id.trafficGraph).height
-                val minimumGraphHeightPx =
-                    (30f * activity.resources.displayMetrics.density).toInt()
+                val totalHeightPx = activity.findViewById<View>(R.id.totalTransfer).height
+                val minimumTotalHeightPx =
+                    (10f * activity.resources.displayMetrics.density).toInt()
                 assertTrue(
-                    "landscape graph should be at least 30dp (actual ${graphHeightPx}px)",
-                    graphHeightPx >= minimumGraphHeightPx
+                    "landscape total transfer should remain readable",
+                    totalHeightPx >= minimumTotalHeightPx
                 )
             }
         }
@@ -162,10 +167,10 @@ class MainActivityLayoutTest {
                 assertNotNull("dashboard must expose a scroll container", scroll)
                 assertTrue("scroll container must fill the available viewport", scroll.isFillViewport)
 
-                val graph = activity.findViewById<TrafficGraphView>(R.id.trafficGraph)
+                val total = activity.findViewById<TextView>(R.id.totalTransfer)
                 val action = activity.findViewById<Button>(R.id.action)
                 val version = activity.findViewById<TextView>(R.id.version)
-                assertTrue("graph should retain a useful compact height", graph.height >= 42)
+                assertTrue("total transfer card should have a useful height", total.height > 0)
                 assertTrue("power action should be visible before scrolling", action.height > 0)
 
                 // On a short viewport the footer may be below the fold. It must either

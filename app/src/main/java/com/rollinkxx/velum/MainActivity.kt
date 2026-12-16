@@ -7,7 +7,9 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
+import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -24,6 +26,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var statusView: TextView
     private lateinit var endpointView: TextView
     private lateinit var messageView: TextView
+    private lateinit var statusDotView: TextView
     private lateinit var actionButton: Button
     private lateinit var actionHintView: TextView
     private lateinit var resetView: TextView
@@ -32,12 +35,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var txSpeedView: TextView
     private lateinit var rxTotalView: TextView
     private lateinit var txTotalView: TextView
+    private lateinit var totalTransferView: TextView
+    private lateinit var liveBadgeView: TextView
+    private lateinit var liveBarDown: View
+    private lateinit var liveBarUp: View
     private lateinit var versionView: TextView
     private lateinit var deviceView: TextView
-    private lateinit var trafficGraph: TrafficGraphView
-    private lateinit var rxSparkline: TrafficSparklineView
-    private lateinit var txSparkline: TrafficSparklineView
-    private lateinit var graphLiveView: TextView
     private lateinit var controller: VelumController
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -77,6 +80,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         statusView = findViewById(R.id.status)
         endpointView = findViewById(R.id.endpoint)
         messageView = findViewById(R.id.message)
+        statusDotView = findViewById(R.id.statusDot)
         actionButton = findViewById(R.id.action)
         actionHintView = findViewById(R.id.actionHint)
         resetView = findViewById(R.id.reset)
@@ -85,14 +89,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView = findViewById(R.id.txSpeed)
         rxTotalView = findViewById(R.id.rxTotal)
         txTotalView = findViewById(R.id.txTotal)
+        totalTransferView = findViewById(R.id.totalTransfer)
+        liveBadgeView = findViewById(R.id.liveBadge)
+        liveBarDown = findViewById(R.id.liveBarDown)
+        liveBarUp = findViewById(R.id.liveBarUp)
         versionView = findViewById(R.id.version)
         deviceView = findViewById(R.id.device)
-        trafficGraph = findViewById(R.id.trafficGraph)
-        rxSparkline = findViewById(R.id.rxSparkline)
-        txSparkline = findViewById(R.id.txSparkline)
-        rxSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.download))
-        txSparkline.setSeriesColor(ContextCompat.getColor(this, R.color.upload))
-        graphLiveView = findViewById(R.id.graphLive)
 
         controller = try {
             VelumController(this, this)
@@ -228,15 +230,19 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun setStatusText(resId: Int) {
         statusView.setText(resId)
-        statusView.setTextColor(
-            ContextCompat.getColor(
-                this,
-                VelumConnectionAppearance.statusColor(
-                    controller.connectionState,
-                    controller.state == Tunnel.State.UP
-                )
+        applyStatusColor()
+    }
+
+    private fun applyStatusColor() {
+        val color = ContextCompat.getColor(
+            this,
+            VelumConnectionAppearance.statusColor(
+                controller.connectionState,
+                controller.state == Tunnel.State.UP
             )
         )
+        statusView.setTextColor(color)
+        statusDotView.setTextColor(color)
     }
 
     override fun setMessageRes(resId: Int) {
@@ -261,9 +267,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 ConnectionUiState.IDLE -> if (up) R.string.ui_status_connected else R.string.ui_status_off
             }
         )
-        statusView.setTextColor(
-            ContextCompat.getColor(this, VelumConnectionAppearance.statusColor(phase, up))
-        )
+        applyStatusColor()
         actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
         actionButton.setTextColor(ContextCompat.getColor(this, R.color.fg))
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
@@ -277,9 +281,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         )
         actionHintView.setText(
             when (controller.connectionState) {
-                ConnectionUiState.CONNECTING -> R.string.ui_power_cancel_hint
-                ConnectionUiState.DISCONNECTING -> R.string.ui_power_disconnecting_hint
-                ConnectionUiState.IDLE -> if (up) R.string.ui_power_disconnect_hint else R.string.ui_power_connect_hint
+                ConnectionUiState.CONNECTING -> R.string.btn_cancel
+                ConnectionUiState.DISCONNECTING -> R.string.status_disconnecting
+                ConnectionUiState.IDLE -> if (up) R.string.btn_disconnect else R.string.btn_connect
             }
         )
         if (up && !VelumTrafficSession.snapshot().active) beginTrafficSession()
@@ -330,9 +334,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private fun beginTrafficSession() {
         // Baseline akan diisi saat statistik pertama dari backend tersedia.
         if (!VelumTrafficSession.snapshot().active) {
-            trafficGraph.clearSamples()
-            rxSparkline.clearSamples()
-            txSparkline.clearSamples()
             VelumTrafficSession.begin(-1L, -1L, SystemClock.elapsedRealtime())
         }
     }
@@ -349,7 +350,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         // Setelah intent Putuskan diterima, jangan pernah membuat sesi statistik
         // baru dari sampel ticker yang kebetulan selesai saat tunnel masih UP.
         if (controller.connectionState == ConnectionUiState.DISCONNECTING) {
-            updateGraphLive(isLive = false)
+            updateLiveBadge(isLive = false)
             if (session.available) {
                 updateTrafficLabels(session.reading, 0L, 0L)
             } else {
@@ -379,7 +380,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 }
             }
             currentSession = VelumTrafficSession.snapshot()
-            updateGraphLive(isLive = currentSession.available, waitingForStats = !currentSession.available)
+            updateLiveBadge(isLive = currentSession.available, waitingForStats = !currentSession.available)
             val now = SystemClock.elapsedRealtime()
             val startedAt = VelumTunnel.upSinceElapsedMs
             durationView.text = VelumFormat.formatDuration(
@@ -395,7 +396,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 showUnavailableTraffic()
             }
         } else {
-            updateGraphLive(isLive = false)
+            updateLiveBadge(isLive = false)
             if (currentSession.active && sampleArrived) {
                 // Ambil delta terakhir jika backend masih mengembalikan statistik setelah DOWN.
                 if (stats != null) {
@@ -427,34 +428,48 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView.text = formatRate(uploadRate)
         rxTotalView.text = VelumFormat.formatBytes(reading.rxTotalBytes)
         txTotalView.text = VelumFormat.formatBytes(reading.txTotalBytes)
-        // Nilai tetap byte/detik dari WireGuard; tidak dikonversi ke bit.
-        if (controller.state == Tunnel.State.UP &&
-            controller.connectionState != ConnectionUiState.DISCONNECTING
-        ) {
-            trafficGraph.addSample(downloadRate, uploadRate)
-            rxSparkline.addSample(downloadRate)
-            txSparkline.addSample(uploadRate)
-        }
+        totalTransferView.text = VelumFormat.formatBytes(
+            saturatingAdd(reading.rxTotalBytes, reading.txTotalBytes)
+        )
+        updateLiveBar(downloadRate, uploadRate)
     }
 
-    private fun updateGraphLive(isLive: Boolean, waitingForStats: Boolean = false) {
-        graphLiveView.setText(
+    private fun updateLiveBadge(isLive: Boolean, waitingForStats: Boolean = false) {
+        liveBadgeView.setText(
             when {
                 isLive -> R.string.ui_graph_live
                 waitingForStats -> R.string.ui_graph_waiting
                 else -> R.string.ui_graph_paused
             }
         )
-        graphLiveView.setTextColor(
+        liveBadgeView.setTextColor(
             ContextCompat.getColor(this, if (isLive) R.color.ok else R.color.muted)
         )
     }
+
+    private fun updateLiveBar(downloadRate: Long, uploadRate: Long) {
+        val down = downloadRate.coerceAtLeast(0L)
+        val up = uploadRate.coerceAtLeast(0L)
+        val total = saturatingAdd(down, up)
+        val downWeight = if (total > 0L) down.toDouble() * 100.0 / total else 0.0
+        val upWeight = if (total > 0L) up.toDouble() * 100.0 / total else 0.0
+        (liveBarDown.layoutParams as LinearLayout.LayoutParams).weight = downWeight.toFloat()
+        (liveBarUp.layoutParams as LinearLayout.LayoutParams).weight = upWeight.toFloat()
+        liveBarDown.requestLayout()
+    }
+
+    private fun saturatingAdd(left: Long, right: Long): Long =
+        if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right
 
     private fun showUnavailableTraffic() {
         rxSpeedView.setText(R.string.value_none)
         txSpeedView.setText(R.string.value_none)
         rxTotalView.setText(R.string.value_none)
         txTotalView.setText(R.string.value_none)
+        totalTransferView.setText(R.string.value_none)
+        (liveBarDown.layoutParams as LinearLayout.LayoutParams).weight = 0f
+        (liveBarUp.layoutParams as LinearLayout.LayoutParams).weight = 0f
+        liveBarDown.requestLayout()
     }
 
     private fun formatRate(bytesPerSecond: Long): String =
