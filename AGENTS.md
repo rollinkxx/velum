@@ -23,12 +23,17 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit: `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`
-- Latest public release: `v1.0.5` (commit `c8b52e0`, tag `v1.0.5`, publish run
-  `49736035061`). Gate rilis pada SHA tag: infra `49734953115`, VPN integration
-  `49734952550`, build bertanda tangan `49734952419`. `v1.0.0` diterbitkan
-  **tanpa** gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5`
-  `publish-release` mewajibkan infra + VPN integration + provenance AAR pada SHA tag
-  (provenance AAR sejak commit `2dc1130`).
+- Latest public release: `v1.0.6` (commit `e1f587b651e4ec536ed39cb83551b0d31ae5ddd6`,
+  tag `v1.0.6`, publish run `49770405631`). Gate rilis pada SHA tag: infra
+  `49769113710`, VPN integration `49769113093`, provenance AAR `49769113185`,
+  build bertanda tangan `49769113075`, device matrix `49769112899`. `v1.0.0`
+  diterbitkan **tanpa** gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak
+  `v1.0.5` `publish-release` mewajibkan infra + VPN integration + provenance AAR
+  pada SHA tag (provenance AAR sejak commit `2dc1130`).
+- UI v1.0.6: dashboard konsep J dengan kartu live/total 2.5D dan tombol koneksi
+  di bawah; grafik trafik dihapus dari layar utama. Perubahan UI ini **belum
+  diaudit** sebagai laporan forensik baru; jangan menganggapnya teraudit sampai
+  ada laporan delta.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
   `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
   (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan
