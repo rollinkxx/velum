@@ -16,7 +16,7 @@
     <dimen name="hero_pill_top_margin">6dp</dimen>
     <dimen name="hero_cards_top_margin">8dp</dimen>
     <dimen name="hero_live_card_height">160dp</dimen>
-    <dimen name="hero_total_card_height">88dp</dimen>
+    <dimen name="hero_total_card_height">84dp</dimen>
     <dimen name="hero_action_height">56dp</dimen>
     <dimen name="hero_action_top_margin">5dp</dimen>
 </resources>
