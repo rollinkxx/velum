@@ -136,6 +136,18 @@
     <string name="ui_arrow_down" translatable="false">↓</string>
     <string name="ui_arrow_up" translatable="false">↑</string>
     <string name="ui_total_session">TOTAL SESI</string>
+    <string name="ui_card_status">Status Koneksi</string>
+    <string name="ui_card_connecting">Proses Koneksi</string>
+    <string name="ui_card_transfer">Transfer Data</string>
+    <string name="ui_pill_connect">SAMBUNGKAN</string>
+    <string name="ui_pill_waiting">MENUNGGU</string>
+    <string name="ui_pill_active">AKTIF</string>
+    <string name="ui_pill_disconnecting">MEMUTUS…</string>
+    <string name="ui_endpoint_searching">mencari endpoint terbaik</string>
+    <string name="ui_hint_connecting">Mencari endpoint tercepat…</string>
+    <string name="ui_bullet" translatable="false">●</string>
+    <string name="ui_android">Android</string>
+    <string name="ui_footer_separator" translatable="false">·</string>
     <string name="ui_duration_label">DURASI SESI</string>
     <string name="ui_endpoint_label">ENDPOINT AKTIF</string>
     <string name="ui_download_label">DOWNLOAD</string>

@@ -78,7 +78,7 @@ Semua skenario manual yang belum dijalankan tetap menjadi risiko residual.
 | Batal saat proses koneksi | perangkat/emulator | manual | tidak ada tunnel yang hidup setelah batal |
 | Rotasi layar saat tersambung | perangkat/emulator | manual | koneksi tidak terputus/berubah tak sengaja |
 | TalkBack membaca status dan tombol | perangkat fisik | manual | hasil aksesibilitas |
-| Dashboard UI | MainActivityLayoutTest dan pemeriksaan perangkat | ya/sebagian | satu tombol power di bawah, kartu live/total, nilai kecepatan/total, status |
+| Dashboard UI | MainActivityLayoutTest dan pemeriksaan perangkat | ya/sebagian | portrait tetap tanpa scroll, pill status non-klik, satu aksi lebar di bawah, kartu live/total, nilai kecepatan/total |
 | Statistik sesi | VelumTrafficAccumulatorTest dan perangkat | ya/sebagian | total reset saat sesi baru; nilai tidak tersedia ditampilkan sebagai — |
 | Setel ulang koneksi | manual (tombol di layar) | tidak | tunnel turun, registrasi/endpoint manual/pengecualian terhapus, daftar ulang berhasil |
 | Always-on VPN sistem | manual (Settings + perangkat) | tidak | service dimulai sistem, handshake baru terjadi, tidak ada klaim aman sebelum verifikasi |

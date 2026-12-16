@@ -13,6 +13,12 @@
     <!-- Aksen hijau neon -->
     <color name="accent">#00E58B</color>
     <color name="accent_dim">#007B51</color>
+
+    <!-- Emas hangat untuk kanvas konsep referensi -->
+    <color name="gold">#D9A441</color>
+    <color name="gold_bright">#FFD36A</color>
+    <color name="gold_deep">#7A531B</color>
+    <color name="gold_ink">#1A1207</color>
     <!-- Tagline 11sp: 6,39:1 di atas bg_start dan 5,84:1 di atas bg_end (WCAG AA). -->
     <color name="accent_muted">#8CD9B7</color>
     <color name="on_accent">#00150B</color>
@@ -30,7 +36,8 @@
     <color name="warning">#E8A13D</color>
     <color name="danger">#E85B61</color>
 
-    <color name="download">#00E58B</color>
-    <color name="upload">#2196F3</color>
+    <color name="version">#9AA7B8</color>
+    <color name="download">#38BDF8</color>
+    <color name="upload">#B36BFF</color>
 
 </resources>

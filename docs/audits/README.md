@@ -11,9 +11,11 @@ Direktori ini menyimpan laporan audit yang terikat pada commit tertentu. Laporan
 | 2026-12-09 | `5bc456474129abc6968e31bbb45ac555288913d8` | Audit UI/UX menyeluruh, diskusi multi-model | `UI-UX-001..010`, `UI-UX-018`; `UI-UX-012` sebagian; `UI-UX-011/013..017` ditunda | Perbaikan di branch `fix/ui-ux-audit-0.1.16`; CI/visual perangkat pending |
 | 2026-12-11 | PR #71 `ecabd409` → commit `8660ba5` (base `7d1d7d0`) | Audit forensik bukti CI + perbaikan test/CI | Snapshot `ecabd409`: leak-emulator 3/3 gagal, coverage 429; REAL DEVICE 0 run; 29 uji perangkat A–G belum | Diperbaiki di PR #71; commit `8660ba5` semua check hijau (leak-emulator attempt 2); perangkat fisik tetap NOT VERIFIED |
 | 2026-12-16 | `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505` (`v1.0.4` source) | Audit forensik menyeluruh pasca-refaktor v1.0.0 (kode, manifest, storage, jaringan, konkurensi, CI/rilis, dokumen) | F-01 Always-on tidak berfungsi; F-02 tidak ada jalur reset in-app; F-03 APK v1.0.0 tanpa gate VPN pada SHA tag; F-04 klaim “aman”/hasil OFF tak terlihat; F-05 recovery ganda saat rotasi; F-06 crash Keystore; F-07 dokumen/AGENTS menyesatkan; F-08 AAR tidak reproducible | Remediasi dirilis `v1.0.5` (tag `v1.0.5`, commit `c8b52e0`, publish run `49736035061`; gate infra `49734953115` + VPN `49734952550` + build `49734952419`). F-03 historis; F-08 diselesaikan lewat gate provenance AAR (`2dc1130`, run `49740633213`) dan wajib di `publish-release` (`805daf3`, run `49742521451`). Perangkat/OEM tetap NOT VERIFIED |
+| 2026-12-16 | `e1f587b651e4ec536ed39cb83551b0d31ae5ddd6` (`v1.0.6`) / HEAD `1d0100e` | Delta audit forensik v1.0.6: dashboard konsep J, stats live/total, layout portrait/landscape, serta re-verifikasi temuan residual | `UI-J-001` bilah rate tertutup kartu total; `UI-J-002` pesan panjang terpotong `maxLines=2`; `UI-J-003` label kecil/font besar; `F-11`/`F-12`/`F-17` residual; dead code | v1.0.6 terbit (tag `e1f587b`, publish run `49770405631`); `UI-J-001`/`002` diperbaiki di working tree 1.0.7 (verifikasi perangkat pending); perangkat fisik/OEM **NOT VERIFIED** |
 
 ## Laporan dan ledger
 
+- [Audit forensik v1.0.6 2026-12-16](2026-12-16-v1.0.6-forensic-audit.md)
 - [Audit forensik menyeluruh 2026-12-16](2026-12-16-forensic-audit.md)
 - [Audit forensik PR #71 2026-12-11](2026-12-11-pr71-forensic-audit.md)
 - [Audit UI/UX 2026-12-09](2026-12-09-ui-ux-audit.md)

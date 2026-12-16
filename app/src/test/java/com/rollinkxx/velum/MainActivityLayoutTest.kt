@@ -5,8 +5,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
-import android.widget.ScrollView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,25 +15,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class MainActivityLayoutTest {
 
     @Test
-    fun dashboardContainsOneBottomPowerActionLiveAndTotalCards() {
+    fun dashboardIsFixedPortraitWithOneBottomAction() {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec((360 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((640 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
         assertNotNull(root as? LinearLayout)
         assertFalse(root is ScrollView)
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
-        assertNotNull(root.findViewById<ScrollView>(R.id.dashboardScroll))
+        assertNotNull(root.findViewById<ImageView>(R.id.statusIcon))
+        assertNotNull(root.findViewById<TextView>(R.id.statePill))
         assertNotNull(root.findViewById<View>(R.id.cardStack))
         assertNotNull(root.findViewById<View>(R.id.liveCard))
         assertNotNull(root.findViewById<View>(R.id.totalCard))
+        assertNotNull(root.findViewById<TextView>(R.id.liveCardTitle))
         assertNotNull(root.findViewById<TextView>(R.id.liveBadge))
         assertNotNull(root.findViewById<TextView>(R.id.rxSpeed))
         assertNotNull(root.findViewById<TextView>(R.id.txSpeed))
@@ -42,11 +49,34 @@ class MainActivityLayoutTest {
         assertNotNull(root.findViewById<TextView>(R.id.totalTransfer))
         assertNotNull(root.findViewById<View>(R.id.liveBarDown))
         assertNotNull(root.findViewById<View>(R.id.liveBarUp))
-        assertNotNull(root.findViewById<TextView>(R.id.statusDot))
+
         val action = root.findViewById<Button>(R.id.action)
         assertNotNull(action)
+        assertEquals(context.getString(R.string.btn_connect), action.text.toString())
+        assertEquals(context.getString(R.string.ui_power_connect), action.contentDescription.toString())
+        assertTrue("action must be visible", action.height > 0)
+        assertTrue("action must be at least 56dp", action.layoutParams.height >= 56 * context.resources.displayMetrics.density)
         assertEquals(1, countButtons(root))
-        assertTrue("power control must be at least 72dp", action.layoutParams.height >= 72 * context.resources.displayMetrics.density)
+
+        val pill = root.findViewById<TextView>(R.id.statePill)
+        assertEquals(context.getString(R.string.ui_pill_connect), pill.text.toString())
+        assertFalse("state pill must not be clickable", pill.isClickable)
+        assertFalse("state pill must not take focus", pill.isFocusable)
+
+        val live = root.findViewById<View>(R.id.liveCard) as ViewGroup
+        val bar = root.findViewById<View>(R.id.liveBar)
+        assertTrue("rate bar must remain inside live card", bar.bottom <= live.height)
+        assertTrue("live card must have useful height", live.height > 0)
+        for (id in listOf(
+            R.id.statusIcon, R.id.statePill, R.id.liveCard, R.id.totalCard,
+            R.id.action, R.id.reset, R.id.version
+        )) {
+            val view = root.findViewById<View>(id)
+            assertTrue(
+                "view ${context.resources.getResourceEntryName(id)} must fit fixed viewport: bottom=${view.bottom}, root=${root.height}",
+                view.bottom <= root.height
+            )
+        }
     }
 
     private fun countButtons(view: View): Int {

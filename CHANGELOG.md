@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.7 — 2026-12-16
+
+### Changed
+- Dashboard diganti ke tampilan referensi portrait tetap: kanvas emas-hitam, ikon keadaan besar, status berwarna, pill status non-klik, dua kartu metrik, dan satu tombol aksi lebar di bagian bawah.
+- Orientasi dikunci portrait; layout tidak dapat digulir. Tombol pill hanya label (`SAMBUNGKAN`/`MENUNGGU`/`AKTIF`), sedangkan tombol bawah adalah satu-satunya aksi.
+- Footer menampilkan perangkat yang sedang digunakan dan versi aplikasi aktual.
+- Warna transfer dipisahkan: biru untuk download dan ungu untuk upload.
+
 ## 1.0.6 — 2026-12-16
 
 ### Changed
