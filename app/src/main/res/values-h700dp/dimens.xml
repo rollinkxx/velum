@@ -4,19 +4,20 @@
     <dimen name="header_logo_height">148dp</dimen>
 
     <!-- Layar tinggi: proporsi mendekati mockup referensi. -->
-    <dimen name="hero_header_height">36dp</dimen>
-    <dimen name="hero_logo_size">34dp</dimen>
-    <dimen name="hero_title_size">24sp</dimen>
-    <dimen name="hero_icon_size">96dp</dimen>
-    <dimen name="hero_icon_top_margin">12dp</dimen>
-    <dimen name="hero_status_top_margin">6dp</dimen>
-    <dimen name="hero_status_text_size">27sp</dimen>
-    <dimen name="hero_meta_top_margin">4dp</dimen>
-    <dimen name="hero_message_top_margin">4dp</dimen>
-    <dimen name="hero_pill_top_margin">6dp</dimen>
-    <dimen name="hero_cards_top_margin">8dp</dimen>
-    <dimen name="hero_live_card_height">160dp</dimen>
-    <dimen name="hero_total_card_height">84dp</dimen>
-    <dimen name="hero_action_height">56dp</dimen>
-    <dimen name="hero_action_top_margin">5dp</dimen>
+    <dimen name="hero_header_height">42dp</dimen>
+    <dimen name="hero_logo_size">40dp</dimen>
+    <dimen name="hero_title_size">26sp</dimen>
+    <dimen name="hero_icon_size">116dp</dimen>
+    <dimen name="hero_icon_top_margin">18dp</dimen>
+    <dimen name="hero_status_top_margin">8dp</dimen>
+    <dimen name="hero_status_text_size">28sp</dimen>
+    <dimen name="hero_meta_top_margin">6dp</dimen>
+    <dimen name="hero_message_top_margin">6dp</dimen>
+    <dimen name="hero_pill_top_margin">8dp</dimen>
+    <dimen name="hero_cards_top_margin">12dp</dimen>
+    <dimen name="hero_live_card_height">174dp</dimen>
+    <dimen name="hero_total_card_height">92dp</dimen>
+    <dimen name="hero_action_height">58dp</dimen>
+    <dimen name="hero_action_orb_size">64dp</dimen>
+    <dimen name="hero_action_top_margin">6dp</dimen>
 </resources>

@@ -1,0 +1,119 @@
+package com.rollinkxx.velum
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import java.io.File
+import java.io.FileOutputStream
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Golden-image input for the three reference states; uploaded by the build workflow. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DashboardScreenshotRobolectricTest {
+
+    @Test
+    fun captureThreeStates() {
+        val context = RuntimeEnvironment.getApplication()
+        val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        val width = (360 * context.resources.displayMetrics.density).toInt()
+        val height = (800 * context.resources.displayMetrics.density).toInt()
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+
+        val out = File("build/outputs/ui-screenshots").apply { mkdirs() }
+        render(root, out, "disconnected", ConnectionUiState.IDLE, false, "Tidak tersambung", R.color.danger,
+            "00:00", "belum dipilih", "Tekan Sambung untuk mulai.", "SAMBUNGKAN", R.drawable.bg_pill_gold,
+            "Status Koneksi", "—", "—", "—", "—", "—", "Sambungkan",
+            R.drawable.bg_power_button_off, R.drawable.bg_action_orb_off, 0f, 0f)
+        render(root, out, "connecting", ConnectionUiState.CONNECTING, false, "Menyambung...", R.color.warning,
+            "00:00", "mencari endpoint terbaik", "Mencari endpoint tercepat...", "MENUNGGU", R.drawable.bg_pill_gold,
+            "Proses Koneksi", "—", "—", "—", "—", "—", "Menyambung...",
+            R.drawable.bg_power_button_connecting, R.drawable.bg_action_orb_connecting, 50f, 50f)
+        render(root, out, "connected", ConnectionUiState.IDLE, true, "Terhubung", R.color.ok,
+            "08:14:42", "162.159.192.1:2408", "Tunnel tersambung. Memverifikasi lalu lintas...", "AKTIF",
+            R.drawable.bg_pill_green, "Transfer Data", "2,4 MB/s", "384 KB/s", "128,6 MB", "104,2 MB", "24,4 MB",
+            "Putuskan", R.drawable.bg_power_button_connected, R.drawable.bg_action_orb_connected, 70f, 30f)
+    }
+
+    private fun render(
+        root: View,
+        out: File,
+        name: String,
+        phase: ConnectionUiState,
+        up: Boolean,
+        status: String,
+        dot: Int,
+        duration: String,
+        endpoint: String,
+        message: String,
+        pill: String,
+        pillBackground: Int,
+        cardTitle: String,
+        download: String,
+        upload: String,
+        total: String,
+        rxTotal: String,
+        txTotal: String,
+        action: String,
+        actionBackground: Int,
+        actionOrbBackground: Int,
+        downWeight: Float,
+        upWeight: Float
+    ) {
+        val context = root.context
+        root.findViewById<StatusOrbView>(R.id.statusIcon).setState(phase, up)
+        root.findViewById<TextView>(R.id.status).text = status
+        root.findViewById<TextView>(R.id.statusDot).setTextColor(ContextCompat.getColor(context, dot))
+        root.findViewById<TextView>(R.id.duration).text = duration
+        root.findViewById<TextView>(R.id.endpoint).text = endpoint
+        root.findViewById<TextView>(R.id.message).text = message
+        root.findViewById<TextView>(R.id.statePill).apply {
+            text = pill
+            setBackgroundResource(pillBackground)
+        }
+        root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
+        root.findViewById<TextView>(R.id.liveBadge).setTextColor(
+            ContextCompat.getColor(context, if (cardTitle == "Proses Koneksi") R.color.warning else R.color.ok)
+        )
+        root.findViewById<TextView>(R.id.rxSpeed).text = download
+        root.findViewById<TextView>(R.id.txSpeed).text = upload
+        root.findViewById<TextView>(R.id.totalTransfer).text = total
+        root.findViewById<TextView>(R.id.rxTotal).text = rxTotal
+        root.findViewById<TextView>(R.id.txTotal).text = txTotal
+        (root.findViewById<View>(R.id.liveBarDown).layoutParams as LinearLayout.LayoutParams).weight = downWeight
+        (root.findViewById<View>(R.id.liveBarUp).layoutParams as LinearLayout.LayoutParams).weight = upWeight
+        root.findViewById<Button>(R.id.action).apply {
+            text = action
+            setBackgroundResource(actionBackground)
+        }
+        root.findViewById<ImageView>(R.id.actionOrb).apply {
+            setBackgroundResource(actionOrbBackground)
+            setImageResource(if (cardTitle == "Proses Koneksi") R.drawable.ic_action_refresh else R.drawable.ic_action_power)
+        }
+        root.requestLayout()
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        FileOutputStream(File(out, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

@@ -167,6 +167,14 @@ jobs:
 
       # Semua varian ABI diunggah dalam satu artifact. Nama berkas kini mengandung ABI
       # (mis. app-arm64-v8a-debug.apk), jadi path tidak boleh dipatok ke app-debug.apk.
+      - name: Unggah screenshot UI
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ui-screenshots
+          path: app/build/outputs/ui-screenshots/
+          if-no-files-found: warn
+
       - name: Unggah APK
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

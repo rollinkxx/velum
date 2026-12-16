@@ -35,7 +35,7 @@ class MainActivityLayoutTest {
         assertNotNull(root as? LinearLayout)
         assertFalse(root is ScrollView)
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
-        assertNotNull(root.findViewById<ImageView>(R.id.statusIcon))
+        assertNotNull(root.findViewById<View>(R.id.statusIcon))
         assertNotNull(root.findViewById<TextView>(R.id.statePill))
         assertNotNull(root.findViewById<View>(R.id.cardStack))
         assertNotNull(root.findViewById<View>(R.id.liveCard))

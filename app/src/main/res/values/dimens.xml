@@ -26,5 +26,6 @@
     <dimen name="hero_live_card_height">156dp</dimen>
     <dimen name="hero_total_card_height">82dp</dimen>
     <dimen name="hero_action_height">56dp</dimen>
+    <dimen name="hero_action_orb_size">56dp</dimen>
     <dimen name="hero_action_top_margin">5dp</dimen>
 </resources>

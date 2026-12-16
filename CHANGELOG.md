@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.10 — 2026-12-16
+
+### Changed
+- Dashboard memakai indikator orb 3D kustom untuk tiga state: gelap/putus, cincin emas beranimasi saat menyambung, dan kaca hijau dengan centang saat terhubung.
+- Durasi dan endpoint ditampilkan pada baris terpisah dan terpusat.
+- Kontrol bawah dipisah menjadi orb ikon 3D dan pill aksi; kartu memakai lapisan highlight metalik.
+- Footer memakai `Android · VELUM <versi>` dan logo header memakai mark asli tanpa wordmark ganda.
+
 ## 1.0.9 — 2026-12-16
 
 ### Fixed

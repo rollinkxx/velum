@@ -76,7 +76,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: >-
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest;
+            mkdir -p app/build/outputs/ui-screenshots;
+            adb pull /data/local/tmp/velum-disconnected.png app/build/outputs/ui-screenshots/disconnected.png || true;
+            adb pull /data/local/tmp/velum-connecting.png app/build/outputs/ui-screenshots/connecting.png || true;
+            adb pull /data/local/tmp/velum-connected.png app/build/outputs/ui-screenshots/connected.png || true
 
       - name: Unggah laporan instrumentasi
         if: always()
@@ -86,4 +90,5 @@ jobs:
           path: |
             app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/
+            app/build/outputs/ui-screenshots/
           if-no-files-found: warn

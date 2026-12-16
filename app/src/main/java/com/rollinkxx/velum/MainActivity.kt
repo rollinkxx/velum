@@ -1,7 +1,6 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -28,7 +27,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var endpointView: TextView
     private lateinit var messageView: TextView
     private lateinit var statusDotView: TextView
-    private lateinit var statusIconView: ImageView
+    private lateinit var statusIconView: StatusOrbView
+    private lateinit var actionOrbView: ImageView
     private lateinit var statePillView: TextView
     private lateinit var liveCardTitleView: TextView
     private lateinit var actionButton: Button
@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         messageView = findViewById(R.id.message)
         statusDotView = findViewById(R.id.statusDot)
         statusIconView = findViewById(R.id.statusIcon)
+        actionOrbView = findViewById(R.id.actionOrb)
         statePillView = findViewById(R.id.statePill)
         actionButton = findViewById(R.id.action)
         actionHintView = findViewById(R.id.actionHint)
@@ -279,15 +280,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             }
         )
         applyStatusColor()
-        statusIconView.setImageResource(
+        statusIconView.setState(phase, up)
+        statusIconView.contentDescription = getString(
             when {
-                up -> R.drawable.ic_state_connected
-                phase == ConnectionUiState.CONNECTING -> R.drawable.ic_state_connecting
-                else -> R.drawable.ic_state_off
+                up -> R.string.ui_status_connected
+                phase == ConnectionUiState.CONNECTING -> R.string.ui_status_connecting
+                else -> R.string.ui_status_off
             }
-        )
-        statusIconView.setBackgroundResource(
-            if (up) R.drawable.bg_status_glow_on else R.drawable.bg_status_glow_off
         )
 
         val pillText = when (phase) {
@@ -314,12 +313,19 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             ConnectionUiState.IDLE -> getString(if (up) R.string.btn_disconnect else R.string.btn_connect)
         }
         val iconRes = if (phase == ConnectionUiState.CONNECTING) R.drawable.ic_action_refresh else R.drawable.ic_action_power
-        val icon = ContextCompat.getDrawable(this, iconRes)?.mutate()
-        icon?.setTint(
+        actionOrbView.setImageResource(iconRes)
+        actionOrbView.setColorFilter(
             ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.fg else R.color.gold_bright)
         )
-        actionButton.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
-        actionButton.compoundDrawablePadding = (10 * resources.displayMetrics.density).toInt()
+        actionOrbView.setBackgroundResource(
+            when {
+                up && phase == ConnectionUiState.IDLE -> R.drawable.bg_action_orb_connected
+                phase == ConnectionUiState.CONNECTING -> R.drawable.bg_action_orb_connecting
+                phase == ConnectionUiState.DISCONNECTING -> R.drawable.bg_action_orb_disconnecting
+                else -> R.drawable.bg_action_orb_off
+            }
+        )
+        actionButton.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null)
         actionButton.contentDescription = getString(
             when (phase) {
                 ConnectionUiState.CONNECTING -> R.string.ui_power_cancel
@@ -380,16 +386,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         @Suppress("DEPRECATION")
         val packageInfo = packageManager.getPackageInfo(packageName, 0)
         versionView.text = getString(R.string.ui_version_value, packageInfo.versionName ?: "—")
-        val maker = Build.MANUFACTURER.orEmpty().trim()
-        val model = Build.MODEL.orEmpty().trim()
-        val device = when {
-            maker.isBlank() -> model
-            model.isBlank() -> maker
-            model.startsWith(maker, ignoreCase = true) -> model
-            maker.startsWith(model, ignoreCase = true) -> maker
-            else -> "$maker $model"
-        }
-        deviceView.text = device.ifBlank { getString(R.string.ui_android) }
+        deviceView.text = getString(R.string.ui_android)
     }
 
     private fun beginTrafficSession() {
