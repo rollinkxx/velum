@@ -130,6 +130,12 @@
     <string name="ui_hint_connected">Tunnel tersambung. Memverifikasi lalu lintas…</string>
 
     <!-- Dashboard utama Velum 1.0.2 -->
+    <string name="ui_live_now">LIVE SEKARANG</string>
+    <string name="ui_status_dot" translatable="false">●</string>
+    <string name="ui_separator" translatable="false">·</string>
+    <string name="ui_arrow_down" translatable="false">↓</string>
+    <string name="ui_arrow_up" translatable="false">↑</string>
+    <string name="ui_total_session">TOTAL SESI</string>
     <string name="ui_duration_label">DURASI SESI</string>
     <string name="ui_endpoint_label">ENDPOINT AKTIF</string>
     <string name="ui_download_label">DOWNLOAD</string>

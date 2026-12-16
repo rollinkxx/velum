@@ -7,8 +7,9 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.LinearLayout
-import org.junit.Assert.assertFalse
+import android.widget.TextView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,20 +23,30 @@ import org.robolectric.RuntimeEnvironment
 class MainActivityLayoutTest {
 
     @Test
-    fun dashboardContainsOnePowerActionAndTrafficGraph() {
+    fun dashboardContainsOneBottomPowerActionLiveAndTotalCards() {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
 
         assertNotNull(root as? LinearLayout)
         assertFalse(root is ScrollView)
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
-        assertNotNull(root.findViewById<TrafficGraphView>(R.id.trafficGraph))
         assertNotNull(root.findViewById<ScrollView>(R.id.dashboardScroll))
-        val graph = root.findViewById<TrafficGraphView>(R.id.trafficGraph)
-        assertTrue("grafik portrait harus memakai tinggi tetap yang ringkas", graph.layoutParams.height > 0)
-        assertTrue("grafik tidak boleh memenuhi sisa layar", graph.layoutParams.height < 140 * context.resources.displayMetrics.density)
-        assertNotNull(root.findViewById<Button>(R.id.action))
+        assertNotNull(root.findViewById<View>(R.id.cardStack))
+        assertNotNull(root.findViewById<View>(R.id.liveCard))
+        assertNotNull(root.findViewById<View>(R.id.totalCard))
+        assertNotNull(root.findViewById<TextView>(R.id.liveBadge))
+        assertNotNull(root.findViewById<TextView>(R.id.rxSpeed))
+        assertNotNull(root.findViewById<TextView>(R.id.txSpeed))
+        assertNotNull(root.findViewById<TextView>(R.id.rxTotal))
+        assertNotNull(root.findViewById<TextView>(R.id.txTotal))
+        assertNotNull(root.findViewById<TextView>(R.id.totalTransfer))
+        assertNotNull(root.findViewById<View>(R.id.liveBarDown))
+        assertNotNull(root.findViewById<View>(R.id.liveBarUp))
+        assertNotNull(root.findViewById<TextView>(R.id.statusDot))
+        val action = root.findViewById<Button>(R.id.action)
+        assertNotNull(action)
         assertEquals(1, countButtons(root))
+        assertTrue("power control must be at least 72dp", action.layoutParams.height >= 72 * context.resources.displayMetrics.density)
     }
 
     private fun countButtons(view: View): Int {
