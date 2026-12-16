@@ -28,21 +28,19 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.9` (`versionCode=44`), **belum dirilis**; perbaikan
-  ikon connecting, posisi durasi/endpoint, dan jarak kartu-aksi.
-- Latest public release: `v1.0.8` (commit `43d01ece861ffaefbc191f480ebbd89388b9dc4b`,
-  tag `v1.0.8`, publish run `49842668457`). Gate rilis pada SHA tag: build
-  `49841556503`, infra `49841556285`, VPN integration `49841557463`, provenance AAR
-  `49841555529`, device matrix `49841555478`. Rilis sebelumnya `v1.0.7` memakai
-  commit `eac07c0ef3682cf01e15bcceec349833997b9d81`; `v1.0.0` diterbitkan **tanpa**
+- Current source version: `1.0.9` (`versionCode=44`), dirilis sebagai `v1.0.9`.
+- Latest public release: `v1.0.9` (commit `8670c58fd2c963bc41513eef94e38b6cadd1efa6`,
+  tag `v1.0.9`, publish run `49850422913`). Gate rilis pada SHA tag: build
+  `49848772146`, infra `49848773045`, VPN integration `49848772206`, provenance AAR
+  `49848772334`, device matrix `49848772149`. Rilis sebelumnya `v1.0.8` memakai
+  commit `43d01ece861ffaefbc191f480ebbd89388b9dc4b`; `v1.0.0` diterbitkan **tanpa**
   gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
-- UI v1.0.8: dashboard portrait tetap tanpa scroll dengan latar emas-hitam,
+- UI v1.0.9: dashboard portrait tetap tanpa scroll dengan latar emas-hitam,
   ikon keadaan, pill status non-klik, kartu live/total, dan satu tombol aksi lebar
-  di bawah. Proporsi layar tinggi, logo tanpa wordmark ganda, footer perangkat
-  yang dinormalisasi, dan latar yang lebih gelap sudah dirilis. Temuan
-  `UI-J-001`/`UI-J-002` lolos gate CI; verifikasi perangkat fisik/OEM tetap
-  **NOT VERIFIED**.
+  di bawah. Ikon `Menyambung…` memakai satu cincin/busur, durasi/endpoint
+  terpusat, dan spacer bawah dihapus. Temuan `UI-J-001`/`UI-J-002` lolos gate CI;
+  verifikasi perangkat fisik/OEM tetap **NOT VERIFIED**.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
   `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
   (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan
