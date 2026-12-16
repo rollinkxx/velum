@@ -28,19 +28,18 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.7` (`versionCode=42`), **belum dirilis**; perubahan UI
-  referensi dan bump versi masih berada di working tree sampai ada permintaan rilis.
-- Latest public release: `v1.0.6` (commit `e1f587b651e4ec536ed39cb83551b0d31ae5ddd6`,
-  tag `v1.0.6`, publish run `49770405631`). Gate rilis pada SHA tag: infra
-  `49769113710`, VPN integration `49769113093`, provenance AAR `49769113185`,
-  build bertanda tangan `49769113075`, device matrix `49769112899`. `v1.0.0`
-  diterbitkan **tanpa** gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak
-  `v1.0.5` `publish-release` mewajibkan infra + VPN integration + provenance AAR
-  pada SHA tag (provenance AAR sejak commit `2dc1130`).
+- Current source version: `1.0.7` (`versionCode=42`), dirilis sebagai `v1.0.7`.
+- Latest public release: `v1.0.7` (commit `eac07c0ef3682cf01e15bcceec349833997b9d81`,
+  tag `v1.0.7`, publish run `49817215799`). Gate rilis pada SHA tag: build
+  `49816002249`, infra `49816002994`, VPN integration `49816002173`, provenance AAR
+  `49816002815`, device matrix `49816003445`. Rilis sebelumnya `v1.0.6` memakai
+  commit `e1f587b651e4ec536ed39cb83551b0d31ae5ddd6`; `v1.0.0` diterbitkan **tanpa**
+  gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
+  mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
 - UI v1.0.7: dashboard portrait tetap tanpa scroll dengan latar emas-hitam,
   ikon keadaan, pill status non-klik, kartu live/total, dan satu tombol aksi lebar
-  di bawah. Grafik trafik dihapus. Temuan `UI-J-001`/`UI-J-002`/`UI-J-003` sudah
-  ditangani pada working tree 1.0.7; verifikasi perangkat dan rilis masih pending.
+  di bawah. Grafik trafik dihapus. Temuan `UI-J-001`/`UI-J-002` sudah diperbaiki
+  dan lolos gate CI; verifikasi perangkat fisik/OEM tetap **NOT VERIFIED**.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
   `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
   (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan
