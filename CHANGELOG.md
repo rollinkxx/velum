@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.11 — 2026-12-16
+
+### Changed
+- Durasi, endpoint, pesan status, dan pill diperbesar.
+- Kolom Download/Upload pada kartu Transfer Data dan Total Sesi dibuat simetris dan rata tengah.
+- Nilai total `TOTAL SESI` di kanan dihapus dari tampilan; nilai download/upload tetap ditampilkan.
+- Footer menampilkan identitas perangkat menggantikan teks `Android`.
+
 ## 1.0.10 — 2026-12-16
 
 ### Changed

@@ -87,6 +87,8 @@ class DashboardScreenshotRobolectricTest {
             text = pill
             setBackgroundResource(pillBackground)
         }
+        root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.11"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
         root.findViewById<TextView>(R.id.liveBadge).setTextColor(
             ContextCompat.getColor(context, if (cardTitle == "Proses Koneksi") R.color.warning else R.color.ok)
