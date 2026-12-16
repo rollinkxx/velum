@@ -313,7 +313,8 @@
             <LinearLayout
                 android:id="@+id/liveBar"
                 android:layout_width="match_parent"
-                android:layout_height="5dp"
+                android:layout_height="6dp"
+                android:layout_gravity="bottom"
                 android:layout_marginTop="7dp"
                 android:background="@drawable/bg_bar_track"
                 android:orientation="horizontal"
