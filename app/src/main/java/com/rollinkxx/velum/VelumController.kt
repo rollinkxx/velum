@@ -575,6 +575,75 @@ class VelumController(context: Context, private val ui: Ui) {
         }
     }
 
+    /**
+     * Menghapus registrasi dan SELURUH state lokal (endpoint manual, split tunneling,
+     * memo `wasUp`, hasil uji) setelah tunnel benar-benar turun. Unregister server
+     * best-effort; data lokal selalu dibersihkan agar pengguna tidak terjebak pada
+     * konfigurasi lama yang tidak lagi memiliki UI.
+     *
+     * Berjalan di worker. Jika `down()` gagal, registrasi TIDAK dihapus: tunnel yang
+     * masih hidup dengan kredensial terhapus adalah keadaan yang lebih buruk.
+     */
+    fun factoryReset() {
+        if (busy) return
+        val gen = VelumTunnel.bumpIntent(false)
+        connectionOperation.take()?.cancel()
+        setConnectionUiState(ConnectionUiState.DISCONNECTING)
+        cancelPendingTest()
+        ReconnectMonitor.stop(app)
+        submit(worker) {
+            if (VelumTunnel.intentStale(gen)) return@submit
+            VelumTunnel.clearUpIfCurrent(prefs, gen)
+            if (VelumTunnel.intentStale(gen)) return@submit
+            val down = runCatching {
+                ui.onBeforeDisconnect()
+                VelumTunnel.down(app)
+            }
+            if (down.isFailure) {
+                ui.onAfterDisconnect(success = false)
+                onUi {
+                    setConnectionUiState(ConnectionUiState.IDLE)
+                    applyState(VelumTunnel.state)
+                    ui.setMessage(
+                        messageFor(
+                            R.string.err_reset,
+                            down.exceptionOrNull() as? Exception
+                                ?: IOException("gagal memutuskan tunnel")
+                        )
+                    )
+                }
+                return@submit
+            }
+            ui.onAfterDisconnect(success = true)
+            if (!VelumIntentPolicy.shouldUnregister(VelumTunnel.intentStale(gen))) return@submit
+            runCatching { VelumApi.unregister(prefs) { !VelumTunnel.intentStale(gen) } }
+                .onFailure { VelumLog.w(TAG, "gagal menghapus registrasi server saat reset", it) }
+            if (VelumTunnel.intentStale(gen)) return@submit
+            val cleared = runCatching { prefs.clearAll() }
+            onUi {
+                setConnectionUiState(ConnectionUiState.IDLE)
+                applyState(Tunnel.State.DOWN)
+                ui.refreshStaticInfo()
+                ui.showTest(null)
+                val error = cleared.exceptionOrNull()
+                if (error == null) {
+                    pendingNewRegistration = null
+                    ui.setMessageRes(R.string.reset_done)
+                } else {
+                    ui.setMessage(
+                        messageFor(
+                            R.string.err_reset,
+                            error as? Exception ?: IOException("gagal membersihkan penyimpanan")
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    /** Terjemahan hasil uji untuk UI (dipakai juga saat memulihkan pesan setelah rotasi). */
+    fun testMessage(result: VelumTestResult): String = messageFor(result)
+
     /** Uji koneksi yang dipicu pengguna (tombol Uji koneksi). */
     fun runTest() {
         if (busy) return
@@ -632,7 +701,9 @@ class VelumController(context: Context, private val ui: Ui) {
         onUi { ui.setTestTextRes(R.string.test_waiting) }
         submit(testWorker) {
             val waitMs = if (attempt == 0) HANDSHAKE_WAIT_MS else HANDSHAKE_WAIT_RETRY_MS
-            val ready = awaitHandshake(waitMs)
+            // Handshake dari sesi sebelumnya tidak boleh mengesahkan endpoint sesi ini.
+            val baseline = VelumTunnel.upSinceEpochMs.takeIf { it > 0L }?.minus(1L) ?: 0L
+            val ready = awaitHandshake(waitMs, baseline)
             val tunnelUp = VelumTunnel.state == Tunnel.State.UP
             // Handshake = bukti pertama ada data yang benar-benar lewat; hanya sejak itu
             // endpoint ini layak dicatat sebagai "terbukti bekerja".
@@ -658,8 +729,8 @@ class VelumController(context: Context, private val ui: Ui) {
      * Sengaja TIDAK mengembalikan "siap" hanya karena antarmuka UP: itu sumber kegagalan
      * senyap yang sudah terbukti di lapangan (lihat dokumen kelas ini).
      */
-    private fun awaitHandshake(maxWaitMs: Long): Boolean {
-        return VelumConnectionContract.awaitHandshake(app, maxWaitMs) { dead }
+    private fun awaitHandshake(maxWaitMs: Long, baselineMs: Long = 0L): Boolean {
+        return VelumConnectionContract.awaitHandshake(app, maxWaitMs, baselineMs) { dead }
     }
 
     /** Mencatat endpoint otomatis yang terbukti menghasilkan handshake (bukti > perkiraan RTT). */
@@ -734,15 +805,13 @@ class VelumController(context: Context, private val ui: Ui) {
                 prefs.lastTest = result
                 onUi {
                     ui.showTest(result)
+                    // Hasil ACTIVE/OFF/NO_DATA/FAILED harus selalu terlihat. Sebelumnya
+                    // hanya NO_DATA yang diberitahukan, sehingga keadaan "tunnel UP tetapi
+                    // egress bukan WARP" tampil seolah tersambung dan aman.
+                    ui.setMessage(messageFor(result))
                     if (fromButton) {
                         buttonTestStatusShown = false
                         ui.render(VelumTunnel.state)
-                    }
-                    // "Belum ada data" juga diberitahukan saat uji otomatis: pengguna melihat
-                    // status "Tersambung" tetapi tidak ada yang berjalan, dan tanpa penjelasan
-                    // keadaan itu tampak seperti kegagalan yang tidak bisa ditindaklanjuti.
-                    if (!fromButton && result.kind == VelumTestResult.Kind.NO_DATA) {
-                        ui.setMessage(messageFor(result))
                     }
                 }
             }

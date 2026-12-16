@@ -10,7 +10,12 @@ on:
       - "app/src/main/**"
       - "app/src/androidTest/**"
       - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "app/libs/**"
       - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "version.properties"
       - ".github/workflows/vpn-integration.yml"
   push:
     branches: ["main"]
@@ -18,7 +23,12 @@ on:
       - "app/src/main/**"
       - "app/src/androidTest/**"
       - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "app/libs/**"
       - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "version.properties"
       - ".github/workflows/vpn-integration.yml"
 
 permissions:

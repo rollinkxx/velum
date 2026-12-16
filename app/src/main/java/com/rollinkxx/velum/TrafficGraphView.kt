@@ -29,7 +29,7 @@ class TrafficGraphView @JvmOverloads constructor(
     private val samples = ArrayDeque<Sample>()
     private val density = resources.displayMetrics.density
     private val scaledDensity = resources.displayMetrics.scaledDensity
-    private val labelWidth = 60f * density
+    private val labelWidth = 72f * density
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.card_stroke)

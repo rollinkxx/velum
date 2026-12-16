@@ -91,7 +91,7 @@
             android:gravity="center"
             android:text="@string/ui_power_connect_hint"
             android:textColor="@color/accent_muted"
-            android:textSize="8sp"
+            android:textSize="9sp"
             android:textStyle="bold" />
 
         <TextView
@@ -136,7 +136,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/ui_duration_label"
                     android:textColor="@color/muted"
-                    android:textSize="8sp" />
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/duration"
                     android:layout_width="match_parent"
@@ -165,7 +165,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/ui_endpoint_label"
                     android:textColor="@color/muted"
-                    android:textSize="8sp" />
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/endpoint"
                     android:layout_width="match_parent"
@@ -307,7 +307,7 @@
                     android:paddingBottom="2dp"
                     android:text="@string/ui_graph_live"
                     android:textColor="@color/ok"
-                    android:textSize="8sp"
+                    android:textSize="9sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -322,14 +322,14 @@
                     android:layout_height="wrap_content"
                     android:text="@string/ui_graph_download_legend"
                     android:textColor="@color/download"
-                    android:textSize="8sp" />
+                    android:textSize="9sp" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="9dp"
                     android:text="@string/ui_graph_upload_legend"
                     android:textColor="@color/upload"
-                    android:textSize="8sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
 
             <com.rollinkxx.velum.TrafficGraphView
@@ -348,7 +348,7 @@
                 android:gravity="center"
                 android:text="@string/ui_graph_auto_hint"
                 android:textColor="@color/muted"
-                android:textSize="8sp" />
+                android:textSize="9sp" />
         </LinearLayout>
 
         <!-- Data transfer sesi disimpan oleh Activity, tetapi tidak ditampilkan pada konsep ini. -->
@@ -377,14 +377,27 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/muted"
-                android:textSize="7sp" />
+                android:textSize="9sp" />
             <TextView
                 android:id="@+id/version"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:textColor="@color/accent_muted"
-                android:textSize="7sp" />
+                android:textSize="9sp" />
+            <TextView
+                android:id="@+id/reset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:paddingStart="8dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="2dp"
+                android:text="@string/ui_reset_connection"
+                android:textColor="@color/muted"
+                android:textSize="9sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

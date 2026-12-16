@@ -13,6 +13,29 @@ object VelumRecoveryDecision {
         NETWORK
     }
 
+    /** Tindakan untuk satu transisi DOWN yang dilaporkan backend WireGuard. */
+    enum class DownAction {
+        /** DOWN diminta aplikasi (mis. restart endpoint): jangan sentuh intent/monitor. */
+        NONE,
+
+        /** VpnService dihentikan sistem/Settings saat sebelumnya UP: batalkan niat dan monitor. */
+        CANCEL_INTENT,
+
+        /** DOWN tak terduga saat sebelumnya bukan UP: coba pulihkan bila wasUp masih true. */
+        RECOVER
+    }
+
+    /**
+     * Klasifikasi DOWN. DOWN yang diminta aplikasi (`restart`) **tidak** boleh memicu
+     * recovery: rotasi endpoint sudah memiliki state machine sendiri, dan memulihkan lagi
+     * di jalur ini membuat dua operasi `up()/restart()` berjalan bersamaan.
+     */
+    fun downAction(expectedDown: Boolean, previousUp: Boolean): DownAction = when {
+        expectedDown -> DownAction.NONE
+        previousUp -> DownAction.CANCEL_INTENT
+        else -> DownAction.RECOVER
+    }
+
     fun shouldSchedule(
         trigger: Trigger,
         wasUp: Boolean,

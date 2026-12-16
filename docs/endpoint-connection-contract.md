@@ -1,9 +1,9 @@
-> **Kebijakan Velum 1.0.4:** aplikasi memakai registrasi consumer WARP dan hanya
+> **Kebijakan Velum 1.0.5:** aplikasi memakai registrasi consumer WARP dan hanya
 > memilih ingress consumer (IPv4 162.159.192.0/24 serta IPv6 consumer yang dipetakan
 > ke rentang itu). Ingress Cloudflare One/Zero Trust (162.159.193.0/24 dan
 > 2606:4700:100::/48) tidak dipakai untuk kredensial konsumen. Port utama UDP 2408;
 > bila handshake gagal, fallback mencoba UDP 500, 1701, dan 4500 sebelum berpindah
-> host. Endpoint manual tidak diubah oleh fallback otomatis.
+> host. Endpoint manual tidak diubah oleh fallback otomatis. Sejak v1.0.5, nilai manual tersimpan dari versi lama dibuang bila host-nya bukan ingress consumer WARP, karena layar pengaturannya sudah tidak ada.
 
 # Kontrak endpoint dan alur koneksi Velum
 

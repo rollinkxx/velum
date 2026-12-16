@@ -1,5 +1,6 @@
 package com.rollinkxx.velum
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -75,5 +76,24 @@ class VelumRecoveryDecisionTest {
     @Test
     fun belumTerdaftarTidakDipulihkanOtomatis() {
         assertFalse(should(VelumRecoveryDecision.Trigger.BOOT_OR_UPDATE, registered = false))
+    }
+
+    private fun downAction(expectedDown: Boolean, previousUp: Boolean) =
+        VelumRecoveryDecision.downAction(expectedDown, previousUp)
+
+    @Test
+    fun downYangDimintaAplikasiTidakMemicuRecovery() {
+        assertEquals(VelumRecoveryDecision.DownAction.NONE, downAction(true, true))
+        assertEquals(VelumRecoveryDecision.DownAction.NONE, downAction(true, false))
+    }
+
+    @Test
+    fun downEksternalSaatSebelumnyaUpMembatalkanNiat() {
+        assertEquals(VelumRecoveryDecision.DownAction.CANCEL_INTENT, downAction(false, true))
+    }
+
+    @Test
+    fun downTakTerdugaSaatSebelumnyaBukanUpBolehRecover() {
+        assertEquals(VelumRecoveryDecision.DownAction.RECOVER, downAction(false, false))
     }
 }

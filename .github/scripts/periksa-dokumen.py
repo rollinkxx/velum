@@ -18,8 +18,8 @@ Lima pemeriksaan, masing-masing lahir dari kesalahan nyata:
    (Item 84/85 pernah tersisip sebelum 82 saat penyuntingan.)
 4. Setiap `docs/adr/NNN-*.md` terdaftar di `docs/adr/README.md`.
    (Pencegahan: keputusan arsitektur yang "hilang" dari indeks tidak akan ditemukan lagi.)
-5. README memuat disclaimer non-afiliasi ADR 002; PRIVACY memuat izin update,
-   endpoint GitHub, dan field model perangkat yang benar.
+5. README memuat disclaimer non-afiliasi ADR 002; PRIVACY memuat endpoint jaringan,
+   izin layanan latar depan, Always-on, dan field model perangkat yang benar.
    (Pencegahan: disclosure privasi/legal yang tertinggal dari kode.)
 
 Dijalankan lokal maupun di CI:
@@ -212,10 +212,11 @@ README_DISCLAIMER = (
     "didukung, atau disponsori oleh Cloudflare, Inc.",
 )
 PRIVACY_WAJIB = (
-    "REQUEST_INSTALL_PACKAGES",
-    "api.github.com",
-    "objects.githubusercontent.com",
+    "api.cloudflareclient.com",
+    "cloudflare-dns.com",
     "Build.MODEL",
+    "FOREGROUND_SERVICE_SYSTEM_EXEMPTED",
+    "Always-on",
 )
 
 

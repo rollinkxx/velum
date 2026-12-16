@@ -18,46 +18,51 @@
 
 ## Current audit baseline
 
-- Latest PR/forensic audit: `docs/audits/2026-12-11-pr71-forensic-audit.md`
-  (PR #71 commit `8660ba5`, base `main` @ `7d1d7d0`, tag `v0.1.16`; all CI green
-  on run `48732821221`, leak-emulator attempt 2 after a transient handshake
-  failure)
-- Latest UI/UX audit: `docs/audits/2026-12-09-ui-ux-audit.md`
-  (audited `main` @ `5bc456474129abc6968e31bbb45ac555288913d8`, tag `v0.1.15`)
-- Latest delta/forensic audit: `docs/audits/2026-12-08-forensic-audit.md`
-  (audited `main` @ `39069706cf02adbdd808fc61be2d5f4401ccf974`, tag `v0.1.13`)
-- Latest comprehensive audit: `docs/audits/2026-09-21-comprehensive-audit.md`
-- Latest release: `v0.1.24` (`b42fce0`, tag `v0.1.24`). Delta kode sejak `v0.1.22`
-  (`40ba5ad`) kini mencakup pemeriksaan pembaruan: pemicu `onStart`, jeda minimum
-  5 menit, backoff 5→160 menit, dan perbaikan recreation.
-- Audit pra-rilis `v0.1.24` (AUD) mencakup `0ff6f68..ace3279`; temuan P1/P2
-  diperbaiki setelah audit (`8ca23a7`) dan diverifikasi lewat CI, bukan audit ulang.
-- Unaudited code window: `8660ba5..40ba5ad` (87 berkas, +3222/−188, termasuk
-  `fix/update-hardening`, `fix/ui-disclaimer-footer`, dan persiapan `v0.1.21`/
-  `v0.1.22`). Jangan menganggapnya teraudit sampai ada laporan baru.
+- Latest forensic audit: `docs/audits/2026-12-16-forensic-audit.md`
+  (audited `main` @ `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`, sumber `v1.0.4`;
+  remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
-- Audited commit: `7d1d7d0d81bc6d6e95cc43b05aa6453ae474b6cc` (`v0.1.16`)
-- Audit scope covered static code, Android configuration, tests, builds, R8, lint, CI, networking, security, lifecycle, concurrency, and resource risks.
-- Emulator runtime was verified in GitHub Actions (API 31 leak-emulator and
-  API 24/29/35 device-matrix). Physical-device/OEM testing was not verified.
+- Audited commit: `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`
+- Latest public release: `v1.0.0` (`68a309a`). `v1.0.1`..`v1.0.4` hanya bump
+  sumber sebelum rilis `v1.0.5`. `v1.0.0` diterbitkan **tanpa** gate VPN pada SHA
+  tag (temuan F-03 laporan 2026-12-16); mulai `v1.0.5` `publish-release` mewajibkan
+  infra test dan VPN integration sukses pada SHA tag.
+- Verification layers aktif: `build`, `Android tests (infrastructure)`,
+  `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
+  (API 24/29/35), CodeQL, `dokumen`, dan `VelumAarProvenanceTest` (checksum AAR).
+- Workflow `leak-lab.yml`, `leak-emulator.yml`, dan `leak-real.yml` **dihapus**
+  pada v1.0.0. `tools/leak-lab` dan skrip leak-emulator/real adalah arsip historis,
+  bukan gate aktif.
+- Emulator runtime diverifikasi di GitHub Actions; perangkat fisik/OEM tetap
+  **NOT VERIFIED**.
 - Do not claim OEM, physical-device, signed-release, or real-device VPN verification
   without new evidence. Emulator evidence must name the run and artifact.
 
 ## KVM dan emulator
 
 - Sandbox agen **tidak** menyediakan `/dev/kvm`; uji emulator tidak dijalankan di sandbox.
-- GitHub Actions `ubuntu-24.04` **menyediakan** `/dev/kvm`. Workflow `instrumented.yml`
-  dan `leak-emulator.yml` memverifikasinya dan gagal keras bila tidak ada.
+- GitHub Actions `ubuntu-24.04` **menyediakan** `/dev/kvm`. Workflow `instrumented.yml`,
+  `device-matrix.yml`, dan `vpn-integration.yml` memverifikasinya dan gagal keras
+  bila tidak ada.
 - Jangan menyatakan "tes emulator tidak bisa dijalankan di CI"; yang benar: tidak bisa
   dijalankan di sandbox agen, tetapi bisa di GitHub Actions.
-- Lapisan SIMULATION (`tools/leak-lab`) tidak membutuhkan KVM.
+- `tools/leak-lab` (SIMULATION) adalah arsip historis dan tidak berjalan di CI.
 
-## Leak test infrastructure
+## Verifikasi jaringan dan artefak
 
-- SIMULATION: `tools/leak-lab/run.sh` (Linux netns + WireGuard kernel + nftables + tcpdump); CI `.github/workflows/leak-lab.yml`.
-- EMULATOR + REAL NETWORK: `.github/workflows/leak-emulator.yml` + `VpnRouteContractTest` + `AlwaysOnLockdownTest` (`VpnRouteContractTest` dikecualikan via `notClass`; `AlwaysOnLockdownTest` di-skip oleh assumption kecuali runner argument `velumLeak=true`. Di workflow non-leak, XML mencatat assumption failure, bukan kegagalan tes).
-- REAL DEVICE: `.github/workflows/leak-real.yml` template (self-hosted `android-device`), status NOT VERIFIED until run.
-- Do not claim PASS for a layer that was not run; see `docs/uji-leak.md`.
+- **VPN nyata** — `.github/workflows/vpn-integration.yml`
+  (**VPN integration (real Cloudflare)**): `VpnIntegrationTest` melakukan
+  registrasi WARP nyata, menuntut handshake sesi baru, memeriksa route IPv4/IPv6,
+  transport VPN, resolver DNS, trace egress dual-stack, dan DNS canary dengan
+  kontrol positif pcap. Capture hanya `udp port 53`; DoH/TCP DNS belum dicakup.
+- **Device matrix** — `.github/workflows/device-matrix.yml` (API 24/29/35).
+- **Artefak AAR** — `VelumAarProvenanceTest` membandingkan SHA-256
+  `app/libs/tunnel-*.aar` dengan `third_party/wireguard-tunnel/SHA256SUMS`.
+  Rebuild reproducible dari source masih **BLOCKED** (lihat PR #123).
+- **Always-on** — `VelumAlwaysOn` memasang `GoBackend.setAlwaysOnCallback` dari
+  `VelumApp.onCreate`; perilaku perangkat/OEM tetap **NOT VERIFIED**.
+- Jangan menulis PASS untuk lapisan yang tidak dijalankan; lihat `docs/uji-leak.md`
+  dan `docs/uji-prarilis.md`.
 
 ## Gate pengujian sebelum merge dan rilis
 
@@ -84,9 +89,9 @@
 - `BUG-CI-001`: lint errors were previously suppressed by `continue-on-error: true` in `.github/workflows/build.yml`. The local remediation removes that suppression; verify the remediation in CI before marking it fully verified.
 - Lifecycle, network-transition, OEM, Doze, Always-on VPN, Lockdown VPN, and device-specific behavior remain test gaps unless a later report changes their status.
 - Certificate pin rotation is an operational requirement; consult the latest audit and `SECURITY.md` before release work.
-- `POT-BOOT-001`: `BootReceiver` can hold `goAsync()` longer than the non-foreground
-  broadcast budget when every fallback fails; deliberately unchanged pending device
-  measurement (TODO 77). See `docs/audits/2026-12-08-forensic-audit.md`.
+- `POT-BOOT-001` (historis): `BootReceiver` tidak lagi terdaftar di manifest sejak
+  v1.0.0, jadi temuan ini tidak berlaku pada runtime saat ini. Lihat laporan
+  2026-12-16 F-16 sebelum mendaftarkannya kembali.
 - Use `docs/audits/findings.md` as the status ledger. Update status only with evidence and record the relevant commit.
 
 ## Change policy

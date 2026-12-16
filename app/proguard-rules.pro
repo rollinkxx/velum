@@ -41,11 +41,9 @@
 
 # --- Komponen Android yang dirujuk lewat manifest ---
 # Activity/Service/Receiver dinstansiasi sistem berdasarkan NAMA dari manifest.
-# Aturan bawaan AGP sudah menjaganya, tetapi ubin pengaturan cepat (TileService)
-# dan receiver boot pernah jadi sumber kegagalan senyap di proyek lain, sehingga
-# ditegaskan di sini agar tidak bergantung pada perilaku default.
--keep class com.rollinkxx.velum.VelumTileService { *; }
--keep class com.rollinkxx.velum.BootReceiver { *; }
+# Aturan bawaan AGP sudah menjaganya. `VelumApp` adalah Application yang dirujuk
+# manifest; `VelumTileService` dan receiver boot sudah dihapus sejak v1.0.0.
+-keep class com.rollinkxx.velum.VelumApp { *; }
 
 # --- Diagnostik ---
 # Simpan nomor baris & nama berkas supaya laporan crash dari APK yang diperkecil

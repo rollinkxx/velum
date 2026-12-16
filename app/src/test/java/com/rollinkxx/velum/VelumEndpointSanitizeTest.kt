@@ -58,4 +58,22 @@ class VelumEndpointSanitizeTest {
             VelumProbePolicy.allowedStoredEndpoint("engage.cloudflareclient.com:2408")
         )
     }
+
+    @Test
+    fun endpointManualLamaDiLuarIngressDibuangSaatSanitasi() {
+        val prefs = Prefs.forTest(FakeSharedPreferences()).apply {
+            manualEndpoint = "162.159.193.1:2408"
+        }
+        assertTrue(EndpointProbe.sanitizeStoredEndpoints(prefs))
+        assertNull(prefs.manualEndpoint)
+    }
+
+    @Test
+    fun endpointManualIngressDipertahankanSaatSanitasi() {
+        val prefs = Prefs.forTest(FakeSharedPreferences()).apply {
+            manualEndpoint = "162.159.192.2:2408"
+        }
+        EndpointProbe.sanitizeStoredEndpoints(prefs)
+        assertEquals("162.159.192.2:2408", prefs.manualEndpoint)
+    }
 }
