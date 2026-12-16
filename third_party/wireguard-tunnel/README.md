@@ -33,7 +33,8 @@ python3 tools/verify_wireguard_aar.py
 ```
 
 Workflow: `.github/workflows/wireguard-aar-provenance.yml` (setiap push `main`, PR
-yang menyentuh AAR/patch/gate, dan manual). Script memerlukan JDK 17 dan
+yang menyentuh AAR/patch/gate, dan manual). Gate ini wajib sukses pada SHA tag
+sebelum `publish-release` menerbitkan APK. Script memerlukan JDK 17 dan
 `platforms;android-34`; tanpa SDK ia mengunduh arsip platform yang dipin. Gate tidak
 memakai Gradle, NDK, atau CMake.
 

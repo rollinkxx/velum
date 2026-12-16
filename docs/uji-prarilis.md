@@ -101,8 +101,9 @@ Semua skenario manual yang belum dijalankan tetap menjadi risiko residual.
 ## 7. Aturan pelaporan
 
 - Setiap bukti harus mencantumkan commit SHA dan run ID.
-- Kedua workflow wajib, Android tests (infrastructure) dan VPN integration
-  (real Cloudflare), harus sukses pada SHA tag yang sama sebelum rilis.
+- Ketiga workflow wajib — Android tests (infrastructure), VPN integration
+  (real Cloudflare), dan WireGuard AAR provenance — harus sukses pada SHA tag yang
+  sama sebelum rilis.
 - NOT RUN pada baris wajib bagian 1, 3, dan 6 memblokir rilis.
 - NOT RUN pada baris manual bagian 2, 4, dan 5 dicatat sebagai risiko residual.
 - Jangan menggunakan hasil leak-emulator/leak-lab versi sebelum v1.0.0 sebagai
