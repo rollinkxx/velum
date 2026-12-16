@@ -7,7 +7,7 @@
     <dimen name="hero_header_height">42dp</dimen>
     <dimen name="hero_logo_size">40dp</dimen>
     <dimen name="hero_title_size">26sp</dimen>
-    <dimen name="hero_icon_size">110dp</dimen>
+    <dimen name="hero_icon_size">116dp</dimen>
     <dimen name="hero_icon_top_margin">18dp</dimen>
     <dimen name="hero_status_top_margin">8dp</dimen>
     <dimen name="hero_status_text_size">28sp</dimen>

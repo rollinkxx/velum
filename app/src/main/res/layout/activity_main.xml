@@ -154,7 +154,7 @@
         android:gravity="center"
         android:importantForAccessibility="no"
         android:letterSpacing="0.12"
-        android:minWidth="150dp"
+        android:minWidth="170dp"
         android:paddingStart="18dp"
         android:paddingEnd="18dp"
         android:text="@string/ui_pill_connect"
@@ -310,11 +310,15 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <LinearLayout
                 android:id="@+id/liveBar"
                 android:layout_width="match_parent"
                 android:layout_height="6dp"
-                android:layout_gravity="bottom"
                 android:layout_marginTop="7dp"
                 android:background="@drawable/bg_bar_track"
                 android:orientation="horizontal"
