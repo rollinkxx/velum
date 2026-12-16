@@ -115,8 +115,7 @@ class DashboardScreenshotTest {
         if (root.width <= 0 || root.height <= 0) return
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
-        val base = activity.getExternalFilesDir(null) ?: activity.filesDir
-        val dir = File(base, "ui-screenshots").apply { mkdirs() }
+        val dir = File(activity.filesDir, "ui-screenshots").apply { mkdirs() }
         val file = File(dir, "$name.png")
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         android.util.Log.i("DashboardScreenshot", "saved ${file.absolutePath} ${bitmap.width}x${bitmap.height}")

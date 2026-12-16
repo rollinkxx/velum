@@ -77,7 +77,10 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: >-
             ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest;
-            adb pull /storage/emulated/0/Android/data/com.rollinkxx.velum.debug/files/ui-screenshots app/build/outputs/ui-screenshots || true
+            mkdir -p app/build/outputs/ui-screenshots;
+            for f in disconnected connecting connected; do
+              adb exec-out run-as com.rollinkxx.velum.debug cat files/ui-screenshots/$f.png > app/build/outputs/ui-screenshots/$f.png || true;
+            done
 
       - name: Unggah laporan instrumentasi
         if: always()
