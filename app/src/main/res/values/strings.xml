@@ -11,7 +11,7 @@
     <string name="msg_connect_cancelled">Koneksi dibatalkan.</string>
     <string name="status_registering">Mendaftarkan perangkat…</string>
     <string name="status_probing">Mencari endpoint tercepat…</string>
-    <string name="btn_connect">Sambungkan</string>
+    <string name="btn_connect">Aktifkan Velum</string>
     <string name="btn_disconnect">Putuskan</string>
     <string name="btn_test">Uji koneksi</string>
     <string name="btn_reset">Setel ulang</string>
@@ -117,17 +117,17 @@
     <string name="err_storage">Penyimpanan lokal tidak dapat ditulis. Periksa ruang penyimpanan lalu coba lagi.</string>
     <string name="btn_close_app">Tutup aplikasi</string>
     <string name="reset_done">Registrasi dihapus. Tekan Sambungkan untuk mendaftar ulang.</string>
-    <string name="ui_status_off">Tidak tersambung</string>
+    <string name="ui_status_off">Tidak terlindungi</string>
     <string name="ui_status_connecting">Menyambung…</string>
     <string name="ui_status_disconnecting">Memutuskan…</string>
-    <string name="ui_status_connected">Terhubung</string>
+    <string name="ui_status_connected">Koneksi terlindungi</string>
     <string name="ui_action_connect">Sambung</string>
     <string name="ui_action_disconnect">Putuskan</string>
     <string name="ui_action_cancel">Batalkan</string>
     <string name="ui_endpoint">Endpoint: %1$s</string>
-    <string name="ui_endpoint_none">belum dipilih</string>
-    <string name="ui_hint_off">Tekan Sambung untuk mulai.</string>
-    <string name="ui_hint_connected">Tunnel tersambung. Memverifikasi lalu lintas…</string>
+    <string name="ui_endpoint_none">otomatis</string>
+    <string name="ui_hint_off">Aktifkan Velum untuk melindungi koneksi Anda.</string>
+    <string name="ui_hint_connected">Velum aktif · lalu lintas aman.</string>
 
     <!-- Dashboard utama Velum 1.0.2 -->
     <string name="ui_live_now">LIVE SEKARANG</string>
@@ -135,16 +135,16 @@
     <string name="ui_separator" translatable="false">·</string>
     <string name="ui_arrow_down" translatable="false">↓</string>
     <string name="ui_arrow_up" translatable="false">↑</string>
-    <string name="ui_total_session">TOTAL SESI</string>
-    <string name="ui_card_status">Status Koneksi</string>
-    <string name="ui_card_connecting">Proses Koneksi</string>
-    <string name="ui_card_transfer">Transfer Data</string>
-    <string name="ui_pill_connect">SAMBUNGKAN</string>
+    <string name="ui_total_session">SESI SAAT INI</string>
+    <string name="ui_card_status">Perlindungan aktif</string>
+    <string name="ui_card_connecting">Menyiapkan koneksi</string>
+    <string name="ui_card_transfer">Aktivitas sesi</string>
+    <string name="ui_pill_connect">SIAP DIAKTIFKAN</string>
     <string name="ui_pill_waiting">MENUNGGU</string>
-    <string name="ui_pill_active">AKTIF</string>
+    <string name="ui_pill_active">TERLINDUNGI</string>
     <string name="ui_pill_disconnecting">MEMUTUS…</string>
-    <string name="ui_endpoint_searching">mencari endpoint terbaik</string>
-    <string name="ui_hint_connecting">Mencari endpoint tercepat…</string>
+    <string name="ui_endpoint_searching">memilih jalur tercepat</string>
+    <string name="ui_hint_connecting">Mengoptimalkan koneksi…</string>
     <string name="ui_bullet" translatable="false">●</string>
     <string name="ui_android">Android</string>
     <string name="ui_android_version">Android %1$s</string>

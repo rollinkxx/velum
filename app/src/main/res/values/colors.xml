@@ -1,43 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Kanvas gelap elegan -->
     <color name="bg_start">#050A10</color>
-    <color name="bg_end">#08121C</color>
+    <color name="bg_end">#07131D</color>
 
-    <!-- Permukaan kartu -->
-    <color name="card">#121C29</color>
-    <color name="card_stroke">#2A3A4D</color>
-    <color name="status_divider">#516176</color>
-    <color name="outline">#34465A</color>
+    <color name="card">#0E1A25</color>
+    <color name="card_stroke">#2A4052</color>
+    <color name="status_divider">#40566A</color>
+    <color name="outline">#30475C</color>
 
-    <!-- Aksen hijau neon -->
     <color name="accent">#00E58B</color>
     <color name="accent_dim">#007B51</color>
-
-    <!-- Emas hangat untuk kanvas konsep referensi -->
-    <color name="gold">#D9A441</color>
-    <color name="gold_bright">#FFD36A</color>
-    <color name="gold_deep">#7A531B</color>
-    <color name="gold_ink">#1A1207</color>
-    <!-- Tagline 11sp: 6,39:1 di atas bg_start dan 5,84:1 di atas bg_end (WCAG AA). -->
+    <color name="gold">#5D7185</color>
+    <color name="gold_bright">#B7C4D2</color>
+    <color name="gold_deep">#172A38</color>
+    <color name="gold_ink">#061018</color>
     <color name="accent_muted">#8CD9B7</color>
     <color name="on_accent">#00150B</color>
-
-    <!-- Aksen garis pemisah judul (divider_gold). -->
     <color name="title_end">#00E58B</color>
 
-    <!-- Teks -->
-    <color name="fg">#E9EEF5</color>
-    <color name="muted">#9AA7B8</color>
+    <color name="fg">#F4F8FB</color>
+    <color name="muted">#94A7B8</color>
 
-    <!-- Status -->
     <color name="ok">#00E58B</color>
-    <color name="off">#7A8699</color>
-    <color name="warning">#E8A13D</color>
-    <color name="danger">#E85B61</color>
+    <color name="off">#7A8D9F</color>
+    <color name="warning">#FFB84D</color>
+    <color name="danger">#FF6371</color>
 
-    <color name="version">#9AA7B8</color>
-    <color name="download">#38BDF8</color>
-    <color name="upload">#B36BFF</color>
-
+    <color name="version">#708497</color>
+    <color name="download">#55C7F5</color>
+    <color name="upload">#B88CFF</color>
 </resources>
