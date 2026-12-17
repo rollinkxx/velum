@@ -41,6 +41,11 @@ class PrismTrafficView @JvmOverloads constructor(
     private val upFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val emptyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.prism_muted)
+        textSize = 9f * density
+        textAlign = Paint.Align.CENTER
+    }
 
     private var active = false
     private var shimmer = 0f
@@ -151,6 +156,12 @@ class PrismTrafficView @JvmOverloads constructor(
         if (samples.size < 2) {
             gridPaint.color = ContextCompat.getColor(context, R.color.prism_line)
             canvas.drawLine(left, bottom, right, bottom, gridPaint)
+            canvas.drawText(
+                context.getString(R.string.ui_graph_empty),
+                (left + right) / 2f,
+                (top + bottom) / 2f,
+                emptyPaint
+            )
             return
         }
 

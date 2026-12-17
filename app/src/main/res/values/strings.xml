@@ -196,6 +196,7 @@
     <string name="ui_settings_action">Pengaturan</string>
     <string name="ui_reset_action">Setel ulang sesi</string>
     <string name="ui_graph_aria">Grafik telemetri download dan upload</string>
+    <string name="ui_graph_empty">MENUNGGU TELEMETRI</string>
     <string name="ui_orb_aria">Status orb Velum</string>
     <string name="ui_test_aria">Uji koneksi VPN</string>
     <string name="ui_settings_aria">Buka pengaturan VPN</string>

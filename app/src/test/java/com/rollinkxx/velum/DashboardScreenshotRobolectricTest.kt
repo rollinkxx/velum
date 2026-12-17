@@ -29,7 +29,7 @@ class DashboardScreenshotRobolectricTest {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         val width = (360 * context.resources.displayMetrics.density).toInt()
-        val height = (1000 * context.resources.displayMetrics.density).toInt()
+        val height = (800 * context.resources.displayMetrics.density).toInt()
         root.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
@@ -88,7 +88,7 @@ class DashboardScreenshotRobolectricTest {
             setBackgroundResource(pillBackground)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
-        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.15"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.16"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
         root.findViewById<TextView>(R.id.liveStateLabel).text = if (up) "● LIVE" else "● PAUSED"
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->

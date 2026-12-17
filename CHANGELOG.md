@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.16 — 2026-12-17
+
+### Changed
+- Dashboard Obsidian Prism kini **fixed portrait tanpa scroll**: header, orb, status, endpoint, aksi utama, live telemetry, session ledger, quick actions, dan footer terlihat dalam satu layar.
+- Hero dipadatkan; kartu live memakai sisa tinggi secara responsif, dengan grafik yang membesar di layar tinggi dan tetap muat di 360×640.
+- Grafik telemetri kosong menampilkan empty state `MENUNGGU TELEMETRI`, bukan grid kosong tanpa konteks.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
+
 ## 1.0.15 — 2026-12-17
 
 ### Changed

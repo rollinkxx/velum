@@ -34,7 +34,6 @@ class MainActivityLayoutTest {
 
         assertNotNull(root as? LinearLayout)
         assertFalse(root is ScrollView)
-        assertNotNull(root.findViewById<ScrollView>(R.id.dashboardScroll))
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
         assertNotNull(root.findViewById<View>(R.id.statusIcon))
         assertNotNull(root.findViewById<TextView>(R.id.statePill))
@@ -60,7 +59,7 @@ class MainActivityLayoutTest {
         assertEquals(context.getString(R.string.btn_connect), action.text.toString())
         assertEquals(context.getString(R.string.ui_power_connect), action.contentDescription.toString())
         assertTrue("action must be visible", action.height > 0)
-        assertTrue("action must be at least 56dp", action.layoutParams.height >= 56 * context.resources.displayMetrics.density)
+        assertTrue("action must be at least 48dp", action.layoutParams.height >= 48 * context.resources.displayMetrics.density)
         assertEquals(1, countButtons(root))
 
         val pill = root.findViewById<TextView>(R.id.statePill)
@@ -70,8 +69,20 @@ class MainActivityLayoutTest {
 
         val live = root.findViewById<View>(R.id.liveCard) as ViewGroup
         val bar = root.findViewById<View>(R.id.liveBar)
-        assertTrue("rate bar must remain inside live card", bar.bottom <= live.height)
+        assertTrue(
+            "rate bar must remain inside live card: bar.bottom=${bar.bottom}, live.height=${live.height}",
+            bar.bottom <= live.height
+        )
         assertTrue("live card must have useful height", live.height > 0)
+        for (id in listOf(
+            R.id.action, R.id.testAction, R.id.settingsAction, R.id.reset, R.id.version
+        )) {
+            val view = root.findViewById<View>(id)
+            assertTrue(
+                "${context.resources.getResourceEntryName(id)} must fit fixed viewport: bottom=${view.bottom}, root=${root.height}",
+                view.bottom <= root.height
+            )
+        }
     }
 
     private fun countButtons(view: View): Int {

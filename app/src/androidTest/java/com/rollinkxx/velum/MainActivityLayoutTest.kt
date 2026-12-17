@@ -42,7 +42,6 @@ class MainActivityLayoutTest {
                 val root = aktivitas.findViewById<View>(R.id.root)
                 assertTrue(root is LinearLayout)
                 assertFalse(root is ScrollView)
-                assertNotNull(aktivitas.findViewById<ScrollView>(R.id.dashboardScroll))
 
                 val semuaTombol = tombol(aktivitas.window.decorView)
                 assertEquals(1, semuaTombol.size)
