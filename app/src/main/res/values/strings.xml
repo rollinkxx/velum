@@ -147,6 +147,8 @@
     <string name="ui_hint_connecting">Mencari endpoint tercepat…</string>
     <string name="ui_bullet" translatable="false">●</string>
     <string name="ui_android">Android</string>
+    <string name="ui_android_version">Android %1$s</string>
+    <string name="ui_device_identity">%1$s · Android %2$s</string>
     <string name="ui_footer_separator" translatable="false">·</string>
     <string name="ui_duration_label">DURASI SESI</string>
     <string name="ui_endpoint_label">ENDPOINT AKTIF</string>
