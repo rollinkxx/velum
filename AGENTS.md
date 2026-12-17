@@ -28,12 +28,12 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.11` (`versionCode=46`), dirilis sebagai `v1.0.11`.
-- Latest public release: `v1.0.11` (commit `178bae46972a88758bf1f899ff1c6bfa21b7a21d`,
-  tag `v1.0.11`, publish run `49939104182`). Gate rilis pada SHA tag: build
-  `49938011986`, infra `49938008960`, VPN integration `49938008260`, provenance AAR
-  `49938008284`, device matrix `49938008121`. Rilis sebelumnya `v1.0.10` memakai
-  commit `ccc3ded54849bb9dc298ff5fea311606c2c23ef0`; `v1.0.0` diterbitkan **tanpa**
+- Current source version: `1.0.14` (`versionCode=49`), dirilis sebagai `v1.0.14`.
+- Latest public release: `v1.0.14` (commit `592d338d98c8a651dd1285f5749a48418b8c6855`,
+  tag `v1.0.14`, publish run `50064149810`). Gate rilis pada SHA tag: build
+  `50062902976`, infra `50062903361`, VPN integration `50062902713`, provenance AAR
+  `50062902816`, device matrix `50062902781`. Rilis sebelumnya `v1.0.11` memakai
+  commit `178bae46972a88758bf1f899ff1c6bfa21b7a21d`; `v1.0.0` diterbitkan **tanpa**
   gate VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
 - UI v1.0.10: dashboard portrait 3D premium black-gold. Orb status kustom
