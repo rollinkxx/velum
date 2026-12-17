@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.14 — 2026-12-17
+
+### Changed
+- Dashboard utama diperbarui dengan visual dark premium berbasis midnight slate dan aksen emerald.
+- Status koneksi, CTA, endpoint, durasi sesi, dan statistik trafik diberi hierarki visual yang lebih jelas.
+- Kartu sesi dan tombol koneksi menggunakan surface glass ringan dengan kontras dan spacing yang lebih rapi.
+- Copy UI diarahkan pada manfaat pengguna: perlindungan koneksi, status tunnel, dan lalu lintas aman.
+- Tidak ada perubahan pada controller koneksi, WireGuard, endpoint, penyimpanan, atau alur backend.
+
 ## 1.0.13 — 2026-12-17
 
 ### Changed
