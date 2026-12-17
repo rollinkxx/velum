@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -386,7 +387,16 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         @Suppress("DEPRECATION")
         val packageInfo = packageManager.getPackageInfo(packageName, 0)
         versionView.text = getString(R.string.ui_version_value, packageInfo.versionName ?: "—")
-        deviceView.text = getString(R.string.ui_android)
+        val maker = Build.MANUFACTURER.orEmpty().trim()
+        val model = Build.MODEL.orEmpty().trim()
+        val device = when {
+            maker.isBlank() -> model
+            model.isBlank() -> maker
+            model.startsWith(maker, ignoreCase = true) -> model
+            maker.startsWith(model, ignoreCase = true) -> maker
+            else -> "$maker $model"
+        }
+        deviceView.text = device.ifBlank { getString(R.string.ui_android) }
     }
 
     private fun beginTrafficSession() {

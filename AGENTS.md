@@ -28,7 +28,8 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.10` (`versionCode=45`), dirilis sebagai `v1.0.10`.
+- Current source version: `1.0.11` (`versionCode=46`), **belum dirilis**; penyempurnaan
+  tipografi dan simetri kartu mengikuti feedback v1.0.10.
 - Latest public release: `v1.0.10` (commit `ccc3ded54849bb9dc298ff5fea311606c2c23ef0`,
   tag `v1.0.10`, publish run `49892301674`). Gate rilis pada SHA tag: build
   `49890971891`, infra `49890972700`, VPN integration `49890971845`, provenance AAR
