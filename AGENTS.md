@@ -28,12 +28,12 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.16` (`versionCode=51`), disiapkan untuk rilis fixed
-  portrait.
-- Latest public release: `v1.0.15` (commit `02fe250`, tag `v1.0.15`, publish run
-  `50097198965`). Gate rilis pada SHA tag: build `50095852944`, infra `50095853221`,
-  VPN integration `50095852761`, provenance AAR `50095852738`, device matrix
-  `50095852721`. Rilis sebelumnya `v1.0.14` memakai commit
+- Current source version: `1.0.16` (`versionCode=51`), dirilis sebagai `v1.0.16`.
+- Latest public release: `v1.0.16` (commit `cd3255682b6620a867744665be8d7fc372b201a1`,
+  tag `v1.0.16`, publish run `50117616018`). Gate rilis pada SHA tag: build
+  `50116350800`, infra `50116351860`, VPN integration `50116350787`, provenance AAR
+  `50116350937`, device matrix `50116350647`. Rilis sebelumnya `v1.0.15` memakai
+  commit `02fe250`; `v1.0.14` memakai commit
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
