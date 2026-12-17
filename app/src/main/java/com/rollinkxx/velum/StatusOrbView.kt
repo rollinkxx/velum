@@ -176,22 +176,30 @@ class StatusOrbView @JvmOverloads constructor(
     }
 
     private fun drawConnecting(canvas: Canvas) {
-        // One metallic ring with a bright rotating arc.
-        ringPaint.color = withAlpha(gold, 130)
-        ringPaint.strokeWidth = radius * 0.085f
+        // Dark glass center with a dim metallic ring and one short rotating arc.
+        ringPaint.color = withAlpha(gold, 145)
+        ringPaint.strokeWidth = radius * 0.105f
         canvas.drawCircle(centerX, centerY, radius * 0.65f, ringPaint)
-        ringPaint.color = goldBright
-        ringPaint.strokeWidth = radius * 0.10f
+        // Wide translucent halo keeps the moving arc readable without turning the
+        // whole ring into a continuous neon outline.
+        ringPaint.color = withAlpha(goldBright, 70)
+        ringPaint.strokeWidth = radius * 0.17f
         canvas.drawArc(
             centerX - radius * 0.65f,
             centerY - radius * 0.65f,
             centerX + radius * 0.65f,
             centerY + radius * 0.65f,
-            rotation, 235f, false, ringPaint
+            rotation - 70f, 105f, false, ringPaint
         )
-        iconPaint.color = withAlpha(goldBright, 180)
-        iconPaint.strokeWidth = radius * 0.035f
-        canvas.drawCircle(centerX, centerY, radius * 0.34f, iconPaint)
+        ringPaint.color = goldBright
+        ringPaint.strokeWidth = radius * 0.095f
+        canvas.drawArc(
+            centerX - radius * 0.65f,
+            centerY - radius * 0.65f,
+            centerX + radius * 0.65f,
+            centerY + radius * 0.65f,
+            rotation - 70f, 105f, false, ringPaint
+        )
     }
 
     private fun drawConnected(canvas: Canvas) {

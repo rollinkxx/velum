@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.13 — 2026-12-17
+
+### Changed
+- Orb status `Menyambung…` memakai cincin dasar emas redup dengan satu busur emas pendek ber-glow yang berputar.
+- Animasi busur tetap aktif hanya selama proses koneksi.
+
 ## 1.0.11 — 2026-12-16
 
 ### Changed
