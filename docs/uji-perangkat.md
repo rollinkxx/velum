@@ -1,7 +1,7 @@
-# Uji Perangkat Velum 1.0.13
+# Uji Perangkat Velum 1.0.14
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.13 memakai dashboard portrait tetap tanpa scroll: logo Velum, ikon keadaan
+UI 1.0.14 memakai dashboard portrait tetap tanpa scroll: logo Velum, ikon keadaan
 besar, status, durasi, endpoint, pill status non-klik, kartu live (kecepatan
 download/upload), kartu total sesi, dan satu tombol aksi lebar di bawah. Grafik
 trafik tidak ditampilkan. Pengaturan lanjutan tidak ada di layar utama.
@@ -9,8 +9,8 @@ trafik tidak ditampilkan. Pengaturan lanjutan tidak ada di layar utama.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.13-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.13 dan cocok dengan checksum
+  gunakan Velum-1.0.14-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.14 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -44,4 +44,3 @@ trafik tidak ditampilkan. Pengaturan lanjutan tidak ada di layar utama.
   pada perangkat fisik; uji DNS leak di CI hanya mencakup DNS UDP/53 (bukan DoH/TCP).
 - Uji manual pada perangkat fisik/OEM, perubahan jaringan, Doze, dan layar mati tetap
   harus dicatat terpisah; status awal dokumen ini adalah NOT RUN.
-
