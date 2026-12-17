@@ -28,7 +28,8 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.15` (`versionCode=50`), dirilis sebagai `v1.0.15`.
+- Current source version: `1.0.16` (`versionCode=51`), disiapkan untuk rilis fixed
+  portrait.
 - Latest public release: `v1.0.15` (commit `02fe250`, tag `v1.0.15`, publish run
   `50097198965`). Gate rilis pada SHA tag: build `50095852944`, infra `50095853221`,
   VPN integration `50095852761`, provenance AAR `50095852738`, device matrix
@@ -36,10 +37,10 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
-- UI v1.0.15: **Obsidian Prism** — orb kaca 3D (`PremiumOrbView`), panel kaca
+- UI v1.0.16: **Obsidian Prism** — orb kaca 3D (`PremiumOrbView`), panel kaca
   obsidian, aksen champagne/jade/ice, grafik telemetri `PrismTrafficView`, quick
   action Uji/Pengaturan, dan animasi yang berhenti saat tidak terlihat atau
-  reduced-motion. Layout dashboard scrollable untuk font scale besar.
+  reduced-motion. Layout dashboard fixed portrait tanpa scroll; kartu telemetri mengisi sisa tinggi.
 - UI v1.0.10: dashboard portrait 3D premium black-gold. Orb status kustom
   (`StatusOrbView`) menggambar glow/bezel/kaca dan hanya beranimasi pada state
   menyambung; durasi/endpoint terpisah dan terpusat; kontrol bawah berupa orb ikon
