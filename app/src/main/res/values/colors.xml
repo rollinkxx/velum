@@ -1,32 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_start">#050A10</color>
-    <color name="bg_end">#07131D</color>
+    <color name="bg_start">#05080D</color>
+    <color name="bg_end">#0B131C</color>
 
-    <color name="card">#0E1A25</color>
-    <color name="card_stroke">#2A4052</color>
-    <color name="status_divider">#40566A</color>
-    <color name="outline">#30475C</color>
+    <color name="card">#101821</color>
+    <color name="card_stroke">#2A3947</color>
+    <color name="status_divider">#3A4A58</color>
+    <color name="outline">#2B3B49</color>
 
-    <color name="accent">#00E58B</color>
-    <color name="accent_dim">#007B51</color>
-    <color name="gold">#5D7185</color>
-    <color name="gold_bright">#B7C4D2</color>
-    <color name="gold_deep">#172A38</color>
-    <color name="gold_ink">#061018</color>
-    <color name="accent_muted">#8CD9B7</color>
-    <color name="on_accent">#00150B</color>
-    <color name="title_end">#00E58B</color>
+    <color name="accent">#5CE1B9</color>
+    <color name="accent_dim">#1B6F5B</color>
+    <color name="gold">#C8A96B</color>
+    <color name="gold_bright">#F4E5C2</color>
+    <color name="gold_deep">#3A2A17</color>
+    <color name="gold_ink">#080B0F</color>
+    <color name="accent_muted">#9ADFCB</color>
+    <color name="on_accent">#04110D</color>
+    <color name="title_end">#5CE1B9</color>
 
-    <color name="fg">#F4F8FB</color>
-    <color name="muted">#94A7B8</color>
+    <color name="fg">#F7F2E8</color>
+    <color name="muted">#8D9AA8</color>
 
-    <color name="ok">#00E58B</color>
-    <color name="off">#7A8D9F</color>
-    <color name="warning">#FFB84D</color>
-    <color name="danger">#FF6371</color>
+    <color name="ok">#5CE1B9</color>
+    <color name="off">#7B8A98</color>
+    <color name="warning">#F0B35A</color>
+    <color name="danger">#FF6B7A</color>
 
-    <color name="version">#708497</color>
-    <color name="download">#55C7F5</color>
-    <color name="upload">#B88CFF</color>
+    <color name="version">#6E7E8C</color>
+    <color name="download">#9FD8FF</color>
+    <color name="upload">#E8C989</color>
+
+    <!-- Prism UI: obsidian, champagne metal, jade signal. -->
+    <color name="prism_void">#05080D</color>
+    <color name="prism_void_2">#0A121A</color>
+    <color name="prism_panel">#0D151D</color>
+    <color name="prism_panel_2">#111C26</color>
+    <color name="prism_line">#2B3B49</color>
+    <color name="prism_gold">#C8A96B</color>
+    <color name="prism_champagne">#F4E5C2</color>
+    <color name="prism_gold_deep">#8A6738</color>
+    <color name="prism_jade">#5CE1B9</color>
+    <color name="prism_jade_dim">#1E7F67</color>
+    <color name="prism_ice">#9FD8FF</color>
+    <color name="prism_amber">#F0B35A</color>
+    <color name="prism_danger">#FF6B7A</color>
+    <color name="prism_text">#F7F2E8</color>
+    <color name="prism_muted">#8D9AA8</color>
+    <color name="prism_ink">#080B0F</color>
 </resources>

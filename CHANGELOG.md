@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.15 — 2026-12-17
+
+### Changed
+- Dashboard dirombak total dengan arah visual **Obsidian Prism**: kanvas obsidian berlapis aurora, panel kaca, aksen champagne gold, jade, dan ice blue.
+- Orb status baru `PremiumOrbView` menggambar sphere kaca 3D dengan bezel metalik, orbit putus-putus, specular highlight, dan glyph status.
+- Animasi halus: orb bernapas saat terhubung, arc berputar saat menyambung, dan shimmer telemetri saat sesi aktif; animasi berhenti saat view tidak terlihat atau reduced-motion aktif.
+- Grafik telemetri baru `PrismTrafficView` menampilkan dua seri gradient, glow, dan sampel nyata dari WireGuard.
+- Header, hero status, endpoint/duration capsule, kartu telemetry, session ledger, quick actions, dan footer disusun ulang untuk hierarki premium.
+- Quick action baru: Uji koneksi memakai `controller.runTest()` existing dan Pengaturan membuka pengaturan VPN sistem.
+- Semua data tetap berasal dari controller, `VelumTunnel`, `VelumTrafficSession`, dan `Prefs` yang sama.
+
+### Tests
+- Layout test dan screenshot test diperbarui untuk layout scroll, orb Prism, grafik telemetri, quick actions, dan state koneksi.
+
+
 ## 1.0.14 — 2026-12-17
 
 ### Changed

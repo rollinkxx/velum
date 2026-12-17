@@ -28,10 +28,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var endpointView: TextView
     private lateinit var messageView: TextView
     private lateinit var statusDotView: TextView
-    private lateinit var statusIconView: StatusOrbView
+    private lateinit var statusIconView: PremiumOrbView
     private lateinit var actionOrbView: ImageView
     private lateinit var statePillView: TextView
     private lateinit var liveCardTitleView: TextView
+    private lateinit var liveStateLabelView: TextView
+    private lateinit var trafficView: PrismTrafficView
     private lateinit var actionButton: Button
     private lateinit var actionHintView: TextView
     private lateinit var resetView: TextView
@@ -41,6 +43,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var rxTotalView: TextView
     private lateinit var txTotalView: TextView
     private lateinit var totalTransferView: TextView
+    private var totalRxValueView: TextView? = null
+    private var totalTxValueView: TextView? = null
     private lateinit var liveBadgeView: TextView
     private lateinit var liveBarDown: View
     private lateinit var liveBarUp: View
@@ -98,8 +102,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         rxTotalView = findViewById(R.id.rxTotal)
         txTotalView = findViewById(R.id.txTotal)
         totalTransferView = findViewById(R.id.totalTransfer)
+        totalRxValueView = findViewById(R.id.totalRxValue)
+        totalTxValueView = findViewById(R.id.totalTxValue)
         liveBadgeView = findViewById(R.id.liveBadge)
         liveCardTitleView = findViewById(R.id.liveCardTitle)
+        liveStateLabelView = findViewById(R.id.liveStateLabel)
+        trafficView = findViewById(R.id.trafficGraph)
         liveBarDown = findViewById(R.id.liveBarDown)
         liveBarUp = findViewById(R.id.liveBarUp)
         versionView = findViewById(R.id.version)
@@ -121,6 +129,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             true
         }
         resetView.setOnClickListener { confirmReset() }
+        findViewById<View>(R.id.testAction)?.setOnClickListener {
+            if (!storageFailed && ::controller.isInitialized) controller.runTest()
+        }
+        findViewById<View>(R.id.settingsAction)?.setOnClickListener { openVpnSettings() }
         refreshStaticInfo()
         controller.applyCurrentState()
         restoreMessage()
@@ -206,6 +218,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         }
     }
 
+    private fun openVpnSettings() {
+        val opened = runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }.isSuccess
+        if (!opened) runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+    }
+
     private fun onAction() {
         when {
             controller.busy -> controller.cancelConnect()
@@ -250,7 +267,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 controller.state == Tunnel.State.UP
             )
         )
-        statusView.setTextColor(ContextCompat.getColor(this, R.color.fg))
+        statusView.setTextColor(ContextCompat.getColor(this, R.color.prism_text))
         statusDotView.setTextColor(color)
     }
 
@@ -268,7 +285,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun setTestTextRes(resId: Int) = Unit
 
-    override fun showTest(result: VelumTestResult?) = Unit
+    override fun showTest(result: VelumTestResult?) {
+        if (result != null) messageView.text = controller.testMessage(result)
+    }
 
     override fun render(state: Tunnel.State) {
         val up = state == Tunnel.State.UP
@@ -297,16 +316,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         }
         statePillView.setText(pillText)
         statePillView.setTextColor(
-            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.fg else R.color.gold_bright)
+            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.prism_jade else R.color.prism_gold)
         )
         statePillView.setBackgroundResource(
             if (up && phase == ConnectionUiState.IDLE) R.drawable.bg_pill_green else R.drawable.bg_pill_gold
         )
 
         actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
-        actionButton.setTextColor(
-            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.fg else R.color.gold_bright)
-        )
+        actionButton.setTextColor(ContextCompat.getColor(this, R.color.prism_ink))
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
         actionButton.text = when (phase) {
             ConnectionUiState.CONNECTING -> getString(R.string.ui_status_connecting)
@@ -316,7 +333,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         val iconRes = if (phase == ConnectionUiState.CONNECTING) R.drawable.ic_action_refresh else R.drawable.ic_action_power
         actionOrbView.setImageResource(iconRes)
         actionOrbView.setColorFilter(
-            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.fg else R.color.gold_bright)
+            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.prism_jade else R.color.prism_champagne)
         )
         actionOrbView.setBackgroundResource(
             when {
@@ -341,6 +358,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 ConnectionUiState.IDLE -> if (up) R.string.btn_disconnect else R.string.btn_connect
             }
         )
+        trafficView.setActive(up && phase == ConnectionUiState.IDLE)
+        liveStateLabelView.setText(
+            when {
+                up && phase == ConnectionUiState.IDLE -> R.string.ui_graph_live
+                phase == ConnectionUiState.CONNECTING -> R.string.ui_graph_waiting
+                else -> R.string.ui_graph_paused
+            }
+        )
         if (phase == ConnectionUiState.CONNECTING && messageView.text.isBlank()) {
             messageView.setText(R.string.ui_hint_connecting)
         }
@@ -351,10 +376,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun onConnectedVisual() {
         beginTrafficSession()
+        trafficView.setActive(true)
         messageView.setText(R.string.ui_hint_connected)
     }
 
     override fun onDisconnectedVisual() {
+        trafficView.setActive(false)
+        trafficView.clearSamples()
         messageView.setText(R.string.ui_hint_off)
     }
 
@@ -508,19 +536,29 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         totalTransferView.text = VelumFormat.formatBytes(
             saturatingAdd(reading.rxTotalBytes, reading.txTotalBytes)
         )
+        totalRxValueView?.text = VelumFormat.formatBytes(reading.rxTotalBytes)
+        totalTxValueView?.text = VelumFormat.formatBytes(reading.txTotalBytes)
         updateLiveBar(downloadRate, uploadRate)
+        trafficView.addSample(downloadRate, uploadRate)
     }
 
     private fun updateLiveBadge(isLive: Boolean, waitingForStats: Boolean = false) {
         liveBadgeView.setText(R.string.ui_bullet)
         liveBadgeView.setTextColor(
-            ContextCompat.getColor(this, if (waitingForStats) R.color.warning else R.color.ok)
+            ContextCompat.getColor(
+                this,
+                when {
+                    waitingForStats -> R.color.prism_amber
+                    isLive -> R.color.prism_jade
+                    else -> R.color.prism_muted
+                }
+            )
         )
         liveCardTitleView.setText(
             when {
                 waitingForStats -> R.string.ui_card_connecting
-                isLive -> R.string.ui_card_transfer
-                else -> R.string.ui_card_status
+                isLive -> R.string.ui_live_telemetry
+                else -> R.string.ui_card_idle
             }
         )
     }
@@ -545,6 +583,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         rxTotalView.setText(R.string.value_none)
         txTotalView.setText(R.string.value_none)
         totalTransferView.setText(R.string.value_none)
+        totalRxValueView?.setText(R.string.value_none)
+        totalTxValueView?.setText(R.string.value_none)
         (liveBarDown.layoutParams as LinearLayout.LayoutParams).weight = 0f
         (liveBarUp.layoutParams as LinearLayout.LayoutParams).weight = 0f
         liveBarDown.requestLayout()

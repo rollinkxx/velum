@@ -34,6 +34,7 @@ class MainActivityLayoutTest {
 
         assertNotNull(root as? LinearLayout)
         assertFalse(root is ScrollView)
+        assertNotNull(root.findViewById<ScrollView>(R.id.dashboardScroll))
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
         assertNotNull(root.findViewById<View>(R.id.statusIcon))
         assertNotNull(root.findViewById<TextView>(R.id.statePill))
@@ -49,6 +50,10 @@ class MainActivityLayoutTest {
         assertNotNull(root.findViewById<TextView>(R.id.totalTransfer))
         assertNotNull(root.findViewById<View>(R.id.liveBarDown))
         assertNotNull(root.findViewById<View>(R.id.liveBarUp))
+        assertNotNull(root.findViewById<View>(R.id.trafficGraph))
+        assertNotNull(root.findViewById<TextView>(R.id.liveStateLabel))
+        assertNotNull(root.findViewById<View>(R.id.testAction))
+        assertNotNull(root.findViewById<View>(R.id.settingsAction))
 
         val action = root.findViewById<Button>(R.id.action)
         assertNotNull(action)
@@ -67,16 +72,6 @@ class MainActivityLayoutTest {
         val bar = root.findViewById<View>(R.id.liveBar)
         assertTrue("rate bar must remain inside live card", bar.bottom <= live.height)
         assertTrue("live card must have useful height", live.height > 0)
-        for (id in listOf(
-            R.id.statusIcon, R.id.statePill, R.id.liveCard, R.id.totalCard,
-            R.id.action, R.id.reset, R.id.version
-        )) {
-            val view = root.findViewById<View>(id)
-            assertTrue(
-                "view ${context.resources.getResourceEntryName(id)} must fit fixed viewport: bottom=${view.bottom}, root=${root.height}",
-                view.bottom <= root.height
-            )
-        }
     }
 
     private fun countButtons(view: View): Int {

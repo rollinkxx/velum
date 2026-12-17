@@ -1,16 +1,16 @@
-# Uji Perangkat Velum 1.0.14
+# Uji Perangkat Velum 1.0.15
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.14 memakai dashboard portrait tetap tanpa scroll: logo Velum, ikon keadaan
-besar, status, durasi, endpoint, pill status non-klik, kartu live (kecepatan
-download/upload), kartu total sesi, dan satu tombol aksi lebar di bawah. Grafik
-trafik tidak ditampilkan. Pengaturan lanjutan tidak ada di layar utama.
+UI 1.0.15 memakai dashboard **Obsidian Prism** yang dapat digulir: orb status kaca
+3D, status, endpoint/durasi, tombol aksi utama, grafik telemetri live, session
+ledger, serta quick action Uji koneksi dan Pengaturan. Animasi orb/grafik hanya
+aktif saat view terlihat dan menghormati pengaturan reduced-motion.
 
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.14-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.14 dan cocok dengan checksum
+  gunakan Velum-1.0.15-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.15 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi

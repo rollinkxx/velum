@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Velum</string>
-    <string name="app_tagline">Privat, cepat, ringan</string>
+    <string name="app_tagline">Privat. Presisi. Tanpa kompromi.</string>
     <string name="cd_app_logo">Logo Velum</string>
     <string name="status_disconnected">Terputus</string>
     <string name="status_connecting">Menyambung…</string>
@@ -137,6 +137,7 @@
     <string name="ui_arrow_up" translatable="false">↑</string>
     <string name="ui_total_session">SESI SAAT INI</string>
     <string name="ui_card_status">Perlindungan aktif</string>
+    <string name="ui_card_idle">Belum ada telemetri</string>
     <string name="ui_card_connecting">Menyiapkan koneksi</string>
     <string name="ui_card_transfer">Aktivitas sesi</string>
     <string name="ui_pill_connect">SIAP DIAKTIFKAN</string>
@@ -181,4 +182,23 @@
     <string name="ui_power_symbol" translatable="false">⏻</string>
     <string name="ui_graph_info_symbol" translatable="false">ⓘ</string>
     <string name="ui_graph_check_symbol" translatable="false">✓</string>
+
+    <!-- Prism premium dashboard -->
+    <string name="ui_brand_kicker">SECURE NETWORK CLIENT</string>
+    <string name="ui_prism_tagline">OBSIDIAN PROTOCOL</string>
+    <string name="ui_status_label">STATUS JARINGAN</string>
+    <string name="ui_live_telemetry">LIVE TELEMETRY</string>
+    <string name="ui_session_ledger">SESSION LEDGER</string>
+    <string name="ui_quick_actions">QUICK ACTIONS</string>
+    <string name="ui_secure_tunnel">TUNNEL TERENKRIPSI</string>
+    <string name="ui_signal">SINYAL</string>
+    <string name="ui_test_action">Uji koneksi</string>
+    <string name="ui_settings_action">Pengaturan</string>
+    <string name="ui_reset_action">Setel ulang sesi</string>
+    <string name="ui_graph_aria">Grafik telemetri download dan upload</string>
+    <string name="ui_orb_aria">Status orb Velum</string>
+    <string name="ui_test_aria">Uji koneksi VPN</string>
+    <string name="ui_settings_aria">Buka pengaturan VPN</string>
+    <string name="ui_latency_value">%1$s ms</string>
+    <string name="ui_latency_unknown">—</string>
 </resources>

@@ -42,6 +42,7 @@ class MainActivityLayoutTest {
                 val root = aktivitas.findViewById<View>(R.id.root)
                 assertTrue(root is LinearLayout)
                 assertFalse(root is ScrollView)
+                assertNotNull(aktivitas.findViewById<ScrollView>(R.id.dashboardScroll))
 
                 val semuaTombol = tombol(aktivitas.window.decorView)
                 assertEquals(1, semuaTombol.size)
@@ -69,24 +70,11 @@ class MainActivityLayoutTest {
                 assertNotNull(aktivitas.findViewById<TextView>(R.id.totalTransfer))
                 assertNotNull(aktivitas.findViewById<View>(R.id.liveBarDown))
                 assertNotNull(aktivitas.findViewById<View>(R.id.liveBarUp))
+                assertNotNull(aktivitas.findViewById<View>(R.id.trafficGraph))
+                assertNotNull(aktivitas.findViewById<TextView>(R.id.liveStateLabel))
+                assertNotNull(aktivitas.findViewById<View>(R.id.testAction))
+                assertNotNull(aktivitas.findViewById<View>(R.id.settingsAction))
 
-                val rootPosition = IntArray(2)
-                root.getLocationOnScreen(rootPosition)
-                val rootRight = rootPosition[0] + root.width
-                val rootBottom = rootPosition[1] + root.height
-                for (id in listOf(
-                    R.id.statusIcon, R.id.statePill, R.id.liveCard, R.id.totalCard,
-                    R.id.action, R.id.reset, R.id.version
-                )) {
-                    val view = aktivitas.findViewById<View>(id)
-                    val position = IntArray(2)
-                    view.getLocationOnScreen(position)
-                    val viewName = aktivitas.resources.getResourceEntryName(id)
-                    assertTrue("$viewName clipped left", position[0] >= rootPosition[0])
-                    assertTrue("$viewName clipped right", position[0] + view.width <= rootRight)
-                    assertTrue("$viewName clipped top", position[1] >= rootPosition[1])
-                    assertTrue("$viewName clipped bottom", position[1] + view.height <= rootBottom)
-                }
             }
         }
     }
