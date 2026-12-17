@@ -29,7 +29,7 @@ class DashboardScreenshotRobolectricTest {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         val width = (360 * context.resources.displayMetrics.density).toInt()
-        val height = (800 * context.resources.displayMetrics.density).toInt()
+        val height = (1000 * context.resources.displayMetrics.density).toInt()
         root.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
@@ -37,17 +37,17 @@ class DashboardScreenshotRobolectricTest {
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
         val out = File("build/outputs/ui-screenshots").apply { mkdirs() }
-        render(root, out, "disconnected", ConnectionUiState.IDLE, false, "Tidak tersambung", R.color.danger,
-            "00:00", "belum dipilih", "Tekan Sambung untuk mulai.", "SAMBUNGKAN", R.drawable.bg_pill_gold,
-            "Status Koneksi", "—", "—", "—", "—", "—", "Sambungkan",
+        render(root, out, "disconnected", ConnectionUiState.IDLE, false, "Tidak terlindungi", R.color.danger,
+            "00:00", "otomatis", "Aktifkan Velum untuk melindungi koneksi Anda.", "SIAP DIAKTIFKAN", R.drawable.bg_pill_gold,
+            "Belum ada telemetri", "—", "—", "—", "—", "—", "Aktifkan Velum",
             R.drawable.bg_power_button_off, R.drawable.bg_action_orb_off, 0f, 0f)
         render(root, out, "connecting", ConnectionUiState.CONNECTING, false, "Menyambung...", R.color.warning,
             "00:00", "mencari endpoint terbaik", "Mencari endpoint tercepat...", "MENUNGGU", R.drawable.bg_pill_gold,
             "Proses Koneksi", "—", "—", "—", "—", "—", "Menyambung...",
             R.drawable.bg_power_button_connecting, R.drawable.bg_action_orb_connecting, 50f, 50f)
-        render(root, out, "connected", ConnectionUiState.IDLE, true, "Terhubung", R.color.ok,
-            "08:14:42", "162.159.192.1:2408", "Tunnel tersambung. Memverifikasi lalu lintas...", "AKTIF",
-            R.drawable.bg_pill_green, "Transfer Data", "2,4 MB/s", "384 KB/s", "128,6 MB", "104,2 MB", "24,4 MB",
+        render(root, out, "connected", ConnectionUiState.IDLE, true, "Koneksi terlindungi", R.color.ok,
+            "08:14:42", "162.159.192.1:2408", "Velum aktif · lalu lintas aman.", "TERLINDUNGI",
+            R.drawable.bg_pill_green, "LIVE TELEMETRY", "2,4 MB/s", "384 KB/s", "128,6 MB", "104,2 MB", "24,4 MB",
             "Putuskan", R.drawable.bg_power_button_connected, R.drawable.bg_action_orb_connected, 70f, 30f)
     }
 
@@ -77,7 +77,7 @@ class DashboardScreenshotRobolectricTest {
         upWeight: Float
     ) {
         val context = root.context
-        root.findViewById<StatusOrbView>(R.id.statusIcon).setState(phase, up)
+        root.findViewById<PremiumOrbView>(R.id.statusIcon).setState(phase, up)
         root.findViewById<TextView>(R.id.status).text = status
         root.findViewById<TextView>(R.id.statusDot).setTextColor(ContextCompat.getColor(context, dot))
         root.findViewById<TextView>(R.id.duration).text = duration
@@ -88,8 +88,18 @@ class DashboardScreenshotRobolectricTest {
             setBackgroundResource(pillBackground)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
-        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.11"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.15"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
+        root.findViewById<TextView>(R.id.liveStateLabel).text = if (up) "● LIVE" else "● PAUSED"
+        root.findViewById<View>(R.id.trafficGraph)?.let { view ->
+            val graph = view as PrismTrafficView
+            graph.clearSamples()
+            if (up) {
+                repeat(12) { index ->
+                    graph.addSample((index + 1) * 110_000L, (index % 4 + 1) * 38_000L)
+                }
+            }
+        }
         root.findViewById<TextView>(R.id.liveBadge).setTextColor(
             ContextCompat.getColor(context, if (cardTitle == "Proses Koneksi") R.color.warning else R.color.ok)
         )
@@ -98,6 +108,8 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<TextView>(R.id.totalTransfer).text = total
         root.findViewById<TextView>(R.id.rxTotal).text = rxTotal
         root.findViewById<TextView>(R.id.txTotal).text = txTotal
+        root.findViewById<TextView>(R.id.totalRxValue)?.text = rxTotal
+        root.findViewById<TextView>(R.id.totalTxValue)?.text = txTotal
         (root.findViewById<View>(R.id.liveBarDown).layoutParams as LinearLayout.LayoutParams).weight = downWeight
         (root.findViewById<View>(R.id.liveBarUp).layoutParams as LinearLayout.LayoutParams).weight = upWeight
         root.findViewById<Button>(R.id.action).apply {
