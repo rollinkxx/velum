@@ -262,7 +262,7 @@
             android:paddingStart="14dp"
             android:paddingTop="12dp"
             android:paddingEnd="14dp"
-            android:paddingBottom="7dp">
+            android:paddingBottom="24dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
