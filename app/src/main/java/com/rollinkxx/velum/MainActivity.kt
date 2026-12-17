@@ -396,7 +396,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             maker.startsWith(model, ignoreCase = true) -> maker
             else -> "$maker $model"
         }
-        deviceView.text = device.ifBlank { getString(R.string.ui_android) }
+        val androidVersion = Build.VERSION.RELEASE.orEmpty().trim()
+        deviceView.text = when {
+            device.isBlank() && androidVersion.isBlank() -> getString(R.string.ui_android)
+            device.isBlank() -> getString(R.string.ui_android_version, androidVersion)
+            androidVersion.isBlank() -> device
+            else -> getString(R.string.ui_device_identity, device, androidVersion)
+        }
     }
 
     private fun beginTrafficSession() {
