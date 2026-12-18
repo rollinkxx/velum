@@ -29,6 +29,6 @@
     <dimen name="hero_action_orb_size">56dp</dimen>
     <dimen name="hero_action_top_margin">5dp</dimen>
     <!-- Batas tinggi panel agar telemetri tidak mendominasi layar tinggi. -->
-    <dimen name="prism_live_height">120dp</dimen>
+    <dimen name="prism_live_height">128dp</dimen>
     <dimen name="prism_ledger_height">84dp</dimen>
 </resources>

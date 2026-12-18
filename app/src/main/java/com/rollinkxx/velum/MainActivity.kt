@@ -29,7 +29,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var messageView: TextView
     private lateinit var statusDotView: TextView
     private lateinit var statusIconView: PremiumOrbView
-    private lateinit var actionOrbView: ImageView
     private lateinit var statePillView: TextView
     private lateinit var liveCardTitleView: TextView
     private lateinit var liveStateLabelView: TextView
@@ -38,6 +37,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var actionHintView: TextView
     private lateinit var resetView: TextView
     private lateinit var durationView: TextView
+    private lateinit var ledgerDurationView: TextView
+    private lateinit var ledgerShareView: TextView
+    private lateinit var ledgerStatusView: TextView
     private lateinit var rxSpeedView: TextView
     private lateinit var txSpeedView: TextView
     private lateinit var rxPeakView: TextView
@@ -93,12 +95,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         messageView = findViewById(R.id.message)
         statusDotView = findViewById(R.id.statusDot)
         statusIconView = findViewById(R.id.statusIcon)
-        actionOrbView = findViewById(R.id.actionOrb)
         statePillView = findViewById(R.id.statePill)
         actionButton = findViewById(R.id.action)
         actionHintView = findViewById(R.id.actionHint)
         resetView = findViewById(R.id.reset)
         durationView = findViewById(R.id.duration)
+        ledgerDurationView = findViewById(R.id.ledgerDuration)
+        ledgerShareView = findViewById(R.id.ledgerShare)
+        ledgerStatusView = findViewById(R.id.ledgerStatus)
         rxSpeedView = findViewById(R.id.rxSpeed)
         txSpeedView = findViewById(R.id.txSpeed)
         rxPeakView = findViewById(R.id.rxPeak)
@@ -334,19 +338,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             ConnectionUiState.DISCONNECTING -> getString(R.string.ui_status_disconnecting)
             ConnectionUiState.IDLE -> getString(if (up) R.string.btn_disconnect else R.string.btn_connect)
         }
-        val iconRes = if (phase == ConnectionUiState.CONNECTING) R.drawable.ic_action_refresh else R.drawable.ic_action_power
-        actionOrbView.setImageResource(iconRes)
-        actionOrbView.setColorFilter(
-            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.prism_jade else R.color.prism_champagne)
-        )
-        actionOrbView.setBackgroundResource(
-            when {
-                up && phase == ConnectionUiState.IDLE -> R.drawable.bg_action_orb_connected
-                phase == ConnectionUiState.CONNECTING -> R.drawable.bg_action_orb_connecting
-                phase == ConnectionUiState.DISCONNECTING -> R.drawable.bg_action_orb_disconnecting
-                else -> R.drawable.bg_action_orb_off
-            }
-        )
         actionButton.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null)
         actionButton.contentDescription = getString(
             when (phase) {
@@ -493,6 +484,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             durationView.text = VelumFormat.formatDuration(
                 if (startedAt > 0L) now - startedAt else 0L
             )
+            ledgerDurationView.text = durationView.text
             if (currentSession.available) {
                 updateTrafficLabels(
                     currentSession.reading,
@@ -521,6 +513,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 currentSession = VelumTrafficSession.snapshot()
             }
             durationView.setText(R.string.ui_duration_zero)
+            ledgerDurationView.setText(R.string.ui_duration_zero)
+            ledgerStatusView.setText(R.string.ui_ledger_finished)
             if (currentSession.available) {
                 updateTrafficLabels(currentSession.reading, 0L, 0L)
             } else {
@@ -541,6 +535,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         )
         totalRxValueView?.text = VelumFormat.formatBytes(reading.rxTotalBytes)
         totalTxValueView?.text = VelumFormat.formatBytes(reading.txTotalBytes)
+        val sessionTotal = saturatingAdd(reading.rxTotalBytes, reading.txTotalBytes)
+        val downShare = if (sessionTotal > 0L) (reading.rxTotalBytes * 100L / sessionTotal).toInt() else 0
+        val upShare = if (sessionTotal > 0L) (reading.txTotalBytes * 100L / sessionTotal).toInt() else 0
+        ledgerShareView.text = getString(R.string.ui_ledger_share, downShare, upShare)
+        ledgerStatusView.setText(
+            if (VelumTrafficSession.snapshot().active) R.string.ui_ledger_active else R.string.ui_ledger_finished
+        )
         updateLiveBar(downloadRate, uploadRate)
         trafficView.addSample(downloadRate, uploadRate)
         val stats = trafficView.stats()
@@ -602,6 +603,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         totalTransferView.setText(R.string.value_none)
         totalRxValueView?.setText(R.string.value_none)
         totalTxValueView?.setText(R.string.value_none)
+        ledgerShareView.setText(R.string.value_none)
+        ledgerStatusView.setText(R.string.value_none)
         (liveBarDown.layoutParams as LinearLayout.LayoutParams).weight = 0f
         (liveBarUp.layoutParams as LinearLayout.LayoutParams).weight = 0f
         liveBarDown.requestLayout()
