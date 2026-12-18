@@ -1,4 +1,16 @@
 # Changelog
+## 1.0.17 — 2026-12-17
+### Changed
+- LIVE TELEMETRY dipendekkan agar tidak mendominasi layar tinggi; tinggi kartu dibatasi dan grafik tidak lagi mengambil seluruh sisa ruang.
+- Telemetri kini menampilkan **current, puncak, dan rata-rata** untuk download/upload dalam jendela **60 detik**, plus label waktu pada header.
+- SESSION LEDGER dinaikkan ke 84dp sehingga nilai download/upload tidak lagi terpotong.
+- Grafik kosong tetap memakai empty state `MENUNGGU TELEMETRI`.
+- Layout tetap fixed portrait tanpa scroll; spacer menyerap sisa ruang di layar tinggi.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Menambahkan test statistik jendela 60 detik (peak, average, pruning sampel lama).
+- Layout test memastikan nilai SESSION LEDGER dan seluruh elemen bawah tetap berada dalam viewport 360x640.
+
 
 ## 1.0.16 — 2026-12-17
 

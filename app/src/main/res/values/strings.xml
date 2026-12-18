@@ -202,4 +202,9 @@
     <string name="ui_settings_aria">Buka pengaturan VPN</string>
     <string name="ui_latency_value">%1$s ms</string>
     <string name="ui_latency_unknown">—</string>
+    <string name="ui_peak_placeholder">Puncak —</string>
+    <string name="ui_average_placeholder">Rata-rata —</string>
+    <string name="ui_peak_value">Puncak %1$s</string>
+    <string name="ui_average_value">Rata-rata %1$s</string>
+    <string name="ui_window_60s">60 dtk</string>
 </resources>

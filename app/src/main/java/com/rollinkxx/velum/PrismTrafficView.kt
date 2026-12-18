@@ -9,15 +9,25 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
 
+internal data class TrafficWindowStats(
+    val peakDownload: Long,
+    val peakUpload: Long,
+    val averageDownload: Long,
+    val averageUpload: Long,
+    val sampleCount: Int
+)
+
 /**
  * Grafik telemetri 3D bergaya prism. Hanya membaca sampel nyata dari WireGuard.
- * Animasi shimmer berhenti saat view tidak terlihat atau reduced-motion aktif.
+ * Statistik memakai jendela 60 detik; animasi berhenti saat tidak terlihat atau
+ * reduced-motion aktif.
  */
 class PrismTrafficView @JvmOverloads constructor(
     context: Context,
@@ -25,7 +35,7 @@ class PrismTrafficView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    private data class Sample(val download: Long, val upload: Long)
+    private data class Sample(val download: Long, val upload: Long, val atMs: Long)
 
     private val samples = ArrayDeque<Sample>()
     private val density = resources.displayMetrics.density
@@ -58,14 +68,21 @@ class PrismTrafficView @JvmOverloads constructor(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
-    fun addSample(downloadBytesPerSecond: Long, uploadBytesPerSecond: Long) {
+    fun addSample(
+        downloadBytesPerSecond: Long,
+        uploadBytesPerSecond: Long,
+        nowMs: Long = SystemClock.elapsedRealtime()
+    ) {
         samples.addLast(
             Sample(
                 downloadBytesPerSecond.coerceAtLeast(0L),
-                uploadBytesPerSecond.coerceAtLeast(0L)
+                uploadBytesPerSecond.coerceAtLeast(0L),
+                nowMs
             )
         )
-        while (samples.size > MAX_SAMPLES) samples.removeFirst()
+        while (samples.size > MAX_SAMPLES || (samples.isNotEmpty() && nowMs - samples.first().atMs > WINDOW_MS)) {
+            samples.removeFirst()
+        }
         invalidate()
     }
 
@@ -73,6 +90,31 @@ class PrismTrafficView @JvmOverloads constructor(
         samples.clear()
         invalidate()
     }
+
+    internal fun stats(): TrafficWindowStats {
+        if (samples.isEmpty()) return TrafficWindowStats(0L, 0L, 0L, 0L, 0)
+        var peakDown = 0L
+        var peakUp = 0L
+        var sumDown = 0L
+        var sumUp = 0L
+        samples.forEach {
+            peakDown = maxOf(peakDown, it.download)
+            peakUp = maxOf(peakUp, it.upload)
+            sumDown = saturatingAdd(sumDown, it.download)
+            sumUp = saturatingAdd(sumUp, it.upload)
+        }
+        val count = samples.size
+        return TrafficWindowStats(
+            peakDownload = peakDown,
+            peakUpload = peakUp,
+            averageDownload = sumDown / count,
+            averageUpload = sumUp / count,
+            sampleCount = count
+        )
+    }
+
+    private fun saturatingAdd(left: Long, right: Long): Long =
+        if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right
 
     fun setActive(value: Boolean) {
         active = value
@@ -248,6 +290,7 @@ class PrismTrafficView @JvmOverloads constructor(
         Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
 
     private companion object {
-        const val MAX_SAMPLES = 36
+        const val MAX_SAMPLES = 60
+        const val WINDOW_MS = 60_000L
     }
 }
