@@ -80,7 +80,7 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<TextView>(R.id.status).text = status
         root.findViewById<TextView>(R.id.statusDot).setTextColor(ContextCompat.getColor(context, dot))
         root.findViewById<TextView>(R.id.duration).text = duration
-        root.findViewById<TextView>(R.id.ledgerShare).text = if (up) "81% / 19%" else "—"
+        root.findViewById<TextView>(R.id.ledgerShare).text = if (up) "UNDUH 81% · UNGGAH 19%" else "—"
         root.findViewById<TextView>(R.id.ledgerStatus).text = if (up) "Aktif" else "Selesai"
         root.findViewById<TextView>(R.id.endpoint).text = endpoint
         root.findViewById<TextView>(R.id.message).text = message
@@ -89,7 +89,7 @@ class DashboardScreenshotRobolectricTest {
             setBackgroundResource(pillBackground)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
-        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.20"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.21"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->
             val graph = view as PrismTrafficView
