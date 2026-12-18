@@ -28,11 +28,12 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.20` (`versionCode=55`), disiapkan untuk rilis UI dan status bar.
-- Latest public release: `v1.0.19` (commit `51ffedfcab12c34d7d40e9d51c6f856e42b8817a`,
-  tag `v1.0.19`, publish run `50253125799`). Gate rilis pada SHA tag: build
-  `50252151715`, infra `50252152612`, VPN integration `50252151626`, provenance AAR
-  `50252151739`, device matrix `50252151793`. Rilis sebelumnya `v1.0.18` memakai
+- Current source version: `1.0.20` (`versionCode=55`), dirilis sebagai `v1.0.20`.
+- Latest public release: `v1.0.20` (commit `e2dbe4ed4550576a508d94e1ae76367f35f103a7`,
+  tag `v1.0.20`, publish run `50280151858`). Gate rilis pada SHA tag: build
+  `50279168221`, infra `50279169263`, VPN integration `50279168229`, provenance AAR
+  `50279168071`, device matrix `50279168160`. Rilis sebelumnya `v1.0.19` memakai
+  commit `51ffedfcab12c34d7d40e9d51c6f856e42b8817a`; `v1.0.18` memakai
   commit `8798d9c9591e9dd801dd741d78bbab62c65e4300`; `v1.0.17` memakai
   commit `f761120e12afb8f856872a9da02c8b6708a78993`; `v1.0.16` memakai commit
   `cd3255682b6620a867744665be8d7fc372b201a1`; `v1.0.15` memakai commit
