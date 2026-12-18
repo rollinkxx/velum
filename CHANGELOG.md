@@ -1,4 +1,16 @@
 # Changelog
+## 1.0.22 — 2026-12-19
+### Fixed
+- Sumbu LIVE TELEMETRY sekarang memakai satuan byte/detik (`B/s`, `KB/s`, `MB/s`), bukan `Kbps`/`Mbps` yang mencampur byte dan bit.
+- `Puncak` dan `Rata-rata` sekarang memakai statistik sesi, bukan jendela 60 detik.
+- `Rata-rata` dihitung dari total byte dibagi durasi sesi, bukan rata-rata sampel.
+- Pesan diagnostik dapat membungkus sampai tiga baris dan memakai tinggi dinamis agar teks panjang tidak terpotong.
+- Duplikasi skala sumbu dan test dengan satuan salah dihapus; `TrafficRateScale` yang sudah teruji dipakai kembali.
+### Tests
+- Test puncak/rata-rata sesi, reset sesi, pembungkusan diagnostik panjang, dan layout font scale 200%.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
 ## 1.0.21 — 2026-12-18
 ### Changed
 - Label `RASIO` diganti menjadi `ARUS DATA`.

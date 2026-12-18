@@ -551,10 +551,16 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         trafficView.addSample(downloadRate, uploadRate)
         val stats = trafficView.stats()
         if (stats.sampleCount > 0) {
-            rxPeakView.text = getString(R.string.ui_peak_value, formatRate(stats.peakDownload))
-            txPeakView.text = getString(R.string.ui_peak_value, formatRate(stats.peakUpload))
-            rxAverageView.text = getString(R.string.ui_average_value, formatRate(stats.averageDownload))
-            txAverageView.text = getString(R.string.ui_average_value, formatRate(stats.averageUpload))
+            rxPeakView.text = getString(R.string.ui_peak_value, formatRate(reading.peakRxBytesPerSecond))
+            txPeakView.text = getString(R.string.ui_peak_value, formatRate(reading.peakTxBytesPerSecond))
+            rxAverageView.text = getString(
+                R.string.ui_average_value,
+                formatRate(reading.averageRxBytesPerSecond)
+            )
+            txAverageView.text = getString(
+                R.string.ui_average_value,
+                formatRate(reading.averageTxBytesPerSecond)
+            )
         } else {
             rxPeakView.setText(R.string.ui_peak_placeholder)
             txPeakView.setText(R.string.ui_peak_placeholder)

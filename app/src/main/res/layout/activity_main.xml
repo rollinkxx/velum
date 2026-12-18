@@ -29,7 +29,7 @@
                 <TextView ns0:id="@+id/status" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:layout_marginStart="8dp" ns0:accessibilityLiveRegion="polite" ns0:letterSpacing="-0.01" ns0:text="@string/ui_status_off" ns0:textColor="@color/prism_text" ns0:textSize="20sp" ns0:textStyle="bold" />
             </LinearLayout>
 
-            <TextView ns0:id="@+id/message" ns0:layout_width="match_parent" ns0:layout_height="24dp" ns0:layout_marginTop="3dp" ns0:accessibilityLiveRegion="polite" ns0:breakStrategy="simple" ns0:gravity="center" ns0:maxLines="2" ns0:minHeight="18dp" ns0:text="@string/ui_hint_off" ns0:textColor="@color/prism_muted" ns0:textSize="10sp" />
+            <TextView ns0:id="@+id/message" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:accessibilityLiveRegion="polite" ns0:breakStrategy="simple" ns0:ellipsize="end" ns0:gravity="center" ns0:maxLines="3" ns0:minHeight="24dp" ns0:text="@string/ui_hint_off" ns0:textColor="@color/prism_muted" ns0:textSize="10sp" />
 
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:background="@drawable/bg_prism_chip" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:paddingStart="10dp" ns0:paddingTop="3dp" ns0:paddingEnd="10dp" ns0:paddingBottom="3dp">
 

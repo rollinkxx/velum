@@ -101,6 +101,50 @@ class MainActivityLayoutTest {
         }
     }
 
+
+    @Test
+    fun longDiagnosticWrapsAndFitsFixedViewport() {
+        val context = RuntimeEnvironment.getApplication()
+        val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        val message = root.findViewById<TextView>(R.id.message)
+        message.text = "Sambungan ditutup sistem. Periksa Always-on VPN dan blokir koneksi tanpa VPN pada pengaturan VPN, lalu coba lagi."
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec((360 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((640 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+
+        assertTrue("diagnostic must grow beyond one line: height=${message.height}", message.height > 24 * context.resources.displayMetrics.density)
+        assertTrue("diagnostic must fit viewport: bottom=${message.bottom}, root=${root.height}", message.bottom <= root.height)
+    }
+
+
+    @Test
+    fun dashboardFitsAtTwoHundredPercentFont() {
+        val context = RuntimeEnvironment.getApplication()
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.fontScale = 2f
+        context.resources.updateConfiguration(config, context.resources.displayMetrics)
+        try {
+            val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+            root.measure(
+                View.MeasureSpec.makeMeasureSpec((360 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec((640 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+            )
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            for (id in listOf(R.id.action, R.id.testAction, R.id.settingsAction, R.id.reset, R.id.version)) {
+                val view = root.findViewById<View>(id)
+                assertTrue(
+                    "${context.resources.getResourceEntryName(id)} must fit 200% font viewport: bottom=${view.bottom}, root=${root.height}",
+                    view.bottom <= root.height
+                )
+            }
+        } finally {
+            config.fontScale = 1f
+            context.resources.updateConfiguration(config, context.resources.displayMetrics)
+        }
+    }
+
     private fun countButtons(view: View): Int {
         val own = if (view is Button) 1 else 0
         if (view !is ViewGroup) return own

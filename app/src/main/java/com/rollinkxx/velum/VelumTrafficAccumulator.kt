@@ -8,7 +8,11 @@ internal data class VelumTrafficReading(
     val rxTotalBytes: Long,
     val txTotalBytes: Long,
     val rxBytesPerSecond: Long,
-    val txBytesPerSecond: Long
+    val txBytesPerSecond: Long,
+    val peakRxBytesPerSecond: Long = 0L,
+    val peakTxBytesPerSecond: Long = 0L,
+    val averageRxBytesPerSecond: Long = 0L,
+    val averageTxBytesPerSecond: Long = 0L
 )
 
 internal class VelumTrafficAccumulator {
@@ -16,16 +20,22 @@ internal class VelumTrafficAccumulator {
     private var lastRx = -1L
     private var lastTx = -1L
     private var lastAtMs = 0L
+    private var startedAtMs = 0L
     private var totalRx = 0L
     private var totalTx = 0L
+    private var peakRx = 0L
+    private var peakTx = 0L
 
     fun begin(rxBytes: Long, txBytes: Long, nowMs: Long) {
         active = true
         totalRx = 0L
         totalTx = 0L
+        peakRx = 0L
+        peakTx = 0L
         lastRx = rxBytes.takeIf { it >= 0L } ?: -1L
         lastTx = txBytes.takeIf { it >= 0L } ?: -1L
         lastAtMs = nowMs
+        startedAtMs = nowMs
     }
 
     fun sample(
@@ -53,15 +63,36 @@ internal class VelumTrafficAccumulator {
         lastTx = txBytes
         lastAtMs = nowMs
 
+        val rxRate = if (suppressRate) 0L else bytesPerSecond(rxDelta, elapsed)
+        val txRate = if (suppressRate) 0L else bytesPerSecond(txDelta, elapsed)
+        peakRx = maxOf(peakRx, rxRate)
+        peakTx = maxOf(peakTx, txRate)
+        val sessionElapsed = (nowMs - startedAtMs).coerceAtLeast(1L)
         return VelumTrafficReading(
             totalRx,
             totalTx,
-            if (suppressRate) 0L else bytesPerSecond(rxDelta, elapsed),
-            if (suppressRate) 0L else bytesPerSecond(txDelta, elapsed)
+            rxRate,
+            txRate,
+            peakRx,
+            peakTx,
+            bytesPerSecond(totalRx, sessionElapsed),
+            bytesPerSecond(totalTx, sessionElapsed)
         )
     }
 
-    fun snapshot(): VelumTrafficReading = VelumTrafficReading(totalRx, totalTx, 0L, 0L)
+    fun snapshot(): VelumTrafficReading {
+        val elapsed = (lastAtMs - startedAtMs).coerceAtLeast(1L)
+        return VelumTrafficReading(
+            totalRx,
+            totalTx,
+            0L,
+            0L,
+            peakRx,
+            peakTx,
+            bytesPerSecond(totalRx, elapsed),
+            bytesPerSecond(totalTx, elapsed)
+        )
+    }
 
     fun end() {
         active = false
