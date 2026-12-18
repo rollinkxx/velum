@@ -1,4 +1,17 @@
 # Changelog
+## 1.0.20 — 2026-12-18
+### Changed
+- Ikon status saat `Menyambung...` memakai spinner/arc berputar, bukan check mark.
+- Label kanan `LIVE TELEMETRY` dihapus agar tidak ambigu.
+- Judul `SESSION LEDGER` diganti menjadi `PEMAKAIAN DATA`.
+- Kalimat status menjadi `VPN aktif — koneksi terenkripsi` dan `Koneksi aman dan terenkripsi`.
+- Status bar dibuat transparan/edge-to-edge agar menyatu dengan background UI; ikon status bar tetap terang.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Screenshot connecting diperbarui: spinner, bukan check.
+- Test layout dan salinan UI diperbarui.
+
 ## 1.0.19 — 2026-12-18
 ### Changed
 - Header diperbaiki agar `SECURE NETWORK CLIENT` tidak terpotong.

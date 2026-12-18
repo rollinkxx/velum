@@ -70,7 +70,6 @@ class MainActivityLayoutTest {
                 assertNotNull(aktivitas.findViewById<View>(R.id.liveBarDown))
                 assertNotNull(aktivitas.findViewById<View>(R.id.liveBarUp))
                 assertNotNull(aktivitas.findViewById<View>(R.id.trafficGraph))
-                assertNotNull(aktivitas.findViewById<TextView>(R.id.liveStateLabel))
                 assertNotNull(aktivitas.findViewById<View>(R.id.testAction))
                 assertNotNull(aktivitas.findViewById<View>(R.id.settingsAction))
 

@@ -63,7 +63,6 @@
 
                         <TextView ns0:id="@+id/liveCardTitle" ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:layout_marginStart="7dp" ns0:layout_weight="1" ns0:letterSpacing="0.04" ns0:text="@string/ui_live_telemetry" ns0:textColor="@color/prism_text" ns0:textSize="12sp" ns0:textStyle="bold" />
 
-                        <TextView ns0:id="@+id/liveStateLabel" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:fontFamily="monospace" ns0:text="@string/ui_graph_paused" ns0:textColor="@color/prism_muted" ns0:textSize="8sp" />
                     </LinearLayout>
 
                     <com.rollinkxx.velum.PrismTrafficView ns0:id="@+id/trafficGraph" ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_graph_aria" ns0:layout_weight="1" ns0:minHeight="20dp" />
