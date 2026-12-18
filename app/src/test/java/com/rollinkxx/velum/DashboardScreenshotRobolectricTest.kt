@@ -88,9 +88,9 @@ class DashboardScreenshotRobolectricTest {
             setBackgroundResource(pillBackground)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
-        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.16"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.17"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
-        root.findViewById<TextView>(R.id.liveStateLabel).text = if (up) "● LIVE" else "● PAUSED"
+        root.findViewById<TextView>(R.id.liveStateLabel).text = if (up) "● LIVE · 60 dtk" else "● PAUSED · 60 dtk"
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->
             val graph = view as PrismTrafficView
             graph.clearSamples()
@@ -106,8 +106,23 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<TextView>(R.id.rxSpeed).text = download
         root.findViewById<TextView>(R.id.txSpeed).text = upload
         root.findViewById<TextView>(R.id.totalTransfer).text = total
-        root.findViewById<TextView>(R.id.rxTotal).text = rxTotal
-        root.findViewById<TextView>(R.id.txTotal).text = txTotal
+        val graph = root.findViewById<PrismTrafficView>(R.id.trafficGraph)
+        val stats = graph.stats()
+        if (stats.sampleCount > 0) {
+            root.findViewById<TextView>(R.id.rxPeak).text =
+                context.getString(R.string.ui_peak_value, VelumFormat.formatRate(stats.peakDownload))
+            root.findViewById<TextView>(R.id.txPeak).text =
+                context.getString(R.string.ui_peak_value, VelumFormat.formatRate(stats.peakUpload))
+            root.findViewById<TextView>(R.id.rxAverage).text =
+                context.getString(R.string.ui_average_value, VelumFormat.formatRate(stats.averageDownload))
+            root.findViewById<TextView>(R.id.txAverage).text =
+                context.getString(R.string.ui_average_value, VelumFormat.formatRate(stats.averageUpload))
+        } else {
+            root.findViewById<TextView>(R.id.rxPeak).setText(R.string.ui_peak_placeholder)
+            root.findViewById<TextView>(R.id.txPeak).setText(R.string.ui_peak_placeholder)
+            root.findViewById<TextView>(R.id.rxAverage).setText(R.string.ui_average_placeholder)
+            root.findViewById<TextView>(R.id.txAverage).setText(R.string.ui_average_placeholder)
+        }
         root.findViewById<TextView>(R.id.totalRxValue)?.text = rxTotal
         root.findViewById<TextView>(R.id.totalTxValue)?.text = txTotal
         (root.findViewById<View>(R.id.liveBarDown).layoutParams as LinearLayout.LayoutParams).weight = downWeight

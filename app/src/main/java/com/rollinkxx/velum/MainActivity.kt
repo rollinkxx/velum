@@ -40,8 +40,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var durationView: TextView
     private lateinit var rxSpeedView: TextView
     private lateinit var txSpeedView: TextView
-    private lateinit var rxTotalView: TextView
-    private lateinit var txTotalView: TextView
+    private lateinit var rxPeakView: TextView
+    private lateinit var txPeakView: TextView
+    private lateinit var rxAverageView: TextView
+    private lateinit var txAverageView: TextView
     private lateinit var totalTransferView: TextView
     private var totalRxValueView: TextView? = null
     private var totalTxValueView: TextView? = null
@@ -99,8 +101,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         durationView = findViewById(R.id.duration)
         rxSpeedView = findViewById(R.id.rxSpeed)
         txSpeedView = findViewById(R.id.txSpeed)
-        rxTotalView = findViewById(R.id.rxTotal)
-        txTotalView = findViewById(R.id.txTotal)
+        rxPeakView = findViewById(R.id.rxPeak)
+        txPeakView = findViewById(R.id.txPeak)
+        rxAverageView = findViewById(R.id.rxAverage)
+        txAverageView = findViewById(R.id.txAverage)
         totalTransferView = findViewById(R.id.totalTransfer)
         totalRxValueView = findViewById(R.id.totalRxValue)
         totalTxValueView = findViewById(R.id.totalTxValue)
@@ -359,13 +363,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             }
         )
         trafficView.setActive(up && phase == ConnectionUiState.IDLE)
-        liveStateLabelView.setText(
+        val window = getString(R.string.ui_window_60s)
+        liveStateLabelView.text = getString(
             when {
                 up && phase == ConnectionUiState.IDLE -> R.string.ui_graph_live
                 phase == ConnectionUiState.CONNECTING -> R.string.ui_graph_waiting
                 else -> R.string.ui_graph_paused
             }
-        )
+        ) + " · " + window
         if (phase == ConnectionUiState.CONNECTING && messageView.text.isBlank()) {
             messageView.setText(R.string.ui_hint_connecting)
         }
@@ -531,8 +536,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     ) {
         rxSpeedView.text = formatRate(downloadRate)
         txSpeedView.text = formatRate(uploadRate)
-        rxTotalView.text = VelumFormat.formatBytes(reading.rxTotalBytes)
-        txTotalView.text = VelumFormat.formatBytes(reading.txTotalBytes)
         totalTransferView.text = VelumFormat.formatBytes(
             saturatingAdd(reading.rxTotalBytes, reading.txTotalBytes)
         )
@@ -540,6 +543,18 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         totalTxValueView?.text = VelumFormat.formatBytes(reading.txTotalBytes)
         updateLiveBar(downloadRate, uploadRate)
         trafficView.addSample(downloadRate, uploadRate)
+        val stats = trafficView.stats()
+        if (stats.sampleCount > 0) {
+            rxPeakView.text = getString(R.string.ui_peak_value, formatRate(stats.peakDownload))
+            txPeakView.text = getString(R.string.ui_peak_value, formatRate(stats.peakUpload))
+            rxAverageView.text = getString(R.string.ui_average_value, formatRate(stats.averageDownload))
+            txAverageView.text = getString(R.string.ui_average_value, formatRate(stats.averageUpload))
+        } else {
+            rxPeakView.setText(R.string.ui_peak_placeholder)
+            txPeakView.setText(R.string.ui_peak_placeholder)
+            rxAverageView.setText(R.string.ui_average_placeholder)
+            txAverageView.setText(R.string.ui_average_placeholder)
+        }
     }
 
     private fun updateLiveBadge(isLive: Boolean, waitingForStats: Boolean = false) {
@@ -580,8 +595,10 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private fun showUnavailableTraffic() {
         rxSpeedView.setText(R.string.value_none)
         txSpeedView.setText(R.string.value_none)
-        rxTotalView.setText(R.string.value_none)
-        txTotalView.setText(R.string.value_none)
+        rxPeakView.setText(R.string.ui_peak_placeholder)
+        txPeakView.setText(R.string.ui_peak_placeholder)
+        rxAverageView.setText(R.string.ui_average_placeholder)
+        txAverageView.setText(R.string.ui_average_placeholder)
         totalTransferView.setText(R.string.value_none)
         totalRxValueView?.setText(R.string.value_none)
         totalTxValueView?.setText(R.string.value_none)
