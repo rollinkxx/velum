@@ -1,4 +1,14 @@
 # Changelog
+## 1.0.21 — 2026-12-18
+### Changed
+- Label `RASIO` diganti menjadi `ARUS DATA`.
+- Nilai arus data sekarang memakai format `UNDUH …% · UNGGAH …%`.
+- Persentase dibuat saling melengkapi agar totalnya selalu 100%.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Screenshot dan layout test diperbarui untuk label serta format baru.
+
 ## 1.0.20 — 2026-12-18
 ### Changed
 - Ikon status saat `Menyambung...` memakai spinner/arc berputar, bukan check mark.

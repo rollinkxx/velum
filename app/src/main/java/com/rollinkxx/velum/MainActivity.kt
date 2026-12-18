@@ -542,7 +542,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         totalTxValueView?.text = VelumFormat.formatBytes(reading.txTotalBytes)
         val sessionTotal = saturatingAdd(reading.rxTotalBytes, reading.txTotalBytes)
         val downShare = if (sessionTotal > 0L) (reading.rxTotalBytes * 100L / sessionTotal).toInt() else 0
-        val upShare = if (sessionTotal > 0L) (reading.txTotalBytes * 100L / sessionTotal).toInt() else 0
+        val upShare = if (sessionTotal > 0L) 100 - downShare else 0
         ledgerShareView.text = getString(R.string.ui_ledger_share, downShare, upShare)
         ledgerStatusView.setText(
             if (VelumTrafficSession.snapshot().active) R.string.ui_ledger_active else R.string.ui_ledger_finished
