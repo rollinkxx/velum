@@ -54,6 +54,12 @@ class MainActivityLayoutTest {
         assertNotNull(root.findViewById<View>(R.id.trafficGraph))
         assertNotNull(root.findViewById<View>(R.id.testAction))
         assertNotNull(root.findViewById<View>(R.id.settingsAction))
+        val reset = root.findViewById<TextView>(R.id.reset)
+        assertNotNull("reset must have a visible background", reset.background)
+        assertTrue(
+            "reset must have a usable touch target: height=${reset.height}",
+            reset.layoutParams.height >= 40 * context.resources.displayMetrics.density
+        )
 
         val action = root.findViewById<Button>(R.id.action)
         assertNotNull(action)

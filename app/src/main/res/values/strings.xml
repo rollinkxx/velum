@@ -43,7 +43,7 @@
     <string name="update_apk_not_newer">APK pembaruan bukan versi yang lebih baru.</string>
     <string name="update_apk_signer">Tanda tangan APK pembaruan tidak cocok dengan aplikasi ini.</string>
     <string name="reset_confirm_title">Setel ulang koneksi?</string>
-    <string name="reset_confirm_body">Registrasi perangkat, endpoint manual, dan daftar pengecualian dihapus. Sambungan diputus; Velum akan mendaftar ulang saat Anda menekan Sambungkan.</string>
+    <string name="reset_confirm_body">Registrasi perangkat, endpoint manual, dan daftar pengecualian dihapus. Sambungan diputus; Velum akan mendaftar ulang saat Anda menekan Aktifkan Velum.</string>
     <string name="btn_vpn_settings">Selalu aktif</string>
     <string name="btn_copy_diag">Salin diagnostik</string>
     <string name="btn_exclusions">Kecualikan aplikasi</string>
@@ -116,7 +116,7 @@
     <!-- SharedPreferences gagal commit/read-back: bukan masalah jaringan. -->
     <string name="err_storage">Penyimpanan lokal tidak dapat ditulis. Periksa ruang penyimpanan lalu coba lagi.</string>
     <string name="btn_close_app">Tutup aplikasi</string>
-    <string name="reset_done">Registrasi dihapus. Tekan Sambungkan untuk mendaftar ulang.</string>
+    <string name="reset_done">Registrasi dihapus. Tekan Aktifkan Velum untuk mendaftar ulang.</string>
     <string name="ui_status_off">Tidak terlindungi</string>
     <string name="ui_status_connecting">Menyambung…</string>
     <string name="ui_status_disconnecting">Memutuskan…</string>
@@ -191,7 +191,7 @@
     <string name="ui_signal">SINYAL</string>
     <string name="ui_test_action">Uji koneksi</string>
     <string name="ui_settings_action">Pengaturan</string>
-    <string name="ui_reset_action">Setel ulang sesi</string>
+    <string name="ui_reset_action">Setel ulang koneksi</string>
     <string name="ui_graph_aria">Grafik telemetri download dan upload</string>
     <string name="ui_graph_empty">MENUNGGU TELEMETRI</string>
     <string name="ui_orb_aria">Status orb Velum</string>
