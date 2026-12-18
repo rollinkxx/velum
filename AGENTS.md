@@ -28,7 +28,7 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.21` (`versionCode=56`), dirilis sebagai `v1.0.21`.
+- Current source version: `1.0.22` (`versionCode=57`), disiapkan untuk perbaikan telemetri dan UI.
 - Latest public release: `v1.0.21` (commit `505555ab6f7ae9196eebdca537fff8b4e5364641`,
   tag `v1.0.21`, publish run `50300202385`). Gate rilis pada SHA tag: build
   `50299174193`, infra `50299174859`, VPN integration `50299174222`, provenance AAR
@@ -42,7 +42,7 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
-- UI v1.0.21: **Obsidian Prism** — orb kaca 3D (`PremiumOrbView`), panel kaca
+- UI v1.0.22: **Obsidian Prism** — orb kaca 3D (`PremiumOrbView`), panel kaca
   obsidian, aksen champagne/jade/ice, telemetri `PrismTrafficView` dengan
   current/puncak/rata-rata 60 detik, quick action Uji/Pengaturan, dan animasi yang
   berhenti saat tidak terlihat atau reduced-motion. Layout fixed portrait tanpa

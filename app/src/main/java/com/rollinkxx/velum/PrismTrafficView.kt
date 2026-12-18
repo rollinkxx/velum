@@ -15,46 +15,6 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
-import java.text.NumberFormat
-import kotlin.math.floor
-import kotlin.math.log10
-import kotlin.math.pow
-import kotlin.math.roundToLong
-
-internal data class TrafficAxisScale(val max: Long, val step: Long)
-
-internal fun trafficAxisScale(peak: Long): TrafficAxisScale {
-    val safePeak = peak.coerceAtLeast(1L)
-    val rawStep = safePeak / 3.0
-    val exponent = floor(log10(rawStep)).toInt()
-    val base = 10.0.pow(exponent)
-    val fraction = rawStep / base
-    val niceFraction = when {
-        fraction <= 1.0 -> 1.0
-        fraction <= 2.0 -> 2.0
-        fraction <= 5.0 -> 5.0
-        else -> 10.0
-    }
-    val step = (niceFraction * base).roundToLong().coerceAtLeast(1L)
-    return TrafficAxisScale(max = step * 3L, step = step)
-}
-
-internal fun trafficAxisLabel(value: Long): String {
-    if (value <= 0L) return "0"
-    val divisor: Double
-    val unit: String
-    when {
-        value >= 1_000_000L -> { divisor = 1_000_000.0; unit = "Mbps" }
-        value >= 1_000L -> { divisor = 1_000.0; unit = "Kbps" }
-        else -> { divisor = 1.0; unit = "bps" }
-    }
-    val amount = value / divisor
-    val format = NumberFormat.getNumberInstance().apply {
-        maximumFractionDigits = if (amount < 10.0) 1 else 0
-        minimumFractionDigits = 0
-    }
-    return "${format.format(amount)} $unit"
-}
 
 internal data class TrafficWindowStats(
     val peakDownload: Long,
@@ -245,20 +205,20 @@ class PrismTrafficView @JvmOverloads constructor(
         }
 
         val peak = samples.maxOfOrNull { maxOf(it.download, it.upload) }?.coerceAtLeast(1L) ?: 1L
-        val axis = trafficAxisScale(peak)
+        val axis = TrafficRateScale.fromPeakBytesPerSecond(peak)
         drawGrid(canvas, left, right, top, bottom)
         for (i in 0..3) {
             val y = bottom - (bottom - top) * i / 3f
             canvas.drawText(
-                trafficAxisLabel(axis.step * i),
+                axis.labelAt(i),
                 left - 5f * density,
                 y + axisPaint.textSize * 0.35f,
                 axisPaint
             )
         }
         canvas.drawLine(left, top, left, bottom, gridPaint)
-        drawSeries(canvas, true, left, right, top, bottom, axis.max)
-        drawSeries(canvas, false, left, right, top, bottom, axis.max)
+        drawSeries(canvas, true, left, right, top, bottom, axis.maxBytesPerSecond)
+        drawSeries(canvas, false, left, right, top, bottom, axis.maxBytesPerSecond)
 
         // A moving light bead makes the live state feel alive without touching data.
         if (active) {
@@ -292,7 +252,7 @@ class PrismTrafficView @JvmOverloads constructor(
         right: Float,
         top: Float,
         bottom: Float,
-        peak: Long
+        peak: Double
     ) {
         val color = if (download) {
             ContextCompat.getColor(context, R.color.prism_ice)
@@ -308,7 +268,7 @@ class PrismTrafficView @JvmOverloads constructor(
         samples.forEachIndexed { index, sample ->
             val value = if (download) sample.download else sample.upload
             val x = left + span * index / (samples.size - 1).toFloat()
-            val y = bottom - (value.toFloat() / peak).coerceIn(0f, 1f) * chartHeight
+            val y = bottom - (value / peak).coerceIn(0.0, 1.0).toFloat() * chartHeight
             if (index == 0) {
                 path.moveTo(x, y)
                 area.moveTo(x, bottom)
@@ -333,7 +293,7 @@ class PrismTrafficView @JvmOverloads constructor(
         val last = samples.last()
         val lastValue = if (download) last.download else last.upload
         val lastX = right
-        val lastY = bottom - (lastValue.toFloat() / peak).coerceIn(0f, 1f) * chartHeight
+        val lastY = bottom - (lastValue / peak).coerceIn(0.0, 1.0).toFloat() * chartHeight
         dotPaint.color = withAlpha(color, 235)
         canvas.drawCircle(lastX, lastY, 3.2f * density, dotPaint)
     }
