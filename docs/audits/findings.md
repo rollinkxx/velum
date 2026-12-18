@@ -60,6 +60,8 @@ This ledger tracks findings across audit and remediation commits. A finding is n
 | `AUD-DEAD-001` | Lint mencatat 205 `UnusedResources` dan 281 warning; sebagian aset dashboard/orb lama masih tersisa. | `6554dad` | Belum dibersihkan; pembersihan resource ditunda agar rilis fokus pada telemetri/UI. | `app/build/reports/lint-results-debug.txt`; 0 error. | **Documented (deferred)** |
 | `AUD-VERIFY-001` | Status bar edge-to-edge dan tampilan perangkat fisik/OEM belum diverifikasi visual. | `6554dad` | Kode status bar transparan ada; tidak ada bukti perangkat. | CI API 24/29/35 lulus; tidak ada pemeriksaan piksel status bar/perangkat. | **Potential (not verified)** |
 
+| `UI-RESET-001` | Footer reset hanya berupa teks 30dp tanpa background; label `Setel ulang sesi` menyiratkan reset sesi, padahal `factoryReset()` menghapus registrasi/endpoint/pengecualian. | `628a468` | `e0ccb45`: `bg_prism_reset` muted gold, tinggi 40dp, label `Setel ulang koneksi`, copy diselaraskan dengan `Aktifkan Velum`. | Test background/target sentuh PASS; screenshot 360×800; CI PR #165 dan main gates PASS. | **Fixed (CI verification passed; device pending)** |
+| `MNT-RESET-001` | `VelumController.reset()` tidak dipakai; UI hanya memakai `factoryReset()`. | `628a468` | Belum dihapus; pembersihan jalur reset ditunda. | `grep` menunjukkan hanya `factoryReset()` dipanggil dari `MainActivity`. | **Documented (deferred cleanup)** |
 ## Status rules
 
 - **Fixed (...)** — remediation exists. Qualifier wajib menyebut bukti: `CI verification passed` (dengan run ID/commit), `CI verification pending`, `device verification pending`, `static verification`, atau commit perbaikan.
