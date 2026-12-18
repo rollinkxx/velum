@@ -1,4 +1,18 @@
 # Changelog
+## 1.0.19 — 2026-12-18
+### Changed
+- Header diperbaiki agar `SECURE NETWORK CLIENT` tidak terpotong.
+- LIVE TELEMETRY memiliki label sumbu vertikal dinamis (`bps/Kbps/Mbps`) yang mengikuti puncak data.
+- Ring orbit dan titik orbit berputar penuh 360° per siklus.
+- Baris `DURASI` dan `TUNNEL WireGuard` dihapus dari SESSION LEDGER.
+- Jarak label–nilai `RASIO` dan `STATUS` diperbaiki.
+- Urutan SESSION LEDGER menjadi DOWNLOAD di kiri dan UPLOAD di kanan.
+- SESSION LEDGER kembali compact agar tidak menyisakan gap kosong.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Menambahkan test skala sumbu dinamis (`TrafficAxisScaleTest`).
+- Layout test memastikan urutan DOWNLOAD/UPLOAD, ledger, dan elemen bawah tetap dalam viewport 360x640.
+
 ## 1.0.18 — 2026-12-18
 ### Changed
 - Orb dekoratif di kiri tombol koneksi dihapus; CTA sekarang memakai lebar penuh.

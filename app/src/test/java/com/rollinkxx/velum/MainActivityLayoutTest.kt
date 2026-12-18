@@ -77,8 +77,13 @@ class MainActivityLayoutTest {
         )
         assertTrue("live card must have useful height", live.height > 0)
         val ledger = root.findViewById<View>(R.id.totalCard)
+        val totalRx = root.findViewById<View>(R.id.totalRxValue)
+        val totalTx = root.findViewById<View>(R.id.totalTxValue)
+        val rxColumn = totalRx.parent as View
+        val txColumn = totalTx.parent as View
+        assertTrue("DOWNLOAD must be left of UPLOAD in ledger", rxColumn.left < txColumn.left)
         for (id in listOf(
-            R.id.totalRxValue, R.id.totalTxValue, R.id.ledgerDuration, R.id.ledgerShare, R.id.ledgerStatus
+            R.id.totalRxValue, R.id.totalTxValue, R.id.ledgerShare, R.id.ledgerStatus
         )) {
             val view = root.findViewById<View>(id)
             assertTrue(
