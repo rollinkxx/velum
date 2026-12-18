@@ -1,4 +1,13 @@
 # Changelog
+## 1.0.23 — 2026-12-20
+### Changed
+- Footer `Setel ulang sesi` diganti menjadi `Setel ulang koneksi`.
+- Reset sekarang memakai background muted gold `bg_prism_reset`, tinggi 40dp, ripple, dan teks champagne.
+- Copy konfirmasi/status diselaraskan dengan tombol `Aktifkan Velum`.
+- Test layout memastikan reset punya background dan target sentuh yang memadai.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
 ## 1.0.22 — 2026-12-19
 ### Fixed
 - Sumbu LIVE TELEMETRY sekarang memakai satuan byte/detik (`B/s`, `KB/s`, `MB/s`), bukan `Kbps`/`Mbps` yang mencampur byte dan bit.
