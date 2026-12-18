@@ -40,15 +40,15 @@ class DashboardScreenshotRobolectricTest {
         render(root, out, "disconnected", ConnectionUiState.IDLE, false, "Tidak terlindungi", R.color.danger,
             "00:00", "otomatis", "Aktifkan Velum untuk melindungi koneksi Anda.", "SIAP DIAKTIFKAN", R.drawable.bg_pill_gold,
             "Belum ada telemetri", "—", "—", "—", "—", "—", "Aktifkan Velum",
-            R.drawable.bg_power_button_off, R.drawable.bg_action_orb_off, 0f, 0f)
+            R.drawable.bg_power_button_off, 0f, 0f)
         render(root, out, "connecting", ConnectionUiState.CONNECTING, false, "Menyambung...", R.color.warning,
             "00:00", "mencari endpoint terbaik", "Mencari endpoint tercepat...", "MENUNGGU", R.drawable.bg_pill_gold,
             "Proses Koneksi", "—", "—", "—", "—", "—", "Menyambung...",
-            R.drawable.bg_power_button_connecting, R.drawable.bg_action_orb_connecting, 50f, 50f)
+            R.drawable.bg_power_button_connecting, 50f, 50f)
         render(root, out, "connected", ConnectionUiState.IDLE, true, "Koneksi terlindungi", R.color.ok,
             "08:14:42", "162.159.192.1:2408", "Velum aktif · lalu lintas aman.", "TERLINDUNGI",
             R.drawable.bg_pill_green, "LIVE TELEMETRY", "2,4 MB/s", "384 KB/s", "128,6 MB", "104,2 MB", "24,4 MB",
-            "Putuskan", R.drawable.bg_power_button_connected, R.drawable.bg_action_orb_connected, 70f, 30f)
+            "Putuskan", R.drawable.bg_power_button_connected, 70f, 30f)
     }
 
     private fun render(
@@ -72,7 +72,6 @@ class DashboardScreenshotRobolectricTest {
         txTotal: String,
         action: String,
         actionBackground: Int,
-        actionOrbBackground: Int,
         downWeight: Float,
         upWeight: Float
     ) {
@@ -81,6 +80,9 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<TextView>(R.id.status).text = status
         root.findViewById<TextView>(R.id.statusDot).setTextColor(ContextCompat.getColor(context, dot))
         root.findViewById<TextView>(R.id.duration).text = duration
+        root.findViewById<TextView>(R.id.ledgerDuration).text = duration
+        root.findViewById<TextView>(R.id.ledgerShare).text = if (up) "81% / 19%" else "—"
+        root.findViewById<TextView>(R.id.ledgerStatus).text = if (up) "Aktif" else "Selesai"
         root.findViewById<TextView>(R.id.endpoint).text = endpoint
         root.findViewById<TextView>(R.id.message).text = message
         root.findViewById<TextView>(R.id.statePill).apply {
@@ -88,7 +90,7 @@ class DashboardScreenshotRobolectricTest {
             setBackgroundResource(pillBackground)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
-        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.17"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.18"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
         root.findViewById<TextView>(R.id.liveStateLabel).text = if (up) "● LIVE · 60 dtk" else "● PAUSED · 60 dtk"
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->
@@ -130,10 +132,6 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<Button>(R.id.action).apply {
             text = action
             setBackgroundResource(actionBackground)
-        }
-        root.findViewById<ImageView>(R.id.actionOrb).apply {
-            setBackgroundResource(actionOrbBackground)
-            setImageResource(if (cardTitle == "Proses Koneksi") R.drawable.ic_action_refresh else R.drawable.ic_action_power)
         }
         root.requestLayout()
         root.measure(

@@ -76,6 +76,16 @@ class MainActivityLayoutTest {
             bar.bottom <= live.height
         )
         assertTrue("live card must have useful height", live.height > 0)
+        val ledger = root.findViewById<View>(R.id.totalCard)
+        for (id in listOf(
+            R.id.totalRxValue, R.id.totalTxValue, R.id.ledgerDuration, R.id.ledgerShare, R.id.ledgerStatus
+        )) {
+            val view = root.findViewById<View>(id)
+            assertTrue(
+                "${context.resources.getResourceEntryName(id)} must fit ledger: bottom=${view.bottom}, ledger=${ledger.height}",
+                view.bottom <= ledger.height
+            )
+        }
         for (id in listOf(
             R.id.action, R.id.testAction, R.id.settingsAction, R.id.reset, R.id.version
         )) {

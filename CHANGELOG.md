@@ -1,4 +1,15 @@
 # Changelog
+## 1.0.18 — 2026-12-18
+### Changed
+- Orb dekoratif di kiri tombol koneksi dihapus; CTA sekarang memakai lebar penuh.
+- Kolom metrik DOWNLOAD dan UPLOAD disamakan tingginya sehingga baris `Puncak` dan `Rata-rata` tidak lagi terpotong.
+- SESSION LEDGER menjadi kartu fleksibel dengan baris `DURASI`, `TUNNEL WireGuard`, `RASIO`, dan `STATUS`; spacer kosong di bawah kartu dihapus.
+- Layout tetap fixed portrait tanpa scroll; tinggi LIVE TELEMETRY tetap dibatasi.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Layout test tetap memastikan seluruh elemen bawah berada dalam viewport 360x640.
+- Screenshot golden diperbarui untuk CTA full-width dan SESSION LEDGER baru.
+
 ## 1.0.17 — 2026-12-17
 ### Changed
 - LIVE TELEMETRY dipendekkan agar tidak mendominasi layar tinggi; tinggi kartu dibatasi dan grafik tidak lagi mengambil seluruh sisa ruang.
