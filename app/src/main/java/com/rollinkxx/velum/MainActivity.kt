@@ -37,7 +37,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var actionHintView: TextView
     private lateinit var resetView: TextView
     private lateinit var durationView: TextView
-    private lateinit var ledgerDurationView: TextView
     private lateinit var ledgerShareView: TextView
     private lateinit var ledgerStatusView: TextView
     private lateinit var rxSpeedView: TextView
@@ -100,7 +99,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         actionHintView = findViewById(R.id.actionHint)
         resetView = findViewById(R.id.reset)
         durationView = findViewById(R.id.duration)
-        ledgerDurationView = findViewById(R.id.ledgerDuration)
         ledgerShareView = findViewById(R.id.ledgerShare)
         ledgerStatusView = findViewById(R.id.ledgerStatus)
         rxSpeedView = findViewById(R.id.rxSpeed)
@@ -484,7 +482,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             durationView.text = VelumFormat.formatDuration(
                 if (startedAt > 0L) now - startedAt else 0L
             )
-            ledgerDurationView.text = durationView.text
             if (currentSession.available) {
                 updateTrafficLabels(
                     currentSession.reading,
@@ -513,7 +510,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 currentSession = VelumTrafficSession.snapshot()
             }
             durationView.setText(R.string.ui_duration_zero)
-            ledgerDurationView.setText(R.string.ui_duration_zero)
             ledgerStatusView.setText(R.string.ui_ledger_finished)
             if (currentSession.available) {
                 updateTrafficLabels(currentSession.reading, 0L, 0L)

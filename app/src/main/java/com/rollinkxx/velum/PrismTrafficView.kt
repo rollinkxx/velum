@@ -15,6 +15,46 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
+import java.text.NumberFormat
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.roundToLong
+
+internal data class TrafficAxisScale(val max: Long, val step: Long)
+
+internal fun trafficAxisScale(peak: Long): TrafficAxisScale {
+    val safePeak = peak.coerceAtLeast(1L)
+    val rawStep = safePeak / 3.0
+    val exponent = floor(log10(rawStep)).toInt()
+    val base = 10.0.pow(exponent)
+    val fraction = rawStep / base
+    val niceFraction = when {
+        fraction <= 1.0 -> 1.0
+        fraction <= 2.0 -> 2.0
+        fraction <= 5.0 -> 5.0
+        else -> 10.0
+    }
+    val step = (niceFraction * base).roundToLong().coerceAtLeast(1L)
+    return TrafficAxisScale(max = step * 3L, step = step)
+}
+
+internal fun trafficAxisLabel(value: Long): String {
+    if (value <= 0L) return "0"
+    val divisor: Double
+    val unit: String
+    when {
+        value >= 1_000_000L -> { divisor = 1_000_000.0; unit = "Mbps" }
+        value >= 1_000L -> { divisor = 1_000.0; unit = "Kbps" }
+        else -> { divisor = 1.0; unit = "bps" }
+    }
+    val amount = value / divisor
+    val format = NumberFormat.getNumberInstance().apply {
+        maximumFractionDigits = if (amount < 10.0) 1 else 0
+        minimumFractionDigits = 0
+    }
+    return "${format.format(amount)} $unit"
+}
 
 internal data class TrafficWindowStats(
     val peakDownload: Long,
@@ -55,6 +95,12 @@ class PrismTrafficView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.prism_muted)
         textSize = 9f * density
         textAlign = Paint.Align.CENTER
+    }
+    private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.prism_muted)
+        alpha = 210
+        textSize = 8f * density
+        textAlign = Paint.Align.RIGHT
     }
 
     private var active = false
@@ -179,25 +225,16 @@ class PrismTrafficView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
-        val left = paddingLeft + 1f
+        val hasSamples = samples.size >= 2
+        val axisWidth = if (hasSamples) 44f * density else 0f
+        val left = paddingLeft + 1f + axisWidth
         val right = width - paddingRight - 1f
         val top = paddingTop + 6f * density
         val bottom = height - paddingBottom - 4f * density
         if (right <= left || bottom <= top) return
 
-        // Depth grid.
-        for (i in 0..3) {
-            val y = bottom - (bottom - top) * i / 3f
-            canvas.drawLine(left, y, right, y, gridPaint)
-        }
-        for (i in 0..4) {
-            val x = left + (right - left) * i / 4f
-            canvas.drawLine(x, top, x, bottom, gridPaint)
-        }
-
-        if (samples.size < 2) {
-            gridPaint.color = ContextCompat.getColor(context, R.color.prism_line)
-            canvas.drawLine(left, bottom, right, bottom, gridPaint)
+        if (!hasSamples) {
+            drawGrid(canvas, left, right, top, bottom)
             canvas.drawText(
                 context.getString(R.string.ui_graph_empty),
                 (left + right) / 2f,
@@ -208,8 +245,20 @@ class PrismTrafficView @JvmOverloads constructor(
         }
 
         val peak = samples.maxOfOrNull { maxOf(it.download, it.upload) }?.coerceAtLeast(1L) ?: 1L
-        drawSeries(canvas, true, left, right, top, bottom, peak)
-        drawSeries(canvas, false, left, right, top, bottom, peak)
+        val axis = trafficAxisScale(peak)
+        drawGrid(canvas, left, right, top, bottom)
+        for (i in 0..3) {
+            val y = bottom - (bottom - top) * i / 3f
+            canvas.drawText(
+                trafficAxisLabel(axis.step * i),
+                left - 5f * density,
+                y + axisPaint.textSize * 0.35f,
+                axisPaint
+            )
+        }
+        canvas.drawLine(left, top, left, bottom, gridPaint)
+        drawSeries(canvas, true, left, right, top, bottom, axis.max)
+        drawSeries(canvas, false, left, right, top, bottom, axis.max)
 
         // A moving light bead makes the live state feel alive without touching data.
         if (active) {
@@ -222,6 +271,17 @@ class PrismTrafficView @JvmOverloads constructor(
             )
             canvas.drawRect(beadX - 18f * density, top, beadX + 18f * density, bottom, glowPaint)
             glowPaint.shader = null
+        }
+    }
+
+    private fun drawGrid(canvas: Canvas, left: Float, right: Float, top: Float, bottom: Float) {
+        for (i in 0..3) {
+            val y = bottom - (bottom - top) * i / 3f
+            canvas.drawLine(left, y, right, y, gridPaint)
+        }
+        for (i in 0..4) {
+            val x = left + (right - left) * i / 4f
+            canvas.drawLine(x, top, x, bottom, gridPaint)
         }
     }
 

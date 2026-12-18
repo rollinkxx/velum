@@ -158,11 +158,11 @@ class PremiumOrbView @JvmOverloads constructor(
         // Dashed orbital ring.
         ringPaint.color = withAlpha(accent, 105)
         ringPaint.strokeWidth = 1.2f * density
-        ringPaint.pathEffect = DashPathEffect(floatArrayOf(3f * density, 7f * density), rotation * 0.2f)
+        ringPaint.pathEffect = DashPathEffect(floatArrayOf(3f * density, 7f * density), rotation)
         canvas.drawCircle(cx, cy, radius * 1.48f, ringPaint)
         ringPaint.pathEffect = null
         dotPaint.color = withAlpha(accent, 230)
-        val orbitAngle = Math.toRadians((rotation * 0.55f + 35f).toDouble())
+        val orbitAngle = Math.toRadians((rotation + 35f).toDouble())
         canvas.drawCircle(
             cx + (radius * 1.48f * kotlin.math.cos(orbitAngle)).toFloat(),
             cy + (radius * 1.48f * kotlin.math.sin(orbitAngle)).toFloat(),
