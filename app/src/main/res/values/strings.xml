@@ -81,7 +81,7 @@
     <string name="test_waiting">Menunggu data…</string>
     <string name="test_searching">Mencari endpoint lain…</string>
     <string name="test_running">Menguji…</string>
-    <string name="test_on">Aktif — lalu lintas lewat Velum</string>
+    <string name="test_on">VPN aktif — koneksi terenkripsi</string>
     <string name="test_off">Belum aktif</string>
     <string name="test_on_dc">DC %1$s · %2$s</string>
     <string name="test_off_time">Belum aktif · %1$s</string>
@@ -127,7 +127,7 @@
     <string name="ui_endpoint">Endpoint: %1$s</string>
     <string name="ui_endpoint_none">otomatis</string>
     <string name="ui_hint_off">Aktifkan Velum untuk melindungi koneksi Anda.</string>
-    <string name="ui_hint_connected">Velum aktif · lalu lintas aman.</string>
+    <string name="ui_hint_connected">Koneksi aman dan terenkripsi</string>
 
     <!-- Dashboard utama Velum 1.0.2 -->
     <string name="ui_live_now">LIVE SEKARANG</string>
@@ -159,9 +159,6 @@
     <string name="ui_session_total">TOTAL TRANSFER SESI INI</string>
     <string name="ui_graph_title">Grafik Koneksi</string>
     <string name="ui_graph_legend">Hijau: ↓  ·  Biru: ↑</string>
-    <string name="ui_graph_live">● LIVE</string>
-    <string name="ui_graph_waiting">● MENUNGGU</string>
-    <string name="ui_graph_paused">● JEDA</string>
     <string name="ui_graph_download_legend">● Download</string>
     <string name="ui_graph_upload_legend">● Upload</string>
     <string name="ui_graph_auto_hint">Data kecepatan diperbarui otomatis</string>
@@ -188,7 +185,7 @@
     <string name="ui_prism_tagline">OBSIDIAN PROTOCOL</string>
     <string name="ui_status_label">STATUS JARINGAN</string>
     <string name="ui_live_telemetry">LIVE TELEMETRY</string>
-    <string name="ui_session_ledger">SESSION LEDGER</string>
+    <string name="ui_session_ledger">PEMAKAIAN DATA</string>
     <string name="ui_quick_actions">QUICK ACTIONS</string>
     <string name="ui_secure_tunnel">TUNNEL TERENKRIPSI</string>
     <string name="ui_signal">SINYAL</string>

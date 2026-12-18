@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -15,6 +16,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.wireguard.android.backend.Tunnel
 
 /**
@@ -31,7 +34,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var statusIconView: PremiumOrbView
     private lateinit var statePillView: TextView
     private lateinit var liveCardTitleView: TextView
-    private lateinit var liveStateLabelView: TextView
     private lateinit var trafficView: PrismTrafficView
     private lateinit var actionButton: Button
     private lateinit var actionHintView: TextView
@@ -86,6 +88,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureSystemBars()
         setContentView(R.layout.activity_main)
         VelumInsets.applySystemBars(findViewById(R.id.root))
 
@@ -112,7 +115,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         totalTxValueView = findViewById(R.id.totalTxValue)
         liveBadgeView = findViewById(R.id.liveBadge)
         liveCardTitleView = findViewById(R.id.liveCardTitle)
-        liveStateLabelView = findViewById(R.id.liveStateLabel)
         trafficView = findViewById(R.id.trafficGraph)
         liveBarDown = findViewById(R.id.liveBarDown)
         liveBarUp = findViewById(R.id.liveBarUp)
@@ -200,6 +202,21 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             .setCancelable(false)
             .setPositiveButton(R.string.btn_close_app) { _, _ -> finish() }
             .show()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun configureSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
     }
 
     private fun confirmReset() {
@@ -352,14 +369,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             }
         )
         trafficView.setActive(up && phase == ConnectionUiState.IDLE)
-        val window = getString(R.string.ui_window_60s)
-        liveStateLabelView.text = getString(
-            when {
-                up && phase == ConnectionUiState.IDLE -> R.string.ui_graph_live
-                phase == ConnectionUiState.CONNECTING -> R.string.ui_graph_waiting
-                else -> R.string.ui_graph_paused
-            }
-        ) + " · " + window
         if (phase == ConnectionUiState.CONNECTING && messageView.text.isBlank()) {
             messageView.setText(R.string.ui_hint_connecting)
         }

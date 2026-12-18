@@ -130,12 +130,16 @@ class PremiumOrbView @JvmOverloads constructor(
         val radius = minOf(width, height) * 0.29f
         if (radius <= 0f) return
         val accent = when {
-            tunnelUp -> jade
             phase == ConnectionUiState.CONNECTING -> gold
             phase == ConnectionUiState.DISCONNECTING -> danger
+            tunnelUp -> jade
             else -> ice
         }
-        val breathe = if (tunnelUp) 0.5f + 0.5f * kotlin.math.sin(pulse * Math.PI.toFloat() * 2f) else 0f
+        val breathe = if (tunnelUp && phase == ConnectionUiState.IDLE) {
+            0.5f + 0.5f * kotlin.math.sin(pulse * Math.PI.toFloat() * 2f)
+        } else {
+            0f
+        }
 
         // Ambient depth glow.
         glowPaint.shader = RadialGradient(
@@ -208,8 +212,8 @@ class PremiumOrbView @JvmOverloads constructor(
         bodyPaint.shader = null
 
         when {
-            tunnelUp -> drawConnected(canvas, cx, cy, radius)
             phase == ConnectionUiState.CONNECTING -> drawConnecting(canvas, cx, cy, radius, accent)
+            tunnelUp -> drawConnected(canvas, cx, cy, radius)
             else -> drawDisconnected(canvas, cx, cy, radius, accent)
         }
     }

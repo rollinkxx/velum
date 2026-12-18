@@ -46,7 +46,7 @@ class DashboardScreenshotRobolectricTest {
             "Proses Koneksi", "—", "—", "—", "—", "—", "Menyambung...",
             R.drawable.bg_power_button_connecting, 50f, 50f)
         render(root, out, "connected", ConnectionUiState.IDLE, true, "Koneksi terlindungi", R.color.ok,
-            "08:14:42", "162.159.192.1:2408", "Velum aktif · lalu lintas aman.", "TERLINDUNGI",
+            "08:14:42", "162.159.192.1:2408", "Koneksi aman dan terenkripsi", "TERLINDUNGI",
             R.drawable.bg_pill_green, "LIVE TELEMETRY", "2,4 MB/s", "384 KB/s", "128,6 MB", "104,2 MB", "24,4 MB",
             "Putuskan", R.drawable.bg_power_button_connected, 70f, 30f)
     }
@@ -89,9 +89,8 @@ class DashboardScreenshotRobolectricTest {
             setBackgroundResource(pillBackground)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
-        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.19"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.20"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
-        root.findViewById<TextView>(R.id.liveStateLabel).text = if (up) "● LIVE · 60 dtk" else "● PAUSED · 60 dtk"
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->
             val graph = view as PrismTrafficView
             graph.clearSamples()
