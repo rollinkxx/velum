@@ -28,11 +28,12 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.28` (`versionCode=63`), disiapkan untuk rilis simetri footer.
-- Latest public release: `v1.0.27` (commit `9df5e016ee8f5100c060ae341e282b5e7be5ccd9`,
-  tag `v1.0.27`, publish run `50437425451`). Gate rilis pada SHA tag: build
-  `50436805350`, infra `50436805790`, VPN integration `50436805305`, provenance AAR
-  `50436805303`, device matrix `50436805338`. Rilis sebelumnya `v1.0.26` memakai
+- Current source version: `1.0.28` (`versionCode=63`), dirilis sebagai `v1.0.28`.
+- Latest public release: `v1.0.28` (commit `306180a1cdb6fed0243adb025454021fa2fc2aae`,
+  tag `v1.0.28`, publish run `50447553887`). Gate rilis pada SHA tag: build
+  `50446987835`, infra `50446988135`, VPN integration `50446987834`, provenance AAR
+  `50446987838`, device matrix `50446987823`. Rilis sebelumnya `v1.0.27` memakai
+  commit `9df5e016ee8f5100c060ae341e282b5e7be5ccd9`; `v1.0.26` memakai
   commit `9a0a5f10373e67f1db64484e67a0bca5e46f9d25`; `v1.0.25` memakai
   commit `b2767272b9ae695094b6f3b02c5d5cab30736782`; `v1.0.24` memakai
   commit `51e4bf68bebfa4ff6b869b8577e09bc94c075bbb`; `v1.0.23` memakai

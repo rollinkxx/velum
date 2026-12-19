@@ -68,6 +68,7 @@ This ledger tracks findings across audit and remediation commits. A finding is n
 | `AUD-DEAD-RESET` | `VelumController.reset()` tidak dipakai; hanya `factoryReset()` yang dipanggil UI. | `20f17d9` | Belum dihapus; ditunda ke pembersihan terpisah. | `grep` referensi `MainActivity` hanya `factoryReset()`. | **Documented (deferred)** |
 | `UI-RESET-004` | Reset 32dp masih terasa sama; selisih 2dp tidak terlihat. | `379d790` | `9a0a5f1`: tinggi 28dp dan radius 12dp; lebar/padding tetap. | Test layout 360×640 PASS; screenshot 360×800; CI PR #171 PASS. | **Fixed (CI verification passed; device pending)** |
 | `UI-RESET-005` | Reset 28dp menggeser quick actions/footer ke bawah karena `cardStack` `weight=1` menyerap 6dp. | `013a546` | `9df5e01`: reset 28dp + `marginBottom=6dp`, footprint 34dp tetap; quick actions/footer kembali. | Test footprint 34dp PASS; screenshot 360×800; CI PR #173 PASS. | **Fixed (CI verification passed; device pending)** |
+| `UI-RESET-006` | Quick actions terlalu dekat ke bawah; jarak ledger→quick 75dp vs quick→reset 4dp. | `43a8aac` | `306180a`: quick bottom margin 18dp + reset top 22dp; jarak 39dp/40dp; reset/footer tetap. | Test simetri 360×800 PASS; suite 319 PASS; CI PR #175 PASS. | **Fixed (CI verification passed; device pending)** |
 ## Status rules
 
 - **Fixed (...)** — remediation exists. Qualifier wajib menyebut bukti: `CI verification passed` (dengan run ID/commit), `CI verification pending`, `device verification pending`, `static verification`, atau commit perbaikan.
