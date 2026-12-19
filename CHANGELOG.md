@@ -1,4 +1,12 @@
 # Changelog
+## 1.0.30 — 2026-12-27
+### Changed
+- Baris `Uji koneksi`/`Pengaturan` dinaikkan 4dp dengan `marginBottom=4dp`.
+- Reset dan footer tidak diubah.
+- Regression test memastikan kartu `PEMAKAIAN DATA` tidak terpotong.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
 ## 1.0.29 — 2026-12-26
 ### Fixed
 - Revert spacing 18dp/22dp dari v1.0.28 yang membuat kartu `PEMAKAIAN DATA` terpotong.
