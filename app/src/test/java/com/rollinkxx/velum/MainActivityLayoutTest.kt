@@ -67,6 +67,10 @@ class MainActivityLayoutTest {
             (resetParams.height + resetParams.bottomMargin).toFloat(),
             0.5f
         )
+        val quickActions = root.findViewById<View>(R.id.quickActions)
+        val quickParams = quickActions.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        assertEquals(18 * context.resources.displayMetrics.density, quickParams.bottomMargin.toFloat(), 0.5f)
+        assertEquals(22 * context.resources.displayMetrics.density, resetParams.topMargin.toFloat(), 0.5f)
 
         val action = root.findViewById<Button>(R.id.action)
         assertNotNull(action)
@@ -156,6 +160,38 @@ class MainActivityLayoutTest {
             config.fontScale = 1f
             context.resources.updateConfiguration(config, context.resources.displayMetrics)
         }
+    }
+
+
+    @Test
+    fun quickActionSpacingIsSymmetricOnTallViewport() {
+        val context = RuntimeEnvironment.getApplication()
+        val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec((360 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((800 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        fun absoluteTop(view: View): Int {
+            var top = 0
+            var current: View? = view
+            while (current != null && current !== root) {
+                top += current.top
+                current = current.parent as? View
+            }
+            return top
+        }
+        val ledgerBottom = absoluteTop(root.findViewById<View>(R.id.totalCard)) +
+            root.findViewById<View>(R.id.totalCard).height
+        val quickTop = absoluteTop(root.findViewById<View>(R.id.quickActions))
+        val quickBottom = quickTop + root.findViewById<View>(R.id.quickActions).height
+        val resetTop = absoluteTop(root.findViewById<View>(R.id.reset))
+        val topGap = quickTop - ledgerBottom
+        val bottomGap = resetTop - quickBottom
+        assertTrue(
+            "quick action spacing must be symmetric: top=$topGap, bottom=$bottomGap",
+            kotlin.math.abs(topGap - bottomGap) <= 1 * context.resources.displayMetrics.density
+        )
     }
 
     private fun countButtons(view: View): Int {
