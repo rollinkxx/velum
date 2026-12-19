@@ -1,4 +1,13 @@
 # Changelog
+## 1.0.27 — 2026-12-24
+### Fixed
+- Tinggi reset 28dp tidak lagi menggeser baris `Uji koneksi`/`Pengaturan` dan footer ke bawah.
+- Reset mempertahankan total ruang layout 34dp melalui `marginBottom 6dp`, sehingga posisi quick actions dan footer tetap.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test layout memastikan reset 28dp + margin bawah 6dp tetap mempertahankan footprint 34dp.
+
 ## 1.0.26 — 2026-12-23
 ### Changed
 - Tinggi tombol `Setel ulang koneksi` dikurangi dari 32dp menjadi 28dp.
