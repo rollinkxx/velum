@@ -89,7 +89,7 @@ class DashboardScreenshotRobolectricTest {
             setBackgroundResource(pillBackground)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
-        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.30"
+        root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.31"
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->
             val graph = view as PrismTrafficView

@@ -159,6 +159,36 @@ class VelumTrafficAccumulatorTest {
         assertEquals(0L, reading.txBytesPerSecond)
     }
 
+
+    @Test
+    fun suppressedGapKeepsAverageAtOrBelowPeak() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(0L, 0L, 0L)
+        counter.sample(1_000L, 1_000L, 1_000L)
+
+        val reading = counter.sample(101_000L, 101_000L, 11_000L, suppressRate = true)!!
+
+        assertEquals(0L, reading.rxBytesPerSecond)
+        assertEquals(0L, reading.txBytesPerSecond)
+        assertEquals(10_000L, reading.peakRxBytesPerSecond)
+        assertEquals(10_000L, reading.peakTxBytesPerSecond)
+        assertTrue(reading.averageRxBytesPerSecond <= reading.peakRxBytesPerSecond)
+        assertTrue(reading.averageTxBytesPerSecond <= reading.peakTxBytesPerSecond)
+    }
+
+    @Test
+    fun suppressedOnlyTransferProducesConsistentAverage() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(0L, 0L, 0L)
+
+        val reading = counter.sample(50_000L, 50_000L, 10_000L, suppressRate = true)!!
+
+        assertEquals(50_000L, reading.rxTotalBytes)
+        assertEquals(5_000L, reading.peakRxBytesPerSecond)
+        assertEquals(5_000L, reading.averageRxBytesPerSecond)
+        assertTrue(reading.averageRxBytesPerSecond <= reading.peakRxBytesPerSecond)
+    }
+
     @Test
     fun recoveringAfterUnavailableSampleCountsBytesButSuppressesSpike() {
         val session = VelumTrafficSession
