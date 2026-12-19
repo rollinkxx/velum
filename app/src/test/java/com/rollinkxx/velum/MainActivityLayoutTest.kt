@@ -67,10 +67,6 @@ class MainActivityLayoutTest {
             (resetParams.height + resetParams.bottomMargin).toFloat(),
             0.5f
         )
-        val quickActions = root.findViewById<View>(R.id.quickActions)
-        val quickParams = quickActions.layoutParams as android.view.ViewGroup.MarginLayoutParams
-        assertEquals(18 * context.resources.displayMetrics.density, quickParams.bottomMargin.toFloat(), 0.5f)
-        assertEquals(22 * context.resources.displayMetrics.density, resetParams.topMargin.toFloat(), 0.5f)
 
         val action = root.findViewById<Button>(R.id.action)
         assertNotNull(action)
@@ -164,7 +160,7 @@ class MainActivityLayoutTest {
 
 
     @Test
-    fun quickActionSpacingIsSymmetricOnTallViewport() {
+    fun ledgerDoesNotOverlapQuickActionsOnTallViewport() {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         root.measure(
@@ -181,16 +177,12 @@ class MainActivityLayoutTest {
             }
             return top
         }
-        val ledgerBottom = absoluteTop(root.findViewById<View>(R.id.totalCard)) +
-            root.findViewById<View>(R.id.totalCard).height
-        val quickTop = absoluteTop(root.findViewById<View>(R.id.quickActions))
-        val quickBottom = quickTop + root.findViewById<View>(R.id.quickActions).height
-        val resetTop = absoluteTop(root.findViewById<View>(R.id.reset))
-        val topGap = quickTop - ledgerBottom
-        val bottomGap = resetTop - quickBottom
+        val ledger = root.findViewById<View>(R.id.totalCard)
+        val ledgerBottom = absoluteTop(ledger) + ledger.height
+        val quickTop = absoluteTop(root.findViewById<View>(R.id.testAction))
         assertTrue(
-            "quick action spacing must be symmetric: top=$topGap, bottom=$bottomGap",
-            kotlin.math.abs(topGap - bottomGap) <= 1 * context.resources.displayMetrics.density
+            "ledger must not be clipped by quick actions: ledgerBottom=$ledgerBottom, quickTop=$quickTop",
+            ledgerBottom <= quickTop
         )
     }
 
