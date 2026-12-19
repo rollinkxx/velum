@@ -1,4 +1,13 @@
 # Changelog
+## 1.0.31 — 2026-12-28
+### Fixed
+- Sampel statistik yang di-suppress setelah resume/background, saat statistik tidak tersedia, atau saat disconnect tidak lagi membuat `Rata-rata` lebih besar dari `Puncak`.
+- Byte suppressed tetap masuk total, tetapi peak dan durasi aktif kini dihitung dari `delta / elapsed`; rate sesaat tetap 0 saat suppressed.
+- Rata-rata pada sampel suppressed-only tidak lagi tampil 0 saat total byte sudah masuk.
+- Regression test untuk average ≤ peak, suppressed gap, dan suppressed-only ditambahkan.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+- Fitur pengecualian aplikasi tidak diubah.
+
 ## 1.0.30 — 2026-12-27
 ### Changed
 - Baris `Uji koneksi`/`Pengaturan` dinaikkan 4dp dengan `marginBottom=4dp`.

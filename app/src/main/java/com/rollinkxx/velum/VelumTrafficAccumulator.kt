@@ -65,12 +65,16 @@ internal class VelumTrafficAccumulator {
         lastTx = txBytes
         lastAtMs = nowMs
 
-        val rxRate = if (suppressRate) 0L else bytesPerSecond(rxDelta, elapsed)
-        val txRate = if (suppressRate) 0L else bytesPerSecond(txDelta, elapsed)
-        peakRx = maxOf(peakRx, rxRate)
-        peakTx = maxOf(peakTx, txRate)
-        if (rxRate > 0L) activeRxMs = saturatingAdd(activeRxMs, elapsed)
-        if (txRate > 0L) activeTxMs = saturatingAdd(activeTxMs, elapsed)
+        // suppressRate hanya menahan spike pada rate sesaat. Statistik tetap memakai
+        // delta/elapsed agar byte suppressed juga punya durasi aktif yang sepadan.
+        val statsRxRate = bytesPerSecond(rxDelta, elapsed)
+        val statsTxRate = bytesPerSecond(txDelta, elapsed)
+        val rxRate = if (suppressRate) 0L else statsRxRate
+        val txRate = if (suppressRate) 0L else statsTxRate
+        peakRx = maxOf(peakRx, statsRxRate)
+        peakTx = maxOf(peakTx, statsTxRate)
+        if (rxDelta > 0L) activeRxMs = saturatingAdd(activeRxMs, elapsed)
+        if (txDelta > 0L) activeTxMs = saturatingAdd(activeTxMs, elapsed)
         return VelumTrafficReading(
             totalRx,
             totalTx,
