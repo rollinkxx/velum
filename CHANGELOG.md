@@ -1,4 +1,16 @@
 # Changelog
+## 1.0.28 — 2026-12-25
+### Changed
+- Baris `Uji koneksi`/`Pengaturan` dinaikkan dengan margin bawah 18dp.
+- Reset memakai margin atas 22dp agar jarak atas dan bawah quick actions simetris.
+- Jarak hasil ukur pada 360×800: atas 39dp, bawah 40dp.
+- Reset dan footer tetap pada posisi semula; tinggi reset tetap 28dp.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test margin quick actions 18dp dan reset 22dp.
+- Test footprint reset 28dp + 6dp.
+
 ## 1.0.27 — 2026-12-24
 ### Fixed
 - Tinggi reset 28dp tidak lagi menggeser baris `Uji koneksi`/`Pengaturan` dan footer ke bawah.
