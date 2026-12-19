@@ -62,6 +62,8 @@ This ledger tracks findings across audit and remediation commits. A finding is n
 
 | `UI-RESET-001` | Footer reset hanya berupa teks 30dp tanpa background; label `Setel ulang sesi` menyiratkan reset sesi, padahal `factoryReset()` menghapus registrasi/endpoint/pengecualian. | `628a468` | `e0ccb45`: `bg_prism_reset` muted gold, tinggi 40dp, label `Setel ulang koneksi`, copy diselaraskan dengan `Aktifkan Velum`. | Test background/target sentuh PASS; screenshot 360×800; CI PR #165 dan main gates PASS. | **Fixed (CI verification passed; device pending)** |
 | `MNT-RESET-001` | `VelumController.reset()` tidak dipakai; UI hanya memakai `factoryReset()`. | `628a468` | Belum dihapus; pembersihan jalur reset ditunda. | `grep` menunjukkan hanya `factoryReset()` dipanggil dari `MainActivity`. | **Documented (deferred cleanup)** |
+| `UI-RESET-002` | Tombol reset 40dp terlalu besar dan rapat dengan quick actions/footer. | `cabc3ba` | `51e4bf6`: tinggi 34dp, padding 12dp, margin atas 4dp; background muted gold dipertahankan. | Test layout 360×640 PASS; screenshot 360×800; CI PR #167 PASS. | **Fixed (CI verification passed; device pending)** |
+| `TELEMETRY-005` | `Rata-rata` sesi memasukkan interval idle sehingga nilainya jauh di bawah kecepatan saat aktif. | `cabc3ba` | `51e4bf6`: rata-rata per arah memakai total byte dibagi durasi aktif (`rate > 0`), label tetap `Rata-rata`. | Test `idleIntervalsDoNotDiluteActiveAverage` PASS; suite 318 PASS; CI PR #167 PASS. | **Fixed (CI verification passed)** |
 ## Status rules
 
 - **Fixed (...)** — remediation exists. Qualifier wajib menyebut bukti: `CI verification passed` (dengan run ID/commit), `CI verification pending`, `device verification pending`, `static verification`, atau commit perbaikan.
