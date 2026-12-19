@@ -137,7 +137,7 @@
                 <TextView ns0:id="@+id/settingsAction" ns0:layout_width="0dp" ns0:layout_height="48dp" ns0:layout_weight="1" ns0:background="@drawable/bg_prism_quick" ns0:contentDescription="@string/ui_settings_aria" ns0:gravity="center" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_settings_action" ns0:textColor="@color/prism_champagne" ns0:textSize="11sp" ns0:textStyle="bold" />
             </LinearLayout>
 
-            <TextView ns0:id="@+id/reset" ns0:layout_width="wrap_content" ns0:layout_height="40dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="0dp" ns0:background="@drawable/bg_prism_reset" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="16dp" ns0:paddingEnd="16dp" ns0:text="@string/ui_reset_action" ns0:textColor="@color/prism_champagne" ns0:textSize="10sp" ns0:textStyle="bold" />
+            <TextView ns0:id="@+id/reset" ns0:layout_width="wrap_content" ns0:layout_height="34dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:background="@drawable/bg_prism_reset" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:text="@string/ui_reset_action" ns0:textColor="@color/prism_champagne" ns0:textSize="10sp" ns0:textStyle="bold" />
 
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="0dp" ns0:gravity="center" ns0:orientation="horizontal">
 

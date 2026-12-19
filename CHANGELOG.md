@@ -1,4 +1,15 @@
 # Changelog
+## 1.0.24 — 2026-12-21
+### Changed
+- Tombol `Setel ulang koneksi` diperkecil menjadi 34dp dengan padding 12dp dan jarak atas 4dp.
+- Nilai `Rata-rata` sekarang memakai rata-rata saat aktif: total byte dibagi durasi saat ada transfer.
+- Label `Puncak` dan `Rata-rata` tetap tidak berubah.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test rata-rata mengabaikan interval idle.
+- Test layout reset 34dp dan viewport 360×640.
+
 ## 1.0.23 — 2026-12-20
 ### Changed
 - Footer `Setel ulang sesi` diganti menjadi `Setel ulang koneksi`.
