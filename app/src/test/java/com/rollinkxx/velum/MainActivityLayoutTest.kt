@@ -68,6 +68,10 @@ class MainActivityLayoutTest {
             0.5f
         )
 
+        val quickActions = root.findViewById<View>(R.id.quickActions)
+        val quickParams = quickActions.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        assertEquals(4 * context.resources.displayMetrics.density, quickParams.bottomMargin.toFloat(), 0.5f)
+
         val action = root.findViewById<Button>(R.id.action)
         assertNotNull(action)
         assertEquals(context.getString(R.string.btn_connect), action.text.toString())
