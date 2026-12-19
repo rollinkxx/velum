@@ -60,6 +60,13 @@ class MainActivityLayoutTest {
             "reset must have a usable touch target: height=${reset.height}",
             reset.layoutParams.height >= 28 * context.resources.displayMetrics.density
         )
+        val resetParams = reset.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        assertEquals(
+            "reset must preserve the old 34dp layout footprint",
+            34 * context.resources.displayMetrics.density,
+            (resetParams.height + resetParams.bottomMargin).toFloat(),
+            0.5f
+        )
 
         val action = root.findViewById<Button>(R.id.action)
         assertNotNull(action)
