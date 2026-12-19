@@ -60,6 +60,20 @@ class VelumTrafficAccumulatorTest {
         assertEquals(100L, reading.averageTxBytesPerSecond)
     }
 
+
+    @Test
+    fun idleIntervalsDoNotDiluteActiveAverage() {
+        val counter = VelumTrafficAccumulator()
+        counter.begin(0L, 0L, 0L)
+        counter.sample(1_000L, 2_000L, 1_000L)
+        val reading = counter.sample(1_000L, 2_000L, 2_000L)!!
+
+        assertEquals(0L, reading.rxBytesPerSecond)
+        assertEquals(0L, reading.txBytesPerSecond)
+        assertEquals(1_000L, reading.averageRxBytesPerSecond)
+        assertEquals(2_000L, reading.averageTxBytesPerSecond)
+    }
+
     @Test
     fun newSessionResetsTotals() {
         val counter = VelumTrafficAccumulator()

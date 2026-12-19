@@ -20,11 +20,12 @@ internal class VelumTrafficAccumulator {
     private var lastRx = -1L
     private var lastTx = -1L
     private var lastAtMs = 0L
-    private var startedAtMs = 0L
     private var totalRx = 0L
     private var totalTx = 0L
     private var peakRx = 0L
     private var peakTx = 0L
+    private var activeRxMs = 0L
+    private var activeTxMs = 0L
 
     fun begin(rxBytes: Long, txBytes: Long, nowMs: Long) {
         active = true
@@ -32,10 +33,11 @@ internal class VelumTrafficAccumulator {
         totalTx = 0L
         peakRx = 0L
         peakTx = 0L
+        activeRxMs = 0L
+        activeTxMs = 0L
         lastRx = rxBytes.takeIf { it >= 0L } ?: -1L
         lastTx = txBytes.takeIf { it >= 0L } ?: -1L
         lastAtMs = nowMs
-        startedAtMs = nowMs
     }
 
     fun sample(
@@ -67,7 +69,8 @@ internal class VelumTrafficAccumulator {
         val txRate = if (suppressRate) 0L else bytesPerSecond(txDelta, elapsed)
         peakRx = maxOf(peakRx, rxRate)
         peakTx = maxOf(peakTx, txRate)
-        val sessionElapsed = (nowMs - startedAtMs).coerceAtLeast(1L)
+        if (rxRate > 0L) activeRxMs = saturatingAdd(activeRxMs, elapsed)
+        if (txRate > 0L) activeTxMs = saturatingAdd(activeTxMs, elapsed)
         return VelumTrafficReading(
             totalRx,
             totalTx,
@@ -75,24 +78,21 @@ internal class VelumTrafficAccumulator {
             txRate,
             peakRx,
             peakTx,
-            bytesPerSecond(totalRx, sessionElapsed),
-            bytesPerSecond(totalTx, sessionElapsed)
+            activeAverage(totalRx, activeRxMs),
+            activeAverage(totalTx, activeTxMs)
         )
     }
 
-    fun snapshot(): VelumTrafficReading {
-        val elapsed = (lastAtMs - startedAtMs).coerceAtLeast(1L)
-        return VelumTrafficReading(
-            totalRx,
-            totalTx,
-            0L,
-            0L,
-            peakRx,
-            peakTx,
-            bytesPerSecond(totalRx, elapsed),
-            bytesPerSecond(totalTx, elapsed)
-        )
-    }
+    fun snapshot(): VelumTrafficReading = VelumTrafficReading(
+        totalRx,
+        totalTx,
+        0L,
+        0L,
+        peakRx,
+        peakTx,
+        activeAverage(totalRx, activeRxMs),
+        activeAverage(totalTx, activeTxMs)
+    )
 
     fun end() {
         active = false
@@ -102,6 +102,9 @@ internal class VelumTrafficAccumulator {
         (bytes.toDouble() * 1_000.0 / elapsedMs.toDouble())
             .coerceAtMost(Long.MAX_VALUE.toDouble())
             .toLong()
+
+    private fun activeAverage(bytes: Long, activeMs: Long): Long =
+        if (activeMs > 0L) bytesPerSecond(bytes, activeMs) else 0L
 
     private fun saturatingAdd(left: Long, right: Long): Long =
         if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right
