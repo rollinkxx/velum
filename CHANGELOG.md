@@ -1,4 +1,14 @@
 # Changelog
+## 1.0.26 — 2026-12-23
+### Changed
+- Tinggi tombol `Setel ulang koneksi` dikurangi dari 32dp menjadi 28dp.
+- Radius background reset dikurangi dari 14dp menjadi 12dp.
+- Lebar, padding, dan background muted gold tetap.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test layout dan target sentuh reset mengikuti 28dp.
+
 ## 1.0.25 — 2026-12-22
 ### Changed
 - Tinggi tombol `Setel ulang koneksi` dikurangi dari 34dp menjadi 32dp; lebar, padding, dan background muted gold dipertahankan.
