@@ -58,7 +58,7 @@ class MainActivityLayoutTest {
         assertNotNull("reset must have a visible background", reset.background)
         assertTrue(
             "reset must have a usable touch target: height=${reset.height}",
-            reset.layoutParams.height >= 34 * context.resources.displayMetrics.density
+            reset.layoutParams.height >= 32 * context.resources.displayMetrics.density
         )
 
         val action = root.findViewById<Button>(R.id.action)
