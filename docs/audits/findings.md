@@ -66,6 +66,7 @@ This ledger tracks findings across audit and remediation commits. A finding is n
 | `TELEMETRY-005` | `Rata-rata` sesi memasukkan interval idle sehingga nilainya jauh di bawah kecepatan saat aktif. | `cabc3ba` | `51e4bf6`: rata-rata per arah memakai total byte dibagi durasi aktif (`rate > 0`), label tetap `Rata-rata`. | Test `idleIntervalsDoNotDiluteActiveAverage` PASS; suite 318 PASS; CI PR #167 PASS. | **Fixed (CI verification passed)** |
 | `UI-RESET-003` | Reset 34dp masih terasa tinggi; pengguna meminta hanya tinggi yang dikurangi. | `20f17d9` | `b276727`: tinggi 32dp; lebar/padding/background tidak berubah. | Test layout 360×640 PASS; screenshot 360×800; CI PR #169 PASS. | **Fixed (CI verification passed; device pending)** |
 | `AUD-DEAD-RESET` | `VelumController.reset()` tidak dipakai; hanya `factoryReset()` yang dipanggil UI. | `20f17d9` | Belum dihapus; ditunda ke pembersihan terpisah. | `grep` referensi `MainActivity` hanya `factoryReset()`. | **Documented (deferred)** |
+| `UI-RESET-004` | Reset 32dp masih terasa sama; selisih 2dp tidak terlihat. | `379d790` | `9a0a5f1`: tinggi 28dp dan radius 12dp; lebar/padding tetap. | Test layout 360×640 PASS; screenshot 360×800; CI PR #171 PASS. | **Fixed (CI verification passed; device pending)** |
 ## Status rules
 
 - **Fixed (...)** — remediation exists. Qualifier wajib menyebut bukti: `CI verification passed` (dengan run ID/commit), `CI verification pending`, `device verification pending`, `static verification`, atau commit perbaikan.
