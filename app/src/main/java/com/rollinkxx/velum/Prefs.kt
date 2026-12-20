@@ -119,6 +119,23 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getStringSet(K_EXCLUDED, null)?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet(K_EXCLUDED, v).apply()
 
+    /**
+     * Apakah split tunnel boleh diterapkan. Default **OFF**: daftar [excludedApps]
+     * yang tersimpan tidak pernah membuat aplikasi melewati tunnel tanpa persetujuan
+     * pengguna di UI baru.
+     */
+    var splitTunnelEnabled: Boolean
+        get() = sp.getBoolean(K_SPLIT_ENABLED, false)
+        set(v) = sp.edit().putBoolean(K_SPLIT_ENABLED, v).apply()
+
+    /**
+     * Apakah pengguna pernah membuat pilihan split tunnel secara eksplisit
+     * (menyalakan/mematikan sakelar). Data [excludedApps] lama dari versi tanpa UI
+     * dianggap **karantina** selama flag ini belum pernah ditulis.
+     */
+    val hasSplitTunnelChoice: Boolean
+        get() = sp.contains(K_SPLIT_ENABLED)
+
     /** Memo: akun terkonfirmasi memakai flag WARP penuh (set oleh registrasi/ensure). */
     var warpEnabled: Boolean
         get() = sp.getBoolean(K_WARP, false)
@@ -182,13 +199,15 @@ class Prefs private constructor(private val sp: SharedPreferences) {
     /**
      * Membersihkan data registrasi.
      *
-     * Dua hal sengaja DIPERTAHANKAN karena keduanya bukan bagian dari registrasi:
+     * Beberapa hal sengaja DIPERTAHANKAN karena semuanya bukan bagian dari registrasi:
      * - [wasUp]: niat pengguna untuk tersambung saat boot;
-     * - [excludedApps]: pilihan split tunneling milik pengguna. Sebelumnya ikut terhapus,
-     *   sehingga menekan "Daftar ulang" diam-diam menghapus daftar pengecualian yang sudah
-     *   disusun pengguna — dan dialog konfirmasinya tidak mengatakan itu.
+     * - [excludedApps] dan [splitTunnelEnabled]: pilihan split tunneling milik pengguna.
+     *   Sebelumnya daftar pengecualian ikut terhapus, sehingga menekan "Daftar ulang"
+     *   diam-diam menghapus daftar yang sudah disusun pengguna — dan dialog konfirmasinya
+     *   tidak mengatakan itu. Flag enabled ikut dipertahankan agar daftar yang sudah
+     *   dikonfirmasi tidak tiba-tiba berhenti berlaku setelah pendaftaran ulang.
      *
-     * Semuanya ditulis dalam SATU transaksi (`clear()` + ketiga `put` + `commit()`), bukan
+     * Semuanya ditulis dalam SATU transaksi (`clear()` + seluruh `put` + `commit()`), bukan
      * beberapa tulisan terpisah seperti sebelumnya: proses yang mati di antara `clear()`
      * dan penulisan ulang akan menghapus niat dan pengecualian pengguna — persis kelas
      * kegagalan yang [saveRegistration] tutup dengan `commit()`.
@@ -202,10 +221,12 @@ class Prefs private constructor(private val sp: SharedPreferences) {
     fun clear() {
         val keepUp = wasUp
         val keepExcluded = excludedApps
+        val keepSplitTunnel = if (hasSplitTunnelChoice) splitTunnelEnabled else null
         val keepManual = manualEndpoint
         val ed = sp.edit().clear()
         if (keepUp) ed.putBoolean(K_WAS_UP, true)
         if (keepExcluded.isNotEmpty()) ed.putStringSet(K_EXCLUDED, keepExcluded)
+        if (keepSplitTunnel != null) ed.putBoolean(K_SPLIT_ENABLED, keepSplitTunnel)
         if (keepManual != null) ed.putString(K_MANUAL_EP, keepManual)
         pendingEndpoint = null
         if (!ed.commit()) throw StorageException("penyimpanan lokal tidak dapat dibersihkan")
@@ -267,6 +288,7 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         const val K_WARP = "warp_enabled"
         const val K_WAS_UP = "was_up"
         const val K_EXCLUDED = "excluded_apps"
+        const val K_SPLIT_ENABLED = "split_tunnel_enabled"
         const val K_MANUAL_EP = "manual_ep"
         const val K_DOH_EP = "doh_ep"
         const val K_DOH_AT = "doh_at"

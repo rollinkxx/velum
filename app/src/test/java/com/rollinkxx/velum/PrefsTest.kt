@@ -155,6 +155,64 @@ class PrefsTest {
     }
 
     @Test
+    fun splitTunnelIsOffByDefaultAndOldListIsQuarantined() {
+        prefs.excludedApps = setOf("com.example.one")
+
+        assertFalse(prefs.splitTunnelEnabled)
+        assertFalse("flag belum pernah diset", prefs.hasSplitTunnelChoice)
+        assertEquals(
+            setOf("com.example.one"),
+            VelumSplitTunnel.quarantined(prefs.hasSplitTunnelChoice, prefs.excludedApps)
+        )
+    }
+
+    @Test
+    fun enablingSplitTunnelRecordsExplicitChoice() {
+        prefs.splitTunnelEnabled = true
+
+        assertTrue(prefs.splitTunnelEnabled)
+        assertTrue(prefs.hasSplitTunnelChoice)
+        assertEquals(emptySet<String>(), VelumSplitTunnel.quarantined(prefs.hasSplitTunnelChoice, prefs.excludedApps))
+    }
+
+    @Test
+    fun clearPreservesConfirmedSplitTunnelChoice() {
+        prefs.saveRegistration(registration(), "private-key")
+        prefs.excludedApps = setOf("com.example.one")
+        prefs.splitTunnelEnabled = true
+
+        prefs.clear()
+
+        assertTrue(prefs.splitTunnelEnabled)
+        assertTrue(prefs.hasSplitTunnelChoice)
+        assertEquals(setOf("com.example.one"), prefs.excludedApps)
+    }
+
+    @Test
+    fun clearLeavesQuarantinedListUnconfigured() {
+        prefs.saveRegistration(registration(), "private-key")
+        prefs.excludedApps = setOf("com.example.one")
+
+        prefs.clear()
+
+        assertFalse(prefs.splitTunnelEnabled)
+        assertFalse(prefs.hasSplitTunnelChoice)
+        assertEquals(setOf("com.example.one"), prefs.excludedApps)
+    }
+
+    @Test
+    fun clearAllRemovesSplitTunnelChoice() {
+        prefs.excludedApps = setOf("com.example.one")
+        prefs.splitTunnelEnabled = true
+
+        prefs.clearAll()
+
+        assertFalse(prefs.splitTunnelEnabled)
+        assertFalse(prefs.hasSplitTunnelChoice)
+        assertTrue(prefs.excludedApps.isEmpty())
+    }
+
+    @Test
     fun clearAllRemovesRegistrationAndUserOwnedFields() {
         prefs.saveRegistration(registration(), "private-key")
         prefs.wasUp = true
