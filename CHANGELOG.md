@@ -1,4 +1,11 @@
 # Changelog
+## 1.0.35 — 2026-12-20
+### Fixed
+- UI-J-005: v1.0.34 memindahkan ruang kosong kartu LIVE TELEMETRY ke celah antara SESSION LEDGER dan quick actions. Layout kini mengikuti baseline v1.0.32: pada layar >=780dp dan font <=1.15, `cardStack` menyerap sisa tinggi (`0dp + weight=1`), `liveCard` 288dp, dan grafik mengisi kartu (`0dp + weight=1`). Di luar itu tetap kompak dan dapat digulir.
+### Tests
+- `docs/layout-contract.md` dan `DashboardLayoutContractTest` (12 kasus: 4 ukuran x font 1.0/1.3/2.0) menegakkan invariant dan mencegah ruang kosong berpindah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
 ## 1.0.34 — 2026-12-20
 ### Fixed
 - UI-J-004: kartu LIVE TELEMETRY dipaksa `minHeight` 288dp di layar >=700dp, sementara isinya hanya ~129dp, sehingga menyisakan ~159dp ruang kosong. Override `prism_live_height` di `values-h700dp` dihapus; kartu kini mengikuti tinggi konten dengan batas bawah 128dp di semua layar.

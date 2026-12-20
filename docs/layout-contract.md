@@ -1,0 +1,118 @@
+# Kontrak Layout Dashboard
+
+Dokumen ini mengikat perubahan layout dashboard Velum. Tujuannya menghentikan
+siklus rilis yang hanya memindahkan ruang kosong dari satu elemen ke elemen lain.
+
+## Baseline
+
+- Baseline visual: tag `v1.0.32` (commit `26ca2c0fac74cfb27aa2ef726d8586f2ded26637`).
+- Alasan: rilis UI stabil terakhir sebelum perubahan layout 1.0.33 dan 1.0.34.
+- Baseline aksesibilitas: perilaku `ScrollView` dari v1.0.33 tetap berlaku.
+  Kontrak menggabungkan proporsi visual v1.0.32 dengan syarat tidak terpotong
+  pada font besar dan layar pendek.
+
+## Struktur baseline v1.0.32
+
+- Root `LinearLayout` vertikal, padding 20/6/20/4.
+- `cardStack` memakai `layout_height=0dp` + `layout_weight=1`. Ini satu-satunya
+  region fleksibel yang menyerap sisa tinggi layar.
+- `liveCard` memakai tinggi 288dp pada mode baseline; mode kompak memakai
+  `wrap_content` + `minHeight` 128dp.
+- `trafficGraph` memakai `layout_height=0dp` + `layout_weight=1`, sehingga
+  grafik mengisi sisa kartu (sekitar 183dp pada kartu 288dp).
+- `totalCard` memakai `@dimen/prism_ledger_height` (84dp).
+- `quickActions` 48dp, `reset` 28dp, footer `wrap_content`.
+- Tidak ada `Space` weight=1 tambahan di antara kartu dan quick actions.
+
+## Invariant
+
+R1. Pada mode baseline (layar >=780dp dan font <=1.15), hanya `cardStack` yang
+menyerap sisa tinggi (`0dp + weight=1`). Tidak boleh ada spacer berbobot kedua
+yang menciptakan celah ganda.
+
+R2. Pada mode baseline: `liveCard` 288dp +/- 16dp dan `trafficGraph` memakai
+`0dp + weight=1` sehingga mengisi sisa kartu (sekitar 183dp pada perangkat
+nyata).
+
+R3. Pada 360x800 dan font scale 1.0: celah dari bawah `totalCard` ke atas
+`quickActions` <= 68dp. Ambang ukuran lain mengikuti baseline v1.0.32 + 32dp
+(lihat tabel).
+
+R4. Di luar mode baseline (font >=1.3 atau layar <780dp): mode kompak. Tidak ada
+teks atau kontrol terpotong; konten boleh digulir; `trafficGraph` >=48dp;
+`liveCard` memakai `wrap_content + minHeight 128dp`.
+
+R5. `totalCard` minimal 84dp dan tumbuh mengikuti font.
+
+R6. Semua kontrol (`action`, `testAction`, `settingsAction`, `reset`, `version`)
+berada di dalam tinggi `content` (tidak terpotong).
+
+R7. Tidak ada ruang mati lebih dari 8dp di dalam `liveCard` pada font scale 1.0;
+grafik mengisi sisa kartu.
+
+R8. Setiap perubahan layout wajib disertai hasil matriks dan screenshot. Rilis
+hanya dilakukan bila seluruh matriks lulus.
+
+R9. `DashboardLayoutTuner` memilih mode baseline bila `screenHeightDp >= 780`
+dan `fontScale <= 1.15`. Di luar itu dipakai mode kompak.
+
+## Matriks ukuran dan font
+
+| Ukuran | Qualifier Robolectric | Font scale |
+|---|---|---|
+| 360x640 | `w360dp-h640dp` | 1.0, 1.3, 2.0 |
+| 360x800 | `w360dp-h800dp` | 1.0, 1.3, 2.0 |
+| 393x873 | `w393dp-h873dp` | 1.0, 1.3, 2.0 |
+| 412x915 | `w412dp-h915dp` | 1.0, 1.3, 2.0 |
+
+## Anggaran celah baseline
+
+Angka ini dihitung dari XML v1.0.32 (tinggi tetap + satu region fleksibel) dan
+menjadi ambang atas, bukan target untuk diperbesar.
+
+| Ukuran | `liveCard` | `trafficGraph` | Celah bawah ledger |
+|---|---|---|---|
+| 360x800 | 288dp | ~183dp | ~36dp |
+| 393x873 | 288dp | ~183dp | ~109dp |
+| 412x915 | 288dp | ~183dp | ~151dp |
+| 360x640 | 128dp | ~23dp | konten digulir |
+
+Celah pada 393x873 dan 412x915 besar karena baseline v1.0.32 memakai tinggi
+kartu tetap. Kontrak membatasi agar tidak lebih besar dari baseline; kontrak
+tidak menambah celah baru.
+
+## Verifikasi
+
+1. `DashboardLayoutContractTest` mengukur seluruh matriks dan gagal bila ada
+   invariant yang dilanggar. Pesan kegagalan memuat tabel lengkap. Pada mode
+   baseline, test menegakkan struktur (layoutParams); kecocokan piksel dan
+   clipping diverifikasi di emulator/perangkat karena metrik font Robolectric
+   berbeda dari perangkat nyata.
+2. `DashboardScreenshotRobolectricTest` menghasilkan screenshot referensi.
+   Screenshot 393x873 ditambahkan agar perangkat umum tercakup.
+3. Review visual screenshot dilakukan sebelum rilis, bukan sesudah.
+4. Verifikasi perangkat fisik/OEM dicatat terpisah. Bila tidak dijalankan,
+   statusnya NOT RUN, bukan PASS.
+
+
+## Status implementasi per 2026-12-20
+
+1.0.35 memenuhi kontrak:
+
+- `DashboardLayoutTuner` memilih mode baseline (screen >=780dp, font <=1.15)
+  dengan `cardStack` `0dp+weight=1`, `liveCard` 288dp, `trafficGraph`
+  `0dp+weight=1`.
+- Mode kompak + ScrollView dipakai untuk font besar dan layar <780dp.
+- `DashboardLayoutContractTest` 12/12 lulus pada build run
+  [`50648060822`](https://github.com/rollinkxx/velum/actions/runs/50648060822).
+
+Kecocokan piksel dan clipping pada mode baseline tetap harus diverifikasi di
+emulator/perangkat; status perangkat fisik/OEM adalah NOT RUN sampai ada bukti.
+
+## Kebijakan perubahan
+
+- Satu perubahan struktural per siklus. Tidak ada rangkaian patch gejala.
+- Tidak ada rilis yang hanya memindahkan ruang kosong.
+- Temuan residual dicatat di `docs/audits/findings.md` dan tidak memicu rilis
+  baru tanpa perubahan kontrak.
+- Perubahan kontrak harus disetujui maintainer dan disertai alasan terukur.
