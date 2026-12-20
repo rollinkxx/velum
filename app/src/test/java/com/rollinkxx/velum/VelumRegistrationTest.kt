@@ -177,7 +177,7 @@ class VelumRegistrationTest {
     @Test
     fun parse_endpointV4DipakaiBilaAda() {
         val json = "{\"id\":\"d\",\"token\":\"t\",\"config\":{\"interface\":{\"addresses\":{\"v4\":\"172.16.0.2\"}}," +
-            "\"peers\":[{\"public_key\":\"k\",\"endpoint\":{\"v4\":\"162.159.192.1:0\"," +
+            "\"peers\":[{\"public_key\":\"$peerKey\",\"endpoint\":{\"v4\":\"162.159.192.1:0\"," +
             "\"v6\":\"[2606:4700:d0::a29f:c001]:0\",\"host\":\"engage.cloudflareclient.com:2408\"}}]}}"
         assertEquals("162.159.192.1:2408", VelumRegistration.parse(json).endpoint)
     }
