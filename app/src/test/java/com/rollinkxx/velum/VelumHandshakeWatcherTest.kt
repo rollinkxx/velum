@@ -80,6 +80,60 @@ class VelumHandshakeWatcherTest {
     }
 
     @Test
+    fun backwardClockJumpAcceptsNewHandshakeNearCurrentEpoch() {
+        val local = VelumHandshakeWatcher(
+            scheduler = scheduler,
+            nowMs = { System.nanoTime() / 1_000_000L },
+            nowEpochMs = { 500_000L },
+            pollIntervalMs = 5L
+        )
+        val probe = mockk<VelumHandshakeWatcher.HandshakeProbe>()
+        every { probe.latestHandshakeMs() } returns 500_100L
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        local.await(
+            maxWaitMs = 1_000L,
+            baselineHandshakeMs = 1_000_000L,
+            probe = probe,
+            onComplete = {
+                result.set(it)
+                completed.countDown()
+            }
+        )
+
+        assertTrue("handshake setelah jam mundur harus diterima", completed.await(1, TimeUnit.SECONDS))
+        assertTrue(result.get())
+    }
+
+    @Test
+    fun backwardClockJumpRejectsStaleBaseline() {
+        val local = VelumHandshakeWatcher(
+            scheduler = scheduler,
+            nowMs = { System.nanoTime() / 1_000_000L },
+            nowEpochMs = { 500_000L },
+            pollIntervalMs = 5L
+        )
+        val probe = mockk<VelumHandshakeWatcher.HandshakeProbe>()
+        every { probe.latestHandshakeMs() } returns 1_000_000L
+
+        val result = AtomicReference<Boolean>()
+        val completed = CountDownLatch(1)
+        local.await(
+            maxWaitMs = 80L,
+            baselineHandshakeMs = 1_000_000L,
+            probe = probe,
+            onComplete = {
+                result.set(it)
+                completed.countDown()
+            }
+        )
+
+        assertTrue("watcher harus selesai timeout", completed.await(1, TimeUnit.SECONDS))
+        assertFalse("handshake basi tidak boleh diterima", result.get())
+    }
+
+    @Test
     fun cancelPreventsCompletionCallback() {
         val probe = mockk<VelumHandshakeWatcher.HandshakeProbe>()
         every { probe.latestHandshakeMs() } returns 0L

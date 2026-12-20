@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import android.content.Context
+import android.net.VpnService
 import android.os.SystemClock
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
@@ -212,20 +213,36 @@ object VelumTunnel : Tunnel {
         if (newState == Tunnel.State.DOWN) {
             val expected = expectedDownTransitions.consume()
             appContext?.let { ctx ->
-                when (VelumRecoveryDecision.downAction(expected, previous == Tunnel.State.UP)) {
-                    VelumRecoveryDecision.DownAction.NONE -> Unit
-                    VelumRecoveryDecision.DownAction.CANCEL_INTENT -> {
-                        // GoBackend tidak menjatuhkan interface hanya karena jaringan putus;
-                        // DOWN tak diminta saat sebelumnya UP berarti VpnService dihentikan dari
-                        // sistem/Settings. Hormati tindakan itu dan batalkan niat pemulihan.
-                        val cancel = runCatching { cancelIntent(Prefs.of(ctx)) }.getOrNull()
-                        if (cancel != null && !cancel.persisted) {
-                            VelumLog.w(TAG, "niat putus eksternal tidak dapat disimpan")
-                        }
-                        ReconnectMonitor.stop(ctx)
+                val cancelExternalDown = {
+                    // GoBackend tidak menjatuhkan interface hanya karena jaringan putus;
+                    // DOWN tak diminta saat sebelumnya UP berarti VpnService dihentikan dari
+                    // sistem/Settings. Hormati tindakan itu dan batalkan niat pemulihan.
+                    val cancel = runCatching { cancelIntent(Prefs.of(ctx)) }.getOrNull()
+                    if (cancel != null && !cancel.persisted) {
+                        VelumLog.w(TAG, "niat putus eksternal tidak dapat disimpan")
                     }
-                    VelumRecoveryDecision.DownAction.RECOVER ->
-                        ReconnectMonitor.recoverIfNeeded(ctx, VelumRecoveryDecision.Trigger.TUNNEL_DOWN)
+                    ReconnectMonitor.stop(ctx)
+                }
+                when (VelumRecoveryDecision.downAction(
+                    expectedDown = expected,
+                    previousUp = previous == Tunnel.State.UP,
+                    appForeground = VelumApp.isForeground
+                )) {
+                    VelumRecoveryDecision.DownAction.NONE -> Unit
+                    VelumRecoveryDecision.DownAction.CANCEL_INTENT -> cancelExternalDown()
+                    VelumRecoveryDecision.DownAction.RECOVER -> {
+                        // Izin VPN yang dicabut tidak boleh dilawan dengan reconnect.
+                        val canRecover = runCatching { VpnService.prepare(ctx) == null }
+                            .getOrDefault(false)
+                        if (canRecover) {
+                            ReconnectMonitor.recoverIfNeeded(
+                                ctx,
+                                VelumRecoveryDecision.Trigger.TUNNEL_DOWN
+                            )
+                        } else {
+                            cancelExternalDown()
+                        }
+                    }
                 }
             }
         }

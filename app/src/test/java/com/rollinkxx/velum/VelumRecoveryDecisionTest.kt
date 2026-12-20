@@ -78,8 +78,11 @@ class VelumRecoveryDecisionTest {
         assertFalse(should(VelumRecoveryDecision.Trigger.BOOT_OR_UPDATE, registered = false))
     }
 
-    private fun downAction(expectedDown: Boolean, previousUp: Boolean) =
-        VelumRecoveryDecision.downAction(expectedDown, previousUp)
+    private fun downAction(
+        expectedDown: Boolean,
+        previousUp: Boolean,
+        appForeground: Boolean = false
+    ) = VelumRecoveryDecision.downAction(expectedDown, previousUp, appForeground)
 
     @Test
     fun downYangDimintaAplikasiTidakMemicuRecovery() {
@@ -88,8 +91,19 @@ class VelumRecoveryDecisionTest {
     }
 
     @Test
-    fun downEksternalSaatSebelumnyaUpMembatalkanNiat() {
-        assertEquals(VelumRecoveryDecision.DownAction.CANCEL_INTENT, downAction(false, true))
+    fun downEksternalSaatSebelumnyaUpDanAplikasiDilatarMembatalkanNiat() {
+        assertEquals(
+            VelumRecoveryDecision.DownAction.CANCEL_INTENT,
+            downAction(false, true, appForeground = false)
+        )
+    }
+
+    @Test
+    fun downEksternalSaatSebelumnyaUpDanAplikasiTerlihatMemulihkan() {
+        assertEquals(
+            VelumRecoveryDecision.DownAction.RECOVER,
+            downAction(false, true, appForeground = true)
+        )
     }
 
     @Test

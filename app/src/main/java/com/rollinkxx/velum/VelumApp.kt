@@ -1,6 +1,8 @@
 package com.rollinkxx.velum
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 
 /**
  * Titik masuk proses. Satu-satunya alasan kelas ini ada: callback Always-on VPN milik
@@ -13,5 +15,35 @@ class VelumApp : Application() {
     override fun onCreate() {
         super.onCreate()
         VelumAlwaysOn.install(this)
+        registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            private var started = 0
+
+            override fun onActivityStarted(activity: Activity) {
+                started++
+                isForeground = true
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                started = (started - 1).coerceAtLeast(0)
+                isForeground = started > 0
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
+    companion object {
+        /**
+         * Apakah ada Activity yang sedang terlihat. Dipakai untuk membedakan kegagalan
+         * backend saat pengguna memakai aplikasi dari penghentian VPN di Settings saat
+         * aplikasi di latar (FA-01).
+         */
+        @Volatile
+        var isForeground: Boolean = false
+            internal set
     }
 }

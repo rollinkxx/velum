@@ -20,7 +20,9 @@ aplikasi; pembaruan dipasang dari GitHub Releases melalui installer Android.
 **Always-on VPN** didukung melalui layanan VPN sistem: bila pengguna
 mengaktifkannya di Settings, Android memulai `VpnService` dan Velum menyambung
 dengan registrasi yang tersimpan. Tanpa Always-on, Velum tidak menyambung sendiri
-setelah perangkat di-boot.
+setelah perangkat di-boot. Selama aplikasi terlihat, Velum boleh mencoba
+memulihkan tunnel sekali bila koneksi terputus tak terduga; pemulihan ini tidak
+berjalan saat aplikasi di latar.
 
 ## Data yang disimpan di perangkat
 
