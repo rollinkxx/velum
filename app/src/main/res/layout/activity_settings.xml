@@ -132,6 +132,17 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/splitTunnelError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:accessibilityLiveRegion="polite"
+            android:lineSpacingMultiplier="1.2"
+            android:textColor="@color/prism_amber"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/splitTunnelQuarantine"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

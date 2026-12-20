@@ -1,4 +1,17 @@
 # Changelog
+## 1.0.38 — 2026-12-20
+### Fixed
+- `AUD-EXCL-002`: kegagalan restart tunnel setelah perubahan split tunnel tidak lagi senyap. Bila `VelumTunnel.restart` gagal pada langkah UP, `SettingsActivity` (sakelar) dan `AppExclusionActivity` (Simpan) menampilkan pesan "Gagal menerapkan split tunnel; sambungan mungkin terputus. Sambungkan ulang bila perlu.", lalu membaca ulang state nyata lewat `VelumTunnel.refreshState`. Rekonsiliasi itu juga menjalankan pemulihan aman yang sudah ada bila izin VPN masih dipegang; bila izin dicabut, niat sambung dibatalkan alih-alih dipaksa.
+- Restart dijalankan pada `VelumAsync.worker` (proses-scoped, satu thread) alih-alih executor milik Activity, sehingga tidak ada `RejectedExecutionException` atau pemotongan saat Activity ditutup, dan dua restart tidak bertumpuk.
+- Restart dilewati bila pengecualian efektif tidak berubah (mis. menyalakan sakelar saat daftar kosong). Helper murni `SplitTunnelRestart.requiresRestart` menguji keputusan ini.
+- Status layar Pengaturan memakai frasa "Berlaku saat tersambung" ketika tunnel DOWN, sehingga UI tidak mengklaim split tunnel aktif saat tidak tersambung.
+### Tests
+- Unit `SplitTunnelRestartTest`: keputusan restart (daftar kosong, tunnel DOWN, perubahan efektif), urutan restart + rekonsiliasi, jalur gagal tetap merekonsiliasi, dan pemetaan hasil ke pesan.
+- Robolectric `SettingsActivityTest`/`AppExclusionActivityTest`: seam `SplitTunnelRestart.restartOverride` melempar exception; UI menampilkan pesan gagal, `refreshState` dipanggil, dan daftar kosong tidak memicu restart.
+### Docs
+- Ledger `docs/audits/findings.md` mencatat `AUD-EXCL-002` beserta bukti dan remediasi.
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, network security policy, atau default split tunnel (tetap OFF).
+
 ## 1.0.37 — 2026-12-20
 ### Added
 - Layar Pengaturan dalam aplikasi: tombol "Pengaturan" di dashboard kini membuka `SettingsActivity`, bukan langsung pengaturan VPN sistem. Pintasan lama (`ACTION_VPN_SETTINGS` dengan fallback `ACTION_SETTINGS`, pesan `err_no_settings`) tetap tersedia di layar itu.
