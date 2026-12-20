@@ -6,7 +6,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 class PrefsTest {
     private val storage = FakeSharedPreferences()
@@ -87,7 +86,6 @@ class PrefsTest {
         prefs.saveRegistration(registration(), "private-key")
         prefs.wasUp = true
         prefs.excludedApps = setOf("com.example.one", "com.example.two")
-        prefs.writeBootRecord("OK|800|123")
         prefs.manualEndpoint = "162.159.193.1:2408"
 
         prefs.clear()
@@ -102,7 +100,6 @@ class PrefsTest {
         assertFalse(prefs.warpEnabled)
         assertTrue(prefs.wasUp)
         assertEquals(setOf("com.example.one", "com.example.two"), prefs.excludedApps)
-        assertEquals("OK|800|123", prefs.bootRecord)
         assertEquals("162.159.193.1:2408", prefs.manualEndpoint)
     }
 
@@ -155,7 +152,6 @@ class PrefsTest {
         storage.failCommit = true
 
         assertFalse(prefs.setWasUpDurable(true))
-        assertThrows(IOException::class.java) { prefs.writeBootRecordDurable("OK|1|2") }
     }
 
     @Test

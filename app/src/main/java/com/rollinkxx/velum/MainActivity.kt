@@ -128,6 +128,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             // pemulihan (bukan crash) dan jangan biarkan lifecycle menyentuh controller.
             storageFailed = true
             VelumLog.w("Velum", "penyimpanan aman tidak tersedia saat start", e)
+            showKeystoreFailure()
+            return
+        } catch (e: StorageException) {
+            // Migrasi/IO lokal gagal: bukan alasan menyuruh pengguna mendaftar ulang.
+            storageFailed = true
+            VelumLog.w("Velum", "penyimpanan lokal bermasalah saat start", e)
             showStorageFailure()
             return
         }
@@ -195,10 +201,19 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         statsHandler.removeCallbacks(dashboardTicker)
     }
 
-    private fun showStorageFailure() {
+    private fun showKeystoreFailure() {
         AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
             .setTitle(R.string.err_keystore_title)
             .setMessage(R.string.err_keystore_body)
+            .setCancelable(false)
+            .setPositiveButton(R.string.btn_close_app) { _, _ -> finish() }
+            .show()
+    }
+
+    private fun showStorageFailure() {
+        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+            .setTitle(R.string.err_storage_title)
+            .setMessage(R.string.err_storage)
             .setCancelable(false)
             .setPositiveButton(R.string.btn_close_app) { _, _ -> finish() }
             .show()
@@ -457,7 +472,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         if (controller.connectionState == ConnectionUiState.DISCONNECTING) {
             updateLiveBadge(isLive = false)
             if (session.available) {
-                updateTrafficLabels(session.reading, 0L, 0L)
+                updateTrafficLabels(session.reading, 0L, 0L, recordSample = false)
             } else {
                 showUnavailableTraffic()
             }
@@ -495,7 +510,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 updateTrafficLabels(
                     currentSession.reading,
                     currentSession.reading.rxBytesPerSecond,
-                    currentSession.reading.txBytesPerSecond
+                    currentSession.reading.txBytesPerSecond,
+                    recordSample = true
                 )
             } else {
                 showUnavailableTraffic()
@@ -521,7 +537,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             durationView.setText(R.string.ui_duration_zero)
             ledgerStatusView.setText(R.string.ui_ledger_finished)
             if (currentSession.available) {
-                updateTrafficLabels(currentSession.reading, 0L, 0L)
+                updateTrafficLabels(currentSession.reading, 0L, 0L, recordSample = false)
             } else {
                 showUnavailableTraffic()
             }
@@ -531,7 +547,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private fun updateTrafficLabels(
         reading: VelumTrafficReading,
         downloadRate: Long,
-        uploadRate: Long
+        uploadRate: Long,
+        recordSample: Boolean
     ) {
         rxSpeedView.text = formatRate(downloadRate)
         txSpeedView.text = formatRate(uploadRate)
@@ -548,7 +565,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             if (VelumTrafficSession.snapshot().active) R.string.ui_ledger_active else R.string.ui_ledger_finished
         )
         updateLiveBar(downloadRate, uploadRate)
-        trafficView.addSample(downloadRate, uploadRate)
+        // Saat terputus, ticker tidak boleh mengisi grafik dengan sampel nol: keadaan
+        // kosong "MENUNGGU TELEMETRI" harus tetap terlihat (FA-04).
+        if (recordSample) trafficView.addSample(downloadRate, uploadRate)
         val stats = trafficView.stats()
         if (stats.sampleCount > 0) {
             rxPeakView.text = getString(R.string.ui_peak_value, formatRate(reading.peakRxBytesPerSecond))

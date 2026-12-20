@@ -72,18 +72,29 @@ object VelumRegistration {
         val addresses = iface.optJSONObject("addresses") ?: throw BadResponse("interface tanpa objek addresses")
         val peers = config.optJSONArray("peers") ?: throw BadResponse("config tanpa array peers")
         val peer = peers.optJSONObject(0) ?: throw BadResponse("config tanpa peer pertama")
+        val v4 = addresses.wajib("v4")
+        if (!VelumFormat.isIpv4(v4)) throw BadResponse("address v4 tidak sah")
+        val v6 = addresses.optString("v6", "").trim().takeIf { it.isNotBlank() }
+        if (v6 != null && !VelumFormat.isIpv6(v6)) throw BadResponse("address v6 tidak sah")
+        val peerKey = peer.wajib("public_key")
+        if (!isWireGuardKey(peerKey)) throw BadResponse("public_key tidak sah")
         return Result(
             id = root.wajib("id"),
             token = root.wajib("token"),
-            addressV4 = addresses.wajib("v4"),
-            addressV6 = addresses.optString("v6", "").takeIf { it.isNotBlank() },
-            peerPublicKey = peer.wajib("public_key"),
+            addressV4 = v4,
+            addressV6 = v6,
+            peerPublicKey = peerKey,
             endpoint = pickEndpoint(
                 v4Raw = peer.optJSONObject("endpoint")?.optString("v4", ""),
                 host = peer.optJSONObject("endpoint")?.optString("host", "")
             )
         )
     }
+
+    /** Kunci WireGuard 32 byte dalam Base64 selalu 44 karakter dengan satu '=' di akhir. */
+    private fun isWireGuardKey(value: String): Boolean =
+        value.length == 44 && value.endsWith("=") &&
+            value.dropLast(1).all { it.isLetterOrDigit() || it == '+' || it == '/' }
 
     /**
      * Memilih endpoint registrasi seperti klien resmi: bila respons membawa `endpoint.v4`

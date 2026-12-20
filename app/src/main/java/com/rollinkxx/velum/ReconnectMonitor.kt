@@ -20,6 +20,9 @@ import java.util.concurrent.TimeUnit
  * ditangani [VelumHandshakeWatcher], sedangkan backoff ditangani scheduler satu thread.
  * Dengan demikian worker tidak tertahan oleh sleep atau polling handshake selama beberapa
  * detik, tetapi claim dan generation intent tetap menjadi pagar correctness.
+ *
+ * Claim recovery memakai token kepemilikan: operasi yang lebih baru tidak dapat dilepas
+ * oleh operasi lama (F-11).
  */
 object ReconnectMonitor {
     private const val TAG = "Velum"
@@ -62,6 +65,10 @@ object ReconnectMonitor {
         true
     } catch (_: RejectedExecutionException) {
         false
+    }
+
+    private fun releaseClaim(token: Long) {
+        bouncing.release(token)
     }
 
     /** Apakah callback default-network sedang terdaftar. */
@@ -107,6 +114,7 @@ object ReconnectMonitor {
         val ulang: ScheduledFuture<*>?
         val pekerja: ExecutorService?
         val penjadwal: ScheduledExecutorService?
+        val token: Long
         synchronized(this) {
             cb = callback
             callback = null
@@ -119,6 +127,7 @@ object ReconnectMonitor {
             penjadwal = retryScheduler
             retryScheduler = null
             asyncConnection = null
+            token = bouncing.currentToken()
         }
         if (cb != null) {
             try {
@@ -133,13 +142,15 @@ object ReconnectMonitor {
         ulang?.cancel(false)
         pekerja?.shutdownNow()
         penjadwal?.shutdownNow()
-        bouncing.release()
+        // Hanya melepas claim yang terlihat saat snapshot; claim pemilik baru diabaikan.
+        bouncing.release(token)
     }
 
     /** Menjadwalkan recovery untuk event lifecycle/tunnel-down. */
     fun recoverIfNeeded(context: Context, trigger: VelumRecoveryDecision.Trigger) {
         val app = context.applicationContext
-        if (!bouncing.tryClaim()) return
+        val token = bouncing.tryClaim()
+        if (token == 0L) return
         lastBounceMs = SystemClock.elapsedRealtime()
         val gen = VelumTunnel.currentIntent
         if (!submit {
@@ -148,7 +159,11 @@ object ReconnectMonitor {
                     Prefs.of(app)
                 } catch (e: KeystoreUnavailableException) {
                     VelumLog.w(TAG, "recovery dibatalkan: penyimpanan aman tidak tersedia", e)
-                    bouncing.release()
+                    releaseClaim(token)
+                    return@submit
+                } catch (e: StorageException) {
+                    VelumLog.w(TAG, "recovery dibatalkan: penyimpanan lokal bermasalah", e)
+                    releaseClaim(token)
                     return@submit
                 }
                 VelumTunnel.refreshState(app)
@@ -161,22 +176,22 @@ object ReconnectMonitor {
                     intentStale = VelumTunnel.intentStale(gen)
                 )
                 if (!should) {
-                    bouncing.release()
+                    releaseClaim(token)
                     return@submit
                 }
                 if (VelumTunnel.state != com.wireguard.android.backend.Tunnel.State.UP) {
-                    startAsyncConnect(app, prefs, gen)
+                    startAsyncConnect(app, prefs, gen, token)
                 } else if (trigger == VelumRecoveryDecision.Trigger.NETWORK) {
-                    startAsyncBounce(app, prefs, gen)
+                    startAsyncBounce(app, prefs, gen, token)
                 } else {
-                    bouncing.release()
+                    releaseClaim(token)
                 }
             } catch (e: Exception) {
                 VelumLog.w(TAG, "recovery otomatis gagal", e)
-                bouncing.release()
+                releaseClaim(token)
             }
         }) {
-            bouncing.release()
+            releaseClaim(token)
         }
     }
 
@@ -195,7 +210,9 @@ object ReconnectMonitor {
             return
         }
         val now = SystemClock.elapsedRealtime()
-        if (now - lastBounceMs < DEBOUNCE_MS || !bouncing.tryClaim()) return
+        if (now - lastBounceMs < DEBOUNCE_MS) return
+        val token = bouncing.tryClaim()
+        if (token == 0L) return
         lastBounceMs = now
         val gen = VelumTunnel.currentIntent
         if (!submit {
@@ -204,25 +221,29 @@ object ReconnectMonitor {
                     Prefs.of(app)
                 } catch (e: KeystoreUnavailableException) {
                     VelumLog.w(TAG, "pantulan dibatalkan: penyimpanan aman tidak tersedia", e)
-                    bouncing.release()
+                    releaseClaim(token)
+                    return@submit
+                } catch (e: StorageException) {
+                    VelumLog.w(TAG, "pantulan dibatalkan: penyimpanan lokal bermasalah", e)
+                    releaseClaim(token)
                     return@submit
                 }
                 if (!prefs.wasUp || !prefs.isRegistered || VelumTunnel.intentStale(gen)) {
-                    bouncing.release()
+                    releaseClaim(token)
                     return@submit
                 }
                 if (VelumTunnel.state != com.wireguard.android.backend.Tunnel.State.UP) {
-                    startAsyncConnect(app, prefs, gen)
+                    startAsyncConnect(app, prefs, gen, token)
                 } else {
                     VelumLog.i(TAG, "jaringan $reason: memantul tunnel")
-                    startAsyncBounce(app, prefs, gen)
+                    startAsyncBounce(app, prefs, gen, token)
                 }
             } catch (e: Exception) {
                 VelumLog.w(TAG, "pantulan jaringan gagal dimulai", e)
-                bouncing.release()
+                releaseClaim(token)
             }
         }) {
-            bouncing.release()
+            releaseClaim(token)
         }
     }
 
@@ -230,17 +251,19 @@ object ReconnectMonitor {
         Prefs.of(app).wasUp
     } catch (_: KeystoreUnavailableException) {
         false
+    } catch (_: StorageException) {
+        false
     }
 
     /** EndpointProbe.refresh tetap blocking, tetapi hanya dijalankan pada recovery worker. */
-    private fun startAsyncConnect(app: Context, prefs: Prefs, gen: Int) {
+    private fun startAsyncConnect(app: Context, prefs: Prefs, gen: Int, token: Long) {
         if (!wasUpSafe(app) || VelumTunnel.intentStale(gen) || VpnService.prepare(app) != null) {
-            bouncing.release()
+            releaseClaim(token)
             return
         }
         EndpointProbe.refresh(prefs)
         if (VelumTunnel.intentStale(gen)) {
-            bouncing.release()
+            releaseClaim(token)
             return
         }
         activeConnection = connection().connect(
@@ -260,68 +283,74 @@ object ReconnectMonitor {
                 runCatching { VelumTunnel.down(app) }
             }
             if (!connected) VelumLog.w(TAG, "sambung ulang latar gagal: handshake tidak terbukti")
-            bouncing.release()
+            releaseClaim(token)
         }
     }
 
     /** Down + retry terjadwal; tidak ada sleep pada worker. */
-    private fun startAsyncBounce(app: Context, prefs: Prefs, gen: Int) {
+    private fun startAsyncBounce(app: Context, prefs: Prefs, gen: Int, token: Long) {
         if (VelumTunnel.intentStale(gen)) {
-            bouncing.release()
+            releaseClaim(token)
             return
         }
         runCatching { VelumTunnel.down(app) }
             .onFailure {
                 VelumLog.w(TAG, "gagal mematikan tunnel sebelum pantulan", it)
-                bouncing.release()
+                releaseClaim(token)
             }
-            .onSuccess { scheduleBounceAttempt(app, prefs, gen, 0) }
+            .onSuccess { scheduleBounceAttempt(app, prefs, gen, 0, token) }
     }
 
     private fun scheduleBounceAttempt(
         app: Context,
         prefs: Prefs,
         gen: Int,
-        index: Int
+        index: Int,
+        token: Long
     ) {
         if (index >= BACKOFF_MS.size || VelumTunnel.intentStale(gen) || !wasUpSafe(app)) {
             if (index >= BACKOFF_MS.size) {
                 VelumLog.w(TAG, "pantulan tunnel menyerah setelah ${BACKOFF_MS.size} percobaan")
             }
-            bouncing.release()
+            releaseClaim(token)
             return
         }
         try {
             activeRetry = retryScheduler().schedule(
                 {
                     submit {
-                        if (VelumTunnel.intentStale(gen) || !wasUpSafe(app)) {
-                            bouncing.release()
-                            return@submit
-                        }
-                        VelumTunnel.refreshState(app)
-                        if (VelumTunnel.state == com.wireguard.android.backend.Tunnel.State.UP) {
-                            bouncing.release()
-                            return@submit
-                        }
-                        EndpointProbe.refresh(prefs)
-                        activeConnection = connection().reconnect(
-                            context = app,
-                            prefs = prefs,
-                            maxWaitMs = VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS,
-                            externallyCancelled = { VelumTunnel.intentStale(gen) }
-                        ) { connected ->
-                            activeConnection = null
-                            if (connected && !VelumTunnel.intentStale(gen)) {
-                                lastBounceMs = SystemClock.elapsedRealtime()
-                                VelumLog.i(TAG, "pantulan tunnel berhasil")
-                                bouncing.release()
-                            } else if (index + 1 < BACKOFF_MS.size) {
-                                scheduleBounceAttempt(app, prefs, gen, index + 1)
-                            } else {
-                                VelumLog.w(TAG, "pantulan tunnel menyerah setelah ${BACKOFF_MS.size} percobaan")
-                                bouncing.release()
+                        try {
+                            if (VelumTunnel.intentStale(gen) || !wasUpSafe(app)) {
+                                releaseClaim(token)
+                                return@submit
                             }
+                            VelumTunnel.refreshState(app)
+                            if (VelumTunnel.state == com.wireguard.android.backend.Tunnel.State.UP) {
+                                releaseClaim(token)
+                                return@submit
+                            }
+                            EndpointProbe.refresh(prefs)
+                            activeConnection = connection().reconnect(
+                                context = app,
+                                prefs = prefs,
+                                maxWaitMs = VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS,
+                                externallyCancelled = { VelumTunnel.intentStale(gen) }
+                            ) { connected ->
+                                activeConnection = null
+                                if (connected && !VelumTunnel.intentStale(gen)) {
+                                    lastBounceMs = SystemClock.elapsedRealtime()
+                                    VelumLog.i(TAG, "pantulan tunnel berhasil")
+                                    releaseClaim(token)
+                                } else if (index + 1 < BACKOFF_MS.size) {
+                                    scheduleBounceAttempt(app, prefs, gen, index + 1, token)
+                                } else {
+                                    VelumLog.w(TAG, "pantulan tunnel menyerah setelah ${BACKOFF_MS.size} percobaan")
+                                    releaseClaim(token)
+                                }
+                            }
+                        } catch (e: Exception) {
+                            VelumLog.w(TAG, "pantulan tunnel gagal dimulai", e)
+                            releaseClaim(token)
                         }
                     }
                 },
@@ -329,7 +358,7 @@ object ReconnectMonitor {
                 TimeUnit.MILLISECONDS
             )
         } catch (_: RejectedExecutionException) {
-            bouncing.release()
+            releaseClaim(token)
         }
     }
 }

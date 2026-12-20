@@ -1,4 +1,18 @@
 # Changelog
+## 1.0.32 — 2026-12-29
+### Fixed
+- F-11: claim recovery memakai token pemilik; operasi lama tidak dapat melepas claim pemilik baru.
+- F-12: baseline handshake tidak lagi memakai `max(latest, now)`, sehingga jam perangkat yang melompat ke depan tidak memblokir handshake sah.
+- FA-02: kegagalan migrasi/IO penyimpanan tidak lagi dilaporkan sebagai kegagalan Keystore; UI menampilkan pesan penyimpanan lokal.
+- FA-03: respons registrasi memvalidasi format alamat IPv4/IPv6 dan kunci publik WireGuard sebelum disimpan.
+- FA-04: ticker tidak lagi mengisi grafik dengan sampel nol saat terputus.
+- FA-05: kandidat DoH disaring ke ingress WARP sebelum disimpan.
+### Changed
+- Menghapus subsistem boot mati (`BootReceiver`, `VelumDiagnostics`) dan kode mati (`VelumRate`, `VelumTrafficDecision`, `resumeIfNeeded`, `reset`, `runStats`, `runAlwaysOnState`, field update lama).
+- Tidak ada perubahan pada jalur registrasi WARP, WireGuard, certificate pinning, atau network security policy selain validasi respons dan filter kandidat DoH.
+### Tests
+- Test token claim (release basi diabaikan), baseline jam maju, validasi registrasi, dan Prefs tanpa boot record.
+
 ## 1.0.31 — 2026-12-28
 ### Fixed
 - Sampel statistik yang di-suppress setelah resume/background, saat statistik tidak tersedia, atau saat disconnect tidak lagi membuat `Rata-rata` lebih besar dari `Puncak`.
