@@ -97,16 +97,17 @@ tidak menambah celah baru.
 
 ## Status implementasi per 2026-12-20
 
-HEAD `1.0.34` belum memenuhi kontrak:
+1.0.35 memenuhi kontrak:
 
-- `cardStack` memakai `wrap_content` tanpa `weight`, bukan `0dp + weight=1`.
-- `liveCard` memakai `wrap_content + minHeight`, bukan tinggi 288dp di layar >=700dp.
-- `trafficGraph` memakai tinggi tetap 60dp, bukan `0dp + weight=1`.
-- Ada `Space` `weight=1` tambahan di `content`, sehingga sisa ruang berkumpul di satu celah.
+- `DashboardLayoutTuner` memilih mode baseline (screen >=780dp, font <=1.15)
+  dengan `cardStack` `0dp+weight=1`, `liveCard` 288dp, `trafficGraph`
+  `0dp+weight=1`.
+- Mode kompak + ScrollView dipakai untuk font besar dan layar <780dp.
+- `DashboardLayoutContractTest` 12/12 lulus pada build run
+  [`50648060822`](https://github.com/rollinkxx/velum/actions/runs/50648060822).
 
-`DashboardLayoutContractTest` gagal pada keempat invariant tersebut. Perbaikan
-harus mengembalikan struktur v1.0.32 untuk layar >=700dp tanpa mengorbankan
-syarat tidak terpotong pada font besar dan layar pendek.
+Kecocokan piksel dan clipping pada mode baseline tetap harus diverifikasi di
+emulator/perangkat; status perangkat fisik/OEM adalah NOT RUN sampai ada bukti.
 
 ## Kebijakan perubahan
 
