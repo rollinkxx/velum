@@ -65,7 +65,7 @@
 
                     </LinearLayout>
 
-                    <com.rollinkxx.velum.PrismTrafficView ns0:id="@+id/trafficGraph" ns0:layout_width="match_parent" ns0:layout_height="24dp" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_graph_aria" ns0:minHeight="24dp" />
+                    <com.rollinkxx.velum.PrismTrafficView ns0:id="@+id/trafficGraph" ns0:layout_width="match_parent" ns0:layout_height="60dp" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_graph_aria" ns0:minHeight="60dp" />
 
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:baselineAligned="false" ns0:minHeight="58dp" ns0:orientation="horizontal">
 

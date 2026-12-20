@@ -1,4 +1,12 @@
 # Changelog
+## 1.0.34 — 2026-12-20
+### Fixed
+- UI-J-004: kartu LIVE TELEMETRY dipaksa `minHeight` 288dp di layar >=700dp, sementara isinya hanya ~129dp, sehingga menyisakan ~159dp ruang kosong. Override `prism_live_height` di `values-h700dp` dihapus; kartu kini mengikuti tinggi konten dengan batas bawah 128dp di semua layar.
+- Grafik telemetri dinaikkan dari 24dp ke 60dp agar terbaca.
+### Tests
+- Regression test `liveCardStaysCompactOnTallViewport` pada `w360dp-h800dp`: tinggi kartu <= 200dp dan grafik >= 48dp.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
 ## 1.0.33 — 2026-12-30
 ### Fixed
 - FA-01: DOWN tak terduga saat aplikasi terlihat kini memicu satu pemulihan dengan backoff; DOWN saat aplikasi di latar tetap membatalkan niat, dan izin VPN yang dicabut tidak dilawan.
