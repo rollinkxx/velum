@@ -354,8 +354,11 @@ object VelumTunnel : Tunnel {
     }
 
     private fun buildConfig(context: Context, prefs: Prefs): Config {
+        // Gagal cepat dengan pesan jelas bila registrasi tidak lengkap; jangan pernah
+        // menulis "null/32" atau alamat kosong ke konfigurasi WireGuard.
+        val v4 = requireNotNull(prefs.addressV4) { "alamat IPv4 registrasi kosong" }
         val addresses = buildString {
-            append(prefs.addressV4).append("/32")
+            append(v4).append("/32")
             prefs.addressV6?.takeIf { it.isNotEmpty() }?.let { append(", ").append(it).append("/128") }
         }
         val ifaceBuilder = Interface.Builder()

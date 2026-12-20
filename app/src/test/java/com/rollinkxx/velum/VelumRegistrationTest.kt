@@ -115,6 +115,27 @@ class VelumRegistrationTest {
     }
 
     @Test(expected = VelumRegistration.BadResponse::class)
+    fun alamatV4Loopback_ditolak() {
+        VelumRegistration.parse(jsonLengkap().replace("172.16.0.2", "127.0.0.1"))
+    }
+
+    @Test(expected = VelumRegistration.BadResponse::class)
+    fun alamatV4TidakTentu_ditolak() {
+        VelumRegistration.parse(jsonLengkap().replace("172.16.0.2", "0.0.0.0"))
+    }
+
+    @Test(expected = VelumRegistration.BadResponse::class)
+    fun publicKeyUnicodeLetter_ditolak() {
+        // Huruf non-ASCII lolos `Char.isLetterOrDigit()` tetapi bukan Base64 sah.
+        VelumRegistration.parse(jsonLengkap().replace(peerKey, "é".repeat(43) + "="))
+    }
+
+    @Test(expected = VelumRegistration.BadResponse::class)
+    fun publicKeyTanpaPadding_ditolak() {
+        VelumRegistration.parse(jsonLengkap().replace(peerKey, "A".repeat(44)))
+    }
+
+    @Test(expected = VelumRegistration.BadResponse::class)
     fun alamatV6TidakSah_ditolak() {
         VelumRegistration.parse(jsonLengkap(v6 = "bukan-ipv6"))
     }
