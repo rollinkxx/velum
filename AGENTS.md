@@ -20,9 +20,9 @@
 
 - Latest forensic audit: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
   (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
-  `v1.0.32` dan `v1.0.33`). Temuan terbuka: `F-17` (ingress hardcoded, risiko
-  operasional). `FA-01`, `FA-07`/`UI-J-003`, `F-12` residual, `FA-02..FA-06`,
-  `F-11`, `AUD-BOOT-DEAD-001`, dan `MNT-DEAD-004` diperbaiki.
+  `v1.0.32`, `v1.0.33`, dan `v1.0.34`). Temuan terbuka: `F-17` (ingress hardcoded,
+  risiko operasional). `FA-01`, `FA-07`/`UI-J-003`, `UI-J-004`, `F-12` residual,
+  `FA-02..FA-06`, `F-11`, `AUD-BOOT-DEAD-001`, dan `MNT-DEAD-004` diperbaiki.
 - Audit forensik sebelumnya: `docs/audits/2026-12-16-v1.0.6-forensic-audit.md`
   (audit delta v1.0.6 pada kode `e1f587b651e4ec536ed39cb83551b0d31ae5ddd6`, HEAD
   `1d0100e20697ce36af7f47145603e27bc7262ceb`).
@@ -30,12 +30,13 @@
   (audited `main` @ `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`, sumber `v1.0.4`;
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
-- Audited commit terbaru: `96a5a32ce981bf1e50050c6480f39abf0343030f`
-- Current source version: `1.0.33` (`versionCode=68`), dirilis sebagai `v1.0.33`.
-- Latest public release: `v1.0.33` (commit `96a5a32ce981bf1e50050c6480f39abf0343030f`,
-  tag `v1.0.33`, publish run `50595437795`). Gate rilis pada SHA tag: build
-  `50594754667`, infra `50594754818`, VPN integration `50594754629`, provenance AAR
-  `50594754682`, device matrix `50594754625`. Rilis sebelumnya `v1.0.32` memakai
+- Audited commit terbaru: `9c3710c601c4d19bddc938a186a13b6c6b385f36`
+- Current source version: `1.0.34` (`versionCode=69`), dirilis sebagai `v1.0.34`.
+- Latest public release: `v1.0.34` (commit `9c3710c601c4d19bddc938a186a13b6c6b385f36`,
+  tag `v1.0.34`, publish run `50635982639`). Gate rilis pada SHA tag: build
+  `50634893985`, infra `50634894430`, VPN integration `50634894013`, provenance AAR
+  `50634894057`, device matrix `50634893997`. Rilis sebelumnya `v1.0.33` memakai
+  commit `96a5a32ce981bf1e50050c6480f39abf0343030f`; `v1.0.32` memakai
   commit `26ca2c0fac74cfb27aa2ef726d8586f2ded26637`; `v1.0.31` memakai
   commit `82f0c024c6eaca8c81ae96da4aa2a6f5a45bf48a`; `v1.0.30` memakai
   commit `ca1e9c3e271d6399a7e33f1177eb7d85b01b3447`; `v1.0.29` memakai
@@ -57,6 +58,9 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
+- UI v1.0.34: kartu LIVE TELEMETRY memakai `wrap_content` + `minHeight` 128dp di
+  semua layar (override 288dp di `values-h700dp` dihapus) dan grafik 60dp; regression
+  test `liveCardStaysCompactOnTallViewport` memastikan tidak ada ruang mati.
 - UI v1.0.31: **Obsidian Prism** — orb kaca 3D (`PremiumOrbView`), panel kaca
   obsidian, aksen champagne/jade/ice, telemetri `PrismTrafficView` dengan
   current/puncak/rata-rata 60 detik, quick action Uji/Pengaturan, dan animasi yang
