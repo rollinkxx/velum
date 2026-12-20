@@ -9,6 +9,13 @@ import java.util.concurrent.TimeUnit
 object VelumConnectionContract {
     const val HANDSHAKE_WAIT_MS = 8_000L
 
+    /**
+     * Toleransi jam dinding untuk handshake yang datang setelah jam perangkat mundur.
+     * Backend memberi timestamp epoch, bukan monotonic, jadi selisih kecil antara
+     * timestamp handshake dan jam sekarang tetap harus diterima.
+     */
+    const val CLOCK_SKEW_TOLERANCE_MS = 5 * 60_000L
+
     private val handshakeWatcher by lazy { VelumHandshakeWatcher.production() }
 
     fun accepted(tunnelUp: Boolean, handshakeReady: Boolean, intentStale: Boolean): Boolean =
@@ -121,9 +128,25 @@ object VelumConnectionContract {
         }
     }
 
-    /** Timestamp lama tidak boleh mengesahkan endpoint/sesi yang baru dibangun. */
-    fun isFreshHandshake(latestHandshakeMs: Long, baselineHandshakeMs: Long): Boolean =
-        latestHandshakeMs > 0L && latestHandshakeMs > baselineHandshakeMs
+    /**
+     * Timestamp lama tidak boleh mengesahkan endpoint/sesi yang baru dibangun.
+     *
+     * Jalur normal: handshake baru harus lebih besar dari baseline. Bila jam perangkat
+     * mundur, handshake baru dapat memiliki epoch di bawah baseline lama; nilai itu
+     * diterima hanya bila berbeda dari baseline dan masih dekat dengan jam sekarang
+     * (toleransi [CLOCK_SKEW_TOLERANCE_MS]). Handshake basi yang sama dengan baseline
+     * tetap ditolak.
+     */
+    fun isFreshHandshake(
+        latestHandshakeMs: Long,
+        baselineHandshakeMs: Long,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (latestHandshakeMs <= 0L) return false
+        if (latestHandshakeMs > baselineHandshakeMs) return true
+        return latestHandshakeMs != baselineHandshakeMs &&
+            latestHandshakeMs >= nowEpochMs - CLOCK_SKEW_TOLERANCE_MS
+    }
 
     /**
      * Baseline sesi baru.

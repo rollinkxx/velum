@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
-<LinearLayout xmlns:ns0="http://schemas.android.com/apk/res/android" ns0:id="@+id/root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:background="@drawable/bg_prism_obsidian" ns0:clipToPadding="false" ns0:orientation="vertical" ns0:paddingStart="20dp" ns0:paddingTop="6dp" ns0:paddingEnd="20dp" ns0:paddingBottom="4dp">
+<ScrollView xmlns:ns0="http://schemas.android.com/apk/res/android" ns0:id="@+id/root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:background="@drawable/bg_prism_obsidian" ns0:fillViewport="true" ns0:overScrollMode="never" ns0:paddingStart="20dp" ns0:paddingTop="6dp" ns0:paddingEnd="20dp" ns0:paddingBottom="4dp" ns0:scrollbars="none">
 
-    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+    <LinearLayout ns0:id="@+id/content" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical">
 
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:minHeight="42dp">
 
@@ -44,20 +44,20 @@
                 <TextView ns0:id="@+id/duration" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:layout_marginStart="5dp" ns0:fontFamily="monospace" ns0:text="@string/ui_duration_zero" ns0:textColor="@color/prism_muted" ns0:textSize="10sp" />
             </LinearLayout>
 
-            <TextView ns0:id="@+id/statePill" ns0:layout_width="wrap_content" ns0:layout_height="22dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:background="@drawable/bg_prism_chip" ns0:clickable="false" ns0:focusable="false" ns0:gravity="center" ns0:importantForAccessibility="no" ns0:letterSpacing="0.1" ns0:minWidth="130dp" ns0:paddingStart="15dp" ns0:paddingEnd="15dp" ns0:text="@string/ui_pill_connect" ns0:textColor="@color/prism_gold" ns0:textSize="8sp" ns0:textStyle="bold" />
+            <TextView ns0:id="@+id/statePill" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:background="@drawable/bg_prism_chip" ns0:clickable="false" ns0:focusable="false" ns0:gravity="center" ns0:importantForAccessibility="no" ns0:letterSpacing="0.1" ns0:minHeight="22dp" ns0:minWidth="130dp" ns0:paddingStart="15dp" ns0:paddingEnd="15dp" ns0:text="@string/ui_pill_connect" ns0:textColor="@color/prism_gold" ns0:textSize="8sp" ns0:textStyle="bold" />
 
-            <LinearLayout ns0:id="@+id/actionRow" ns0:layout_width="match_parent" ns0:layout_height="44dp" ns0:layout_marginTop="4dp" ns0:gravity="center_vertical" ns0:orientation="horizontal">
+            <LinearLayout ns0:id="@+id/actionRow" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:gravity="center_vertical" ns0:minHeight="44dp" ns0:orientation="horizontal">
 
-                <Button ns0:id="@+id/action" ns0:layout_width="match_parent" ns0:layout_height="44dp" ns0:layout_marginStart="0dp" ns0:layout_weight="0" ns0:background="@drawable/bg_prism_button" ns0:contentDescription="@string/ui_power_connect" ns0:elevation="7dp" ns0:fontFamily="sans-serif-medium" ns0:gravity="center" ns0:includeFontPadding="false" ns0:minHeight="0dp" ns0:minWidth="0dp" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:stateListAnimator="@null" ns0:text="@string/btn_connect" ns0:textAllCaps="false" ns0:textColor="@color/prism_ink" ns0:textSize="14sp" ns0:textStyle="bold" />
+                <Button ns0:id="@+id/action" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginStart="0dp" ns0:background="@drawable/bg_prism_button" ns0:contentDescription="@string/ui_power_connect" ns0:elevation="7dp" ns0:fontFamily="sans-serif-medium" ns0:gravity="center" ns0:includeFontPadding="false" ns0:minHeight="44dp" ns0:minWidth="0dp" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:stateListAnimator="@null" ns0:text="@string/btn_connect" ns0:textAllCaps="false" ns0:textColor="@color/prism_ink" ns0:textSize="14sp" ns0:textStyle="bold" />
             </LinearLayout>
 
             <TextView ns0:id="@+id/actionHint" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:visibility="gone" />
 
-            <LinearLayout ns0:id="@+id/cardStack" ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_marginTop="2dp" ns0:clipChildren="false" ns0:orientation="vertical" ns0:layout_weight="1">
+            <LinearLayout ns0:id="@+id/cardStack" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:clipChildren="false" ns0:orientation="vertical">
 
-                <LinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="@dimen/prism_live_height" ns0:background="@drawable/bg_prism_panel" ns0:clipChildren="false" ns0:elevation="4dp" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp" ns0:layout_weight="0">
+                <LinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:background="@drawable/bg_prism_panel" ns0:clipChildren="false" ns0:elevation="4dp" ns0:minHeight="@dimen/prism_live_height" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp">
 
-                    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="22dp" ns0:gravity="center_vertical" ns0:orientation="horizontal">
+                    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:minHeight="22dp" ns0:orientation="horizontal">
 
                         <TextView ns0:id="@+id/liveBadge" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:text="@string/ui_bullet" ns0:textColor="@color/prism_jade" ns0:textSize="10sp" />
 
@@ -65,11 +65,11 @@
 
                     </LinearLayout>
 
-                    <com.rollinkxx.velum.PrismTrafficView ns0:id="@+id/trafficGraph" ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_graph_aria" ns0:layout_weight="1" ns0:minHeight="20dp" />
+                    <com.rollinkxx.velum.PrismTrafficView ns0:id="@+id/trafficGraph" ns0:layout_width="match_parent" ns0:layout_height="24dp" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_graph_aria" ns0:minHeight="24dp" />
 
-                    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="58dp" ns0:layout_marginTop="2dp" ns0:baselineAligned="false" ns0:orientation="horizontal">
+                    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:baselineAligned="false" ns0:minHeight="58dp" ns0:orientation="horizontal">
 
-                        <LinearLayout ns0:layout_width="0dp" ns0:layout_height="58dp" ns0:layout_weight="1" ns0:orientation="vertical" ns0:layout_marginTop="0dp">
+                        <LinearLayout ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:layout_weight="1" ns0:minHeight="58dp" ns0:orientation="vertical" ns0:layout_marginTop="0dp">
 
                             <TextView ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:text="@string/ui_download_label" ns0:textColor="@color/prism_ice" ns0:textSize="9sp" />
 
@@ -80,7 +80,7 @@
 
                         <View ns0:layout_width="1dp" ns0:layout_height="46dp" ns0:layout_marginStart="10dp" ns0:layout_marginEnd="10dp" ns0:background="@color/prism_line" />
 
-                        <LinearLayout ns0:layout_width="0dp" ns0:layout_height="58dp" ns0:layout_weight="1" ns0:orientation="vertical" ns0:layout_marginTop="0dp">
+                        <LinearLayout ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:layout_weight="1" ns0:minHeight="58dp" ns0:orientation="vertical" ns0:layout_marginTop="0dp">
 
                             <TextView ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:text="@string/ui_upload_label" ns0:textColor="@color/prism_gold" ns0:textSize="9sp" />
 
@@ -98,7 +98,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout ns0:id="@+id/totalCard" ns0:layout_width="match_parent" ns0:layout_height="@dimen/prism_ledger_height" ns0:layout_marginTop="4dp" ns0:background="@drawable/bg_prism_panel_alt" ns0:elevation="3dp" ns0:gravity="center_vertical" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="4dp" ns0:paddingEnd="12dp" ns0:paddingBottom="4dp" ns0:layout_weight="0" ns0:minHeight="@dimen/prism_ledger_height">
+                <LinearLayout ns0:id="@+id/totalCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:background="@drawable/bg_prism_panel_alt" ns0:elevation="3dp" ns0:gravity="center_vertical" ns0:minHeight="@dimen/prism_ledger_height" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="4dp" ns0:paddingEnd="12dp" ns0:paddingBottom="4dp">
 
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:orientation="horizontal">
 
@@ -128,16 +128,18 @@
                 <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:gravity="center_vertical" ns0:orientation="horizontal"><TextView ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:text="@string/ui_ledger_share_label" ns0:textColor="@color/prism_muted" ns0:textSize="8sp" /><TextView ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:text="@string/value_none" ns0:textColor="@color/prism_text" ns0:textSize="9sp" ns0:id="@+id/ledgerShare" ns0:layout_marginStart="6dp" /><Space ns0:layout_width="0dp" ns0:layout_height="1dp" ns0:layout_weight="1" /><TextView ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:text="@string/ui_ledger_status_label" ns0:textColor="@color/prism_muted" ns0:textSize="8sp" /><TextView ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:text="@string/value_none" ns0:textColor="@color/prism_jade" ns0:textSize="9sp" ns0:id="@+id/ledgerStatus" ns0:layout_marginStart="6dp" /></LinearLayout></LinearLayout>
             </LinearLayout>
 
-            <LinearLayout ns0:id="@+id/quickActions" ns0:layout_width="match_parent" ns0:layout_height="48dp" ns0:layout_marginTop="4dp" ns0:layout_marginBottom="4dp" ns0:orientation="horizontal">
+            <Space ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1" />
 
-                <TextView ns0:id="@+id/testAction" ns0:layout_width="0dp" ns0:layout_height="48dp" ns0:layout_weight="1" ns0:background="@drawable/bg_prism_quick" ns0:contentDescription="@string/ui_test_aria" ns0:gravity="center" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_test_action" ns0:textColor="@color/prism_champagne" ns0:textSize="11sp" ns0:textStyle="bold" />
+            <LinearLayout ns0:id="@+id/quickActions" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="48dp" ns0:layout_marginTop="4dp" ns0:layout_marginBottom="4dp" ns0:orientation="horizontal">
+
+                <TextView ns0:id="@+id/testAction" ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:minHeight="48dp" ns0:layout_weight="1" ns0:background="@drawable/bg_prism_quick" ns0:contentDescription="@string/ui_test_aria" ns0:gravity="center" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_test_action" ns0:textColor="@color/prism_champagne" ns0:textSize="11sp" ns0:textStyle="bold" />
 
                 <Space ns0:layout_width="8dp" ns0:layout_height="1dp" />
 
-                <TextView ns0:id="@+id/settingsAction" ns0:layout_width="0dp" ns0:layout_height="48dp" ns0:layout_weight="1" ns0:background="@drawable/bg_prism_quick" ns0:contentDescription="@string/ui_settings_aria" ns0:gravity="center" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_settings_action" ns0:textColor="@color/prism_champagne" ns0:textSize="11sp" ns0:textStyle="bold" />
+                <TextView ns0:id="@+id/settingsAction" ns0:layout_width="0dp" ns0:layout_height="wrap_content" ns0:minHeight="48dp" ns0:layout_weight="1" ns0:background="@drawable/bg_prism_quick" ns0:contentDescription="@string/ui_settings_aria" ns0:gravity="center" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_settings_action" ns0:textColor="@color/prism_champagne" ns0:textSize="11sp" ns0:textStyle="bold" />
             </LinearLayout>
 
-            <TextView ns0:id="@+id/reset" ns0:layout_width="wrap_content" ns0:layout_height="28dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:layout_marginBottom="6dp" ns0:background="@drawable/bg_prism_reset" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:text="@string/ui_reset_action" ns0:textColor="@color/prism_champagne" ns0:textSize="10sp" ns0:textStyle="bold" />
+            <TextView ns0:id="@+id/reset" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:minHeight="28dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:layout_marginBottom="6dp" ns0:background="@drawable/bg_prism_reset" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:text="@string/ui_reset_action" ns0:textColor="@color/prism_champagne" ns0:textSize="10sp" ns0:textStyle="bold" />
 
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="0dp" ns0:gravity="center" ns0:orientation="horizontal">
 
@@ -148,4 +150,4 @@
                 <TextView ns0:id="@+id/version" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:maxLines="1" ns0:textColor="@color/prism_muted" ns0:textSize="8sp" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </ScrollView>

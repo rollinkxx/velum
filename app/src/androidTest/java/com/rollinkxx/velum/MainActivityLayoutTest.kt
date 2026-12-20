@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -17,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Mengunci dashboard referensi: portrait tetap, tanpa scroll, satu aksi di bawah. */
+/** Mengunci dashboard referensi: portrait dengan scroll adaptif, satu aksi di bawah. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityLayoutTest {
 
@@ -40,8 +39,8 @@ class MainActivityLayoutTest {
                     aktivitas.resources.configuration.orientation
                 )
                 val root = aktivitas.findViewById<View>(R.id.root)
-                assertTrue(root is LinearLayout)
-                assertFalse(root is ScrollView)
+                assertTrue(root is ScrollView)
+                assertTrue((root as ScrollView).isFillViewport)
 
                 val semuaTombol = tombol(aktivitas.window.decorView)
                 assertEquals(1, semuaTombol.size)

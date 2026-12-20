@@ -5,7 +5,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
@@ -23,7 +22,7 @@ import org.robolectric.annotation.Config
 class MainActivityLayoutTest {
 
     @Test
-    fun dashboardIsFixedPortraitWithOneBottomAction() {
+    fun dashboardUsesScrollViewWithOneBottomAction() {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         root.measure(
@@ -32,8 +31,12 @@ class MainActivityLayoutTest {
         )
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
-        assertNotNull(root as? LinearLayout)
-        assertFalse(root is ScrollView)
+        assertTrue("root must be a ScrollView", root is ScrollView)
+        val scroll = root as ScrollView
+        assertTrue("ScrollView must fill the viewport", scroll.isFillViewport)
+        assertEquals(View.OVER_SCROLL_NEVER, scroll.overScrollMode)
+        val content = requireNotNull(root.findViewById<View>(R.id.content))
+        assertNotNull("content container must exist", content)
         assertNotNull(root.findViewById<ImageView>(R.id.logo))
         assertNotNull(root.findViewById<View>(R.id.statusIcon))
         assertNotNull(root.findViewById<TextView>(R.id.statePill))
@@ -58,14 +61,12 @@ class MainActivityLayoutTest {
         assertNotNull("reset must have a visible background", reset.background)
         assertTrue(
             "reset must have a usable touch target: height=${reset.height}",
-            reset.layoutParams.height >= 28 * context.resources.displayMetrics.density
+            reset.height >= 28 * context.resources.displayMetrics.density
         )
         val resetParams = reset.layoutParams as android.view.ViewGroup.MarginLayoutParams
-        assertEquals(
-            "reset must preserve the old 34dp layout footprint",
-            34 * context.resources.displayMetrics.density,
-            (resetParams.height + resetParams.bottomMargin).toFloat(),
-            0.5f
+        assertTrue(
+            "reset must keep at least the old 34dp footprint: ${reset.height + resetParams.bottomMargin}",
+            reset.height + resetParams.bottomMargin >= 34 * context.resources.displayMetrics.density
         )
 
         val quickActions = root.findViewById<View>(R.id.quickActions)
@@ -77,7 +78,7 @@ class MainActivityLayoutTest {
         assertEquals(context.getString(R.string.btn_connect), action.text.toString())
         assertEquals(context.getString(R.string.ui_power_connect), action.contentDescription.toString())
         assertTrue("action must be visible", action.height > 0)
-        assertTrue("action must be at least 44dp", action.layoutParams.height >= 44 * context.resources.displayMetrics.density)
+        assertTrue("action must be at least 44dp", action.height >= 44 * context.resources.displayMetrics.density)
         assertEquals(1, countButtons(root))
 
         val pill = root.findViewById<TextView>(R.id.statePill)
@@ -92,7 +93,15 @@ class MainActivityLayoutTest {
             bar.bottom <= live.height
         )
         assertTrue("live card must have useful height", live.height > 0)
+        assertTrue(
+            "live card must keep its minimum height: ${live.height}",
+            live.height >= 128 * context.resources.displayMetrics.density
+        )
         val ledger = root.findViewById<View>(R.id.totalCard)
+        assertTrue(
+            "ledger must keep its minimum height: ${ledger.height}",
+            ledger.height >= 84 * context.resources.displayMetrics.density
+        )
         val totalRx = root.findViewById<View>(R.id.totalRxValue)
         val totalTx = root.findViewById<View>(R.id.totalTxValue)
         val rxColumn = totalRx.parent as View
@@ -112,15 +121,15 @@ class MainActivityLayoutTest {
         )) {
             val view = root.findViewById<View>(id)
             assertTrue(
-                "${context.resources.getResourceEntryName(id)} must fit fixed viewport: bottom=${view.bottom}, root=${root.height}",
-                view.bottom <= root.height
+                "${context.resources.getResourceEntryName(id)} must fit content: bottom=${view.bottom}, content=${content.height}",
+                view.bottom <= content.height
             )
         }
     }
 
 
     @Test
-    fun longDiagnosticWrapsAndFitsFixedViewport() {
+    fun longDiagnosticWrapsAndFitsContent() {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         val message = root.findViewById<TextView>(R.id.message)
@@ -130,14 +139,15 @@ class MainActivityLayoutTest {
             View.MeasureSpec.makeMeasureSpec((640 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
         )
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        val content = requireNotNull(root.findViewById<View>(R.id.content))
 
         assertTrue("diagnostic must grow beyond one line: height=${message.height}", message.height > 24 * context.resources.displayMetrics.density)
-        assertTrue("diagnostic must fit viewport: bottom=${message.bottom}, root=${root.height}", message.bottom <= root.height)
+        assertTrue("diagnostic must fit content: bottom=${message.bottom}, content=${content.height}", message.bottom <= content.height)
     }
 
 
     @Test
-    fun dashboardFitsAtTwoHundredPercentFont() {
+    fun dashboardScrollsAtTwoHundredPercentFont() {
         val context = RuntimeEnvironment.getApplication()
         val config = android.content.res.Configuration(context.resources.configuration)
         config.fontScale = 2f
@@ -149,16 +159,51 @@ class MainActivityLayoutTest {
                 View.MeasureSpec.makeMeasureSpec((640 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
             )
             root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            val content = requireNotNull(root.findViewById<View>(R.id.content))
+            assertTrue(
+                "content must exceed viewport at 200% font: content=${content.height}, root=${root.height}",
+                content.height > root.height
+            )
             for (id in listOf(R.id.action, R.id.testAction, R.id.settingsAction, R.id.reset, R.id.version)) {
                 val view = root.findViewById<View>(id)
                 assertTrue(
-                    "${context.resources.getResourceEntryName(id)} must fit 200% font viewport: bottom=${view.bottom}, root=${root.height}",
-                    view.bottom <= root.height
+                    "${context.resources.getResourceEntryName(id)} must fit content at 200% font: bottom=${view.bottom}, content=${content.height}",
+                    view.bottom <= content.height
                 )
             }
+            val live = root.findViewById<View>(R.id.liveCard)
+            val ledger = root.findViewById<View>(R.id.totalCard)
+            assertTrue("live card must grow with font", live.height >= 128 * context.resources.displayMetrics.density)
+            assertTrue("ledger must grow with font", ledger.height >= 84 * context.resources.displayMetrics.density)
         } finally {
             config.fontScale = 1f
             context.resources.updateConfiguration(config, context.resources.displayMetrics)
+        }
+    }
+
+
+    @Test
+    fun dashboardScrollsOnShortViewportWithInsets() {
+        val context = RuntimeEnvironment.getApplication()
+        val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        val inset = (48 * context.resources.displayMetrics.density).toInt()
+        root.setPadding(root.paddingLeft, inset, root.paddingRight, inset)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec((360 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((480 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        val content = requireNotNull(root.findViewById<View>(R.id.content))
+        assertTrue(
+            "content must exceed short viewport with insets: content=${content.height}, root=${root.height}",
+            content.height > root.height
+        )
+        for (id in listOf(R.id.action, R.id.testAction, R.id.settingsAction, R.id.reset, R.id.version)) {
+            val view = root.findViewById<View>(id)
+            assertTrue(
+                "${context.resources.getResourceEntryName(id)} must fit content on short viewport: bottom=${view.bottom}, content=${content.height}",
+                view.bottom <= content.height
+            )
         }
     }
 

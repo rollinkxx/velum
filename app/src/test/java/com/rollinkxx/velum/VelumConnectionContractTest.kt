@@ -115,6 +115,22 @@ class VelumConnectionContractTest {
     }
 
     @Test
+    fun handshakeSetelahJamMundurDiterimaBilaDekatJamSekarang() {
+        // Baseline lama 1_000_000, jam mundur ke 500_000, handshake baru 500_100.
+        assertTrue(VelumConnectionContract.isFreshHandshake(500_100L, 1_000_000L, 500_000L))
+    }
+
+    @Test
+    fun handshakeBasiYangSamaDenganBaselineTetapDitolakSaatJamMundur() {
+        assertFalse(VelumConnectionContract.isFreshHandshake(1_000_000L, 1_000_000L, 500_000L))
+    }
+
+    @Test
+    fun handshakeJauhDiBawahJamSekarangTetapDitolak() {
+        assertFalse(VelumConnectionContract.isFreshHandshake(100_000L, 1_000_000L, 500_000L))
+    }
+
+    @Test
     fun claimRecoveryTetapEksklusifSetelahReleaseBerulang() {
         val claim = VelumRecoveryClaim()
         val token = claim.tryClaim()

@@ -1,4 +1,16 @@
 # Changelog
+## 1.0.33 — 2026-12-30
+### Fixed
+- FA-01: DOWN tak terduga saat aplikasi terlihat kini memicu satu pemulihan dengan backoff; DOWN saat aplikasi di latar tetap membatalkan niat, dan izin VPN yang dicabut tidak dilawan.
+- F-12 residual: handshake setelah jam perangkat mundur diterima bila masih dekat dengan jam sekarang; handshake basi yang sama dengan baseline tetap ditolak.
+- UI-J-003/FA-07: dashboard memakai ScrollView adaptif (`fillViewport`, tanpa scrollbar/overscroll). Saat konten muat tampilan tetap; saat font 200% atau layar pendek dengan inset, konten dapat digeser dan tidak terpotong.
+- Tinggi kartu, pill, tombol aksi, quick action, dan reset memakai `wrap_content` + `minHeight` agar teks besar tidak terpotong.
+### Tests
+- Test scroll pada font 200%, viewport pendek dengan inset, dan batas bawah konten.
+- Test recovery foreground vs latar dan toleransi jam mundur pada watcher handshake.
+### Changed
+- `PRIVACY.md` menjelaskan pemulihan hanya berjalan saat aplikasi terlihat.
+
 ## 1.0.32 — 2026-12-29
 ### Fixed
 - F-11: claim recovery memakai token pemilik; operasi lama tidak dapat melepas claim pemilik baru.
