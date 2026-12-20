@@ -235,6 +235,39 @@ class MainActivityLayoutTest {
         )
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-h800dp")
+    fun liveCardStaysCompactOnTallViewport() {
+        val base = RuntimeEnvironment.getApplication()
+        val config = android.content.res.Configuration(base.resources.configuration).apply {
+            fontScale = 1f
+        }
+        val context = base.createConfigurationContext(config)
+        val density = context.resources.displayMetrics.density
+        val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((800 * density).toInt(), View.MeasureSpec.EXACTLY)
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        val live = requireNotNull(root.findViewById<View>(R.id.liveCard)) as ViewGroup
+        val graph = requireNotNull(root.findViewById<View>(R.id.trafficGraph))
+        val childrenHeight = (0 until live.childCount).sumOf { index ->
+            val child = live.getChildAt(index)
+            val params = child.layoutParams as ViewGroup.MarginLayoutParams
+            child.height + params.topMargin + params.bottomMargin
+        }
+        val contentHeight = childrenHeight + live.paddingTop + live.paddingBottom
+        assertTrue(
+            "live card must not reserve dead space: card=${live.height / density}dp, content=${contentHeight / density}dp",
+            live.height <= contentHeight + 8 * density
+        )
+        assertTrue(
+            "traffic graph must stay readable: ${graph.height / density}dp",
+            graph.height >= 48 * density
+        )
+    }
+
     private fun countButtons(view: View): Int {
         val own = if (view is Button) 1 else 0
         if (view !is ViewGroup) return own
