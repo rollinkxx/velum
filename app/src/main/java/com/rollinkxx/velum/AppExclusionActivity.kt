@@ -12,7 +12,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.wireguard.android.backend.Tunnel
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
@@ -33,6 +32,7 @@ class AppExclusionActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
     private lateinit var saveButton: Button
     private lateinit var quarantineView: TextView
+    private lateinit var restartErrorView: TextView
     private val boxes = LinkedHashMap<String, CheckBox>()
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -58,6 +58,7 @@ class AppExclusionActivity : AppCompatActivity() {
         list = findViewById(R.id.appList)
         saveButton = findViewById(R.id.save)
         quarantineView = findViewById(R.id.quarantineNote)
+        restartErrorView = findViewById(R.id.restartError)
         saveButton.isEnabled = false
         list.addView(emptyTextView(getString(R.string.excluded_loading)))
         showQuarantineNote()
@@ -152,15 +153,25 @@ class AppExclusionActivity : AppCompatActivity() {
      */
     private fun save() {
         if (!loaded) return
+        persistAndApply(
+            visible = boxes.keys,
+            checked = boxes.filter { it.value.isChecked }.keys
+        )
+    }
+
+    /**
+     * Inti Simpan, dipisah agar dapat diuji tanpa memuat daftar aplikasi.
+     *
+     * Package visibility tidak selalu menampilkan semua package yang pernah disimpan.
+     * Hanya package yang terlihat boleh diubah oleh checkbox; pilihan lama untuk
+     * package tersembunyi dipertahankan agar tidak hilang diam-diam.
+     */
+    internal fun persistAndApply(visible: Set<String>, checked: Set<String>) {
         val before = prefs.excludedApps
-        // Package visibility tidak selalu menampilkan semua package yang pernah disimpan.
-        // Hanya package yang terlihat boleh diubah oleh checkbox; pilihan lama untuk
-        // package tersembunyi dipertahankan agar tidak hilang diam-diam.
-        val visible = boxes.keys
         val after = VelumSplitTunnel.mergeSelection(
             before = before,
             visible = visible,
-            checked = boxes.filter { it.value.isChecked }.keys
+            checked = checked
         )
         prefs.excludedApps = after
 
@@ -169,26 +180,65 @@ class AppExclusionActivity : AppCompatActivity() {
             finish()
             return
         }
-        val app = applicationContext
-        if (after == before || VelumTunnel.state != Tunnel.State.UP) {
+        if (after == before || !SplitTunnelRestart.isTunnelUp()) {
             Toast.makeText(this, R.string.excluded_saved, Toast.LENGTH_SHORT).show()
             finish()
             return
         }
+        hideRestartError()
         Toast.makeText(this, R.string.excluded_saved_restarting, Toast.LENGTH_SHORT).show()
-        worker.execute {
-            try {
-                VelumTunnel.restart(app, prefs) { prefs.wasUp }
-            } catch (e: Exception) {
-                VelumLog.w(TAG, "gagal menyambungkan ulang setelah pengecualian disimpan", e)
+        saveButton.isEnabled = false
+        val app = applicationContext
+        val submitted = SplitTunnelRestart.submit {
+            val installed = SplitTunnelRestart.installed(app)
+            val outcome = SplitTunnelRestart.apply(
+                tunnelUp = SplitTunnelRestart.isTunnelUp(),
+                before = VelumSplitTunnel.effective(true, before, installed),
+                after = VelumSplitTunnel.effective(true, after, installed),
+                restart = { SplitTunnelRestart.restart(app, prefs) },
+                reconcile = { SplitTunnelRestart.reconcile(app) }
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed) {
+                    // Activity sudah ditutup: pesan tetap harus sampai ke pengguna.
+                    outcome.error?.let {
+                        VelumLog.w(TAG, "gagal menyambungkan ulang setelah pengecualian disimpan", it)
+                    }
+                    SplitTunnelRestart.messageRes(outcome)?.let {
+                        Toast.makeText(app, it, Toast.LENGTH_LONG).show()
+                    }
+                    return@runOnUiThread
+                }
+                onRestartOutcome(outcome)
             }
         }
+        if (!submitted) {
+            onRestartOutcome(SplitTunnelRestart.Outcome(SplitTunnelRestart.Status.FAILED))
+        }
+    }
+
+    private fun onRestartOutcome(outcome: SplitTunnelRestart.Outcome) {
+        val messageRes = SplitTunnelRestart.messageRes(outcome)
+        if (messageRes != null) {
+            outcome.error?.let {
+                VelumLog.w(TAG, "gagal menyambungkan ulang setelah pengecualian disimpan", it)
+            }
+            restartErrorView.setText(messageRes)
+            restartErrorView.visibility = View.VISIBLE
+            saveButton.isEnabled = loaded
+            return
+        }
+        Toast.makeText(this, R.string.excluded_saved, Toast.LENGTH_SHORT).show()
         finish()
     }
 
+    private fun hideRestartError() {
+        if (::restartErrorView.isInitialized) restartErrorView.visibility = View.GONE
+    }
+
     /**
-     * `shutdown()`, BUKAN `shutdownNow()`: memotong `restart()` di tengah berarti
-     * membiarkan tunnel dalam keadaan turun padahal pengguna tidak pernah memintanya.
+     * Worker ini hanya memuat daftar aplikasi; restart tunnel berjalan di
+     * [VelumAsync.worker] sehingga `shutdown()` di sini tidak pernah memotong sambungan.
      */
     override fun onDestroy() {
         worker.shutdown()

@@ -87,6 +87,9 @@
     <string name="split_tunnel_status_off_count">Nonaktif · %1$d aplikasi tersimpan</string>
     <string name="split_tunnel_status_on_empty">Aktif · belum ada aplikasi dipilih</string>
     <string name="split_tunnel_status_count">%1$d aplikasi dikecualikan</string>
+    <string name="split_tunnel_status_on_empty_idle">Berlaku saat tersambung · belum ada aplikasi dipilih</string>
+    <string name="split_tunnel_status_count_idle">Berlaku saat tersambung · %1$d aplikasi dikecualikan</string>
+    <string name="split_tunnel_restart_failed">Gagal menerapkan split tunnel; sambungan mungkin terputus. Sambungkan ulang bila perlu.</string>
     <string name="split_tunnel_quarantine_note">%1$d aplikasi dari pengaturan lama belum diterapkan. Buka \"Kelola aplikasi\" untuk meninjau, lalu aktifkan sakelar di atas untuk menerapkannya.</string>
     <string name="split_tunnel_manage_title">Kelola aplikasi</string>
     <string name="split_tunnel_manage_desc">Pilih aplikasi yang boleh melewati tunnel</string>

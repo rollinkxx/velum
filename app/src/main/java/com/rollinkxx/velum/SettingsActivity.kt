@@ -10,7 +10,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.wireguard.android.backend.Tunnel
-import java.util.concurrent.Executors
 
 /**
  * Layar Pengaturan Velum: pintasan ke pengaturan VPN sistem dan satu-satunya tempat
@@ -27,9 +26,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var toggle: SwitchCompat
     private lateinit var statusView: TextView
     private lateinit var quarantineView: TextView
-
-    /** Menyambungkan ulang tunnel setelah pilihan berubah; blocking, jadi bukan main thread. */
-    private val worker = Executors.newSingleThreadExecutor()
+    private lateinit var errorView: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +48,7 @@ class SettingsActivity : AppCompatActivity() {
         toggle = findViewById(R.id.splitTunnelToggle)
         statusView = findViewById(R.id.splitTunnelStatus)
         quarantineView = findViewById(R.id.splitTunnelQuarantine)
+        errorView = findViewById(R.id.splitTunnelError)
 
         findViewById<LinearLayout>(R.id.vpnSettingsRow).setOnClickListener { openVpnSettings() }
         findViewById<LinearLayout>(R.id.manageAppsRow).setOnClickListener {
@@ -62,31 +60,35 @@ class SettingsActivity : AppCompatActivity() {
         toggle.isChecked = prefs.splitTunnelEnabled
         toggle.setOnCheckedChangeListener { _, checked ->
             if (prefs.splitTunnelEnabled == checked) return@setOnCheckedChangeListener
+            val enabledBefore = prefs.splitTunnelEnabled
+            val storedBefore = prefs.excludedApps
             prefs.splitTunnelEnabled = checked
+            hideRestartError()
             refreshSplitTunnel()
-            restartIfConnected()
+            applySplitTunnelChange(enabledBefore, storedBefore)
         }
         refreshSplitTunnel()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::prefs.isInitialized) refreshSplitTunnel()
-    }
-
-    override fun onDestroy() {
-        worker.shutdown()
-        super.onDestroy()
+        if (::prefs.isInitialized) {
+            hideRestartError()
+            refreshSplitTunnel()
+        }
     }
 
     private fun refreshSplitTunnel() {
         val stored = prefs.excludedApps
         val enabled = prefs.splitTunnelEnabled
+        val connected = VelumTunnel.state == Tunnel.State.UP
         statusView.text = when {
-            enabled && stored.isEmpty() -> getString(R.string.split_tunnel_status_on_empty)
-            enabled -> getString(R.string.split_tunnel_status_count, stored.size)
-            stored.isNotEmpty() -> getString(R.string.split_tunnel_status_off_count, stored.size)
-            else -> getString(R.string.split_tunnel_status_none)
+            !enabled && stored.isEmpty() -> getString(R.string.split_tunnel_status_none)
+            !enabled -> getString(R.string.split_tunnel_status_off_count, stored.size)
+            stored.isEmpty() && connected -> getString(R.string.split_tunnel_status_on_empty)
+            stored.isEmpty() -> getString(R.string.split_tunnel_status_on_empty_idle)
+            connected -> getString(R.string.split_tunnel_status_count, stored.size)
+            else -> getString(R.string.split_tunnel_status_count_idle, stored.size)
         }
         val quarantined = VelumSplitTunnel.quarantined(prefs.hasSplitTunnelChoice, stored)
         if (quarantined.isEmpty()) {
@@ -97,16 +99,46 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** Perubahan daftar/enabled hanya dibaca saat tunnel dibangun. */
-    private fun restartIfConnected() {
-        if (VelumTunnel.state != Tunnel.State.UP) return
-        worker.execute {
-            try {
-                VelumTunnel.restart(applicationContext, prefs) { prefs.wasUp }
-            } catch (e: Exception) {
-                VelumLog.w(TAG, "gagal menerapkan split tunnel", e)
-            }
+    /**
+     * Perubahan daftar/enabled hanya dibaca saat tunnel dibangun. Restart dijalankan pada
+     * worker proses (serial, tidak ikut mati saat Activity ditutup) dan hanya bila
+     * pengecualian efektif benar-benar berubah. Setelah percobaan, state nyata dibaca
+     * ulang; kegagalan tidak lagi senyap.
+     */
+    private fun applySplitTunnelChange(enabledBefore: Boolean, storedBefore: Set<String>) {
+        val app = applicationContext
+        val enabledAfter = prefs.splitTunnelEnabled
+        val storedAfter = prefs.excludedApps
+        val submitted = SplitTunnelRestart.submit {
+            val installed = SplitTunnelRestart.installed(app)
+            val outcome = SplitTunnelRestart.apply(
+                tunnelUp = SplitTunnelRestart.isTunnelUp(),
+                before = VelumSplitTunnel.effective(enabledBefore, storedBefore, installed),
+                after = VelumSplitTunnel.effective(enabledAfter, storedAfter, installed),
+                restart = { SplitTunnelRestart.restart(app, prefs) },
+                reconcile = { SplitTunnelRestart.reconcile(app) }
+            )
+            runOnUiThread { if (!isFinishing && !isDestroyed) onSplitTunnelOutcome(outcome) }
         }
+        if (!submitted) {
+            onSplitTunnelOutcome(SplitTunnelRestart.Outcome(SplitTunnelRestart.Status.FAILED))
+        }
+    }
+
+    private fun onSplitTunnelOutcome(outcome: SplitTunnelRestart.Outcome) {
+        val messageRes = SplitTunnelRestart.messageRes(outcome)
+        if (messageRes != null) {
+            outcome.error?.let { VelumLog.w(TAG, "gagal menerapkan split tunnel", it) }
+            errorView.setText(messageRes)
+            errorView.visibility = View.VISIBLE
+        } else {
+            errorView.visibility = View.GONE
+        }
+        refreshSplitTunnel()
+    }
+
+    private fun hideRestartError() {
+        if (::errorView.isInitialized) errorView.visibility = View.GONE
     }
 
     /**

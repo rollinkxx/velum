@@ -1,9 +1,11 @@
 package com.rollinkxx.velum
 
+import android.os.Looper
 import android.view.View
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
+import com.wireguard.android.backend.Tunnel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,8 +14,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -27,6 +32,7 @@ class SettingsActivityTest {
         controller?.get()?.finish()
         controller = null
         SettingsActivity.prefsOverride = null
+        SplitTunnelRestart.resetForTest()
     }
 
     private fun setPrefs(): Prefs = Prefs.forTest(storage).also { SettingsActivity.prefsOverride = it }
@@ -34,6 +40,14 @@ class SettingsActivityTest {
     private fun launch(): SettingsActivity {
         controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
         return requireNotNull(controller).get()
+    }
+
+    /** Menunggu tugas restart di worker proses selesai, lalu menjalankan post ke main thread. */
+    private fun awaitRestartWorker() {
+        val latch = CountDownLatch(1)
+        VelumAsync.worker.execute { latch.countDown() }
+        assertTrue("worker restart tidak selesai", latch.await(5, TimeUnit.SECONDS))
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     @Test
@@ -73,7 +87,7 @@ class SettingsActivityTest {
 
         assertTrue(activity.findViewById<SwitchCompat>(R.id.splitTunnelToggle).isChecked)
         assertEquals(
-            activity.getString(R.string.split_tunnel_status_count, 2),
+            activity.getString(R.string.split_tunnel_status_count_idle, 2),
             activity.findViewById<TextView>(R.id.splitTunnelStatus).text.toString()
         )
         assertEquals(View.GONE, activity.findViewById<View>(R.id.splitTunnelQuarantine).visibility)
@@ -89,7 +103,7 @@ class SettingsActivityTest {
         assertTrue(prefs.splitTunnelEnabled)
         assertTrue(prefs.hasSplitTunnelChoice)
         assertEquals(
-            activity.getString(R.string.split_tunnel_status_on_empty),
+            activity.getString(R.string.split_tunnel_status_on_empty_idle),
             activity.findViewById<TextView>(R.id.splitTunnelStatus).text.toString()
         )
     }
@@ -111,6 +125,61 @@ class SettingsActivityTest {
         assertTrue(
             "baris Kelola aplikasi harus target sentuh memadai",
             activity.findViewById<View>(R.id.manageAppsRow).height >= 48 * density
+        )
+    }
+
+    @Test
+    fun restartFailureShowsMessageAndReconcilesState() {
+        val prefs = setPrefs()
+        prefs.excludedApps = setOf("com.example.one")
+        var refreshed = false
+        SplitTunnelRestart.installedOverride = { true }
+        SplitTunnelRestart.tunnelUpOverride = true
+        SplitTunnelRestart.restartOverride = { _, _ -> throw IllegalStateException("boom") }
+        SplitTunnelRestart.refreshOverride = {
+            refreshed = true
+            Tunnel.State.DOWN
+        }
+        val activity = launch()
+
+        activity.findViewById<SwitchCompat>(R.id.splitTunnelToggle).isChecked = true
+        awaitRestartWorker()
+
+        val error = activity.findViewById<TextView>(R.id.splitTunnelError)
+        assertEquals(View.VISIBLE, error.visibility)
+        assertEquals(activity.getString(R.string.split_tunnel_restart_failed), error.text.toString())
+        assertTrue("state harus diselaraskan setelah kegagalan", refreshed)
+    }
+
+    @Test
+    fun togglingOnWithEmptyListDoesNotRestart() {
+        val prefs = setPrefs()
+        var restarted = false
+        SplitTunnelRestart.installedOverride = { true }
+        SplitTunnelRestart.tunnelUpOverride = true
+        SplitTunnelRestart.restartOverride = { _, _ -> restarted = true }
+        SplitTunnelRestart.refreshOverride = { Tunnel.State.DOWN }
+        val activity = launch()
+
+        activity.findViewById<SwitchCompat>(R.id.splitTunnelToggle).isChecked = true
+        awaitRestartWorker()
+
+        assertTrue(prefs.splitTunnelEnabled)
+        assertFalse("daftar kosong tidak boleh memicu restart", restarted)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.splitTunnelError).visibility)
+    }
+
+    @Test
+    fun enabledStatusDoesNotClaimActiveWhileTunnelDown() {
+        setPrefs().apply {
+            excludedApps = setOf("com.example.one", "com.example.two")
+            splitTunnelEnabled = true
+        }
+        val activity = launch()
+
+        assertEquals(
+            activity.getString(R.string.split_tunnel_status_count_idle, 2),
+            activity.findViewById<TextView>(R.id.splitTunnelStatus).text.toString()
         )
     }
 }
