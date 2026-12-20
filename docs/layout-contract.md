@@ -105,6 +105,8 @@ tidak menambah celah baru.
 - Mode kompak + ScrollView dipakai untuk font besar dan layar <780dp.
 - `DashboardLayoutContractTest` 12/12 lulus pada build run
   [`50648060822`](https://github.com/rollinkxx/velum/actions/runs/50648060822).
+- Dirilis sebagai `v1.0.35` (commit `675d9b2`, publish run
+  [`50650242716`](https://github.com/rollinkxx/velum/actions/runs/50650242716)).
 
 Kecocokan piksel dan clipping pada mode baseline tetap harus diverifikasi di
 emulator/perangkat; status perangkat fisik/OEM adalah NOT RUN sampai ada bukti.
