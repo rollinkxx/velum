@@ -1,6 +1,7 @@
 package com.rollinkxx.velum
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -38,6 +39,6 @@ class AppExclusionActivityTest {
 
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.quarantineNote).visibility)
         assertFalse(activity.findViewById<Button>(R.id.save).isEnabled)
-        assertTrue(activity.findViewById<View>(R.id.appList).childCount > 0)
+        assertTrue(activity.findViewById<ViewGroup>(R.id.appList).childCount > 0)
     }
 }
