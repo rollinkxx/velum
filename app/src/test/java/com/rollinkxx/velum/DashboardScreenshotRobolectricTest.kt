@@ -28,6 +28,7 @@ class DashboardScreenshotRobolectricTest {
     fun captureThreeStates() {
         val context = RuntimeEnvironment.getApplication()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        DashboardLayoutTuner.apply(root)
         val width = (360 * context.resources.displayMetrics.density).toInt()
         val height = (800 * context.resources.displayMetrics.density).toInt()
         root.measure(

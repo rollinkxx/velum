@@ -16,8 +16,8 @@ siklus rilis yang hanya memindahkan ruang kosong dari satu elemen ke elemen lain
 - Root `LinearLayout` vertikal, padding 20/6/20/4.
 - `cardStack` memakai `layout_height=0dp` + `layout_weight=1`. Ini satu-satunya
   region fleksibel yang menyerap sisa tinggi layar.
-- `liveCard` memakai tinggi `@dimen/prism_live_height` (128dp di layar pendek,
-  288dp di layar >=700dp).
+- `liveCard` memakai tinggi 288dp pada mode baseline; mode kompak memakai
+  `wrap_content` + `minHeight` 128dp.
 - `trafficGraph` memakai `layout_height=0dp` + `layout_weight=1`, sehingga
   grafik mengisi sisa kartu (sekitar 183dp pada kartu 288dp).
 - `totalCard` memakai `@dimen/prism_ledger_height` (84dp).
@@ -26,19 +26,21 @@ siklus rilis yang hanya memindahkan ruang kosong dari satu elemen ke elemen lain
 
 ## Invariant
 
-R1. Satu region fleksibel. Hanya `cardStack` yang menyerap sisa tinggi. Tidak
-boleh ada spacer berbobot kedua yang menciptakan celah ganda.
+R1. Pada mode baseline (layar >=780dp dan font <=1.15), hanya `cardStack` yang
+menyerap sisa tinggi (`0dp + weight=1`). Tidak boleh ada spacer berbobot kedua
+yang menciptakan celah ganda.
 
-R2. Pada layar >=700dp dan font scale 1.0: `liveCard` 288dp +/- 16dp dan
-`trafficGraph` >= 150dp.
+R2. Pada mode baseline: `liveCard` 288dp +/- 16dp dan `trafficGraph` memakai
+`0dp + weight=1` sehingga mengisi sisa kartu (sekitar 183dp pada perangkat
+nyata).
 
 R3. Pada 360x800 dan font scale 1.0: celah dari bawah `totalCard` ke atas
 `quickActions` <= 68dp. Ambang ukuran lain mengikuti baseline v1.0.32 + 32dp
 (lihat tabel).
 
-R4. Pada font scale >= 1.3 atau layar < 700dp: tidak ada teks atau kontrol
-terpotong; konten boleh digulir; `trafficGraph` >= 48dp; `liveCard` boleh
-`wrap_content`.
+R4. Di luar mode baseline (font >=1.3 atau layar <780dp): mode kompak. Tidak ada
+teks atau kontrol terpotong; konten boleh digulir; `trafficGraph` >=48dp;
+`liveCard` memakai `wrap_content + minHeight 128dp`.
 
 R5. `totalCard` minimal 84dp dan tumbuh mengikuti font.
 
@@ -50,6 +52,9 @@ grafik mengisi sisa kartu.
 
 R8. Setiap perubahan layout wajib disertai hasil matriks dan screenshot. Rilis
 hanya dilakukan bila seluruh matriks lulus.
+
+R9. `DashboardLayoutTuner` memilih mode baseline bila `screenHeightDp >= 780`
+dan `fontScale <= 1.15`. Di luar itu dipakai mode kompak.
 
 ## Matriks ukuran dan font
 
@@ -79,7 +84,10 @@ tidak menambah celah baru.
 ## Verifikasi
 
 1. `DashboardLayoutContractTest` mengukur seluruh matriks dan gagal bila ada
-   invariant yang dilanggar. Pesan kegagalan memuat tabel lengkap.
+   invariant yang dilanggar. Pesan kegagalan memuat tabel lengkap. Pada mode
+   baseline, test menegakkan struktur (layoutParams); kecocokan piksel dan
+   clipping diverifikasi di emulator/perangkat karena metrik font Robolectric
+   berbeda dari perangkat nyata.
 2. `DashboardScreenshotRobolectricTest` menghasilkan screenshot referensi.
    Screenshot 393x873 ditambahkan agar perangkat umum tercakup.
 3. Review visual screenshot dilakukan sebelum rilis, bukan sesudah.

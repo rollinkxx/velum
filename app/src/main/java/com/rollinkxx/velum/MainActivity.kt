@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         super.onCreate(savedInstanceState)
         configureSystemBars()
         setContentView(R.layout.activity_main)
+        DashboardLayoutTuner.apply(findViewById(R.id.root))
         VelumInsets.applySystemBars(findViewById(R.id.root))
 
         statusView = findViewById(R.id.status)
