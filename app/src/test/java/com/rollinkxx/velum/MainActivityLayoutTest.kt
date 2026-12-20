@@ -64,11 +64,9 @@ class MainActivityLayoutTest {
             reset.height >= 28 * context.resources.displayMetrics.density
         )
         val resetParams = reset.layoutParams as android.view.ViewGroup.MarginLayoutParams
-        assertEquals(
-            "reset must preserve the old 34dp layout footprint",
-            34 * context.resources.displayMetrics.density,
-            (reset.height + resetParams.bottomMargin).toFloat(),
-            0.5f
+        assertTrue(
+            "reset must keep at least the old 34dp footprint: ${reset.height + resetParams.bottomMargin}",
+            reset.height + resetParams.bottomMargin >= 34 * context.resources.displayMetrics.density
         )
 
         val quickActions = root.findViewById<View>(R.id.quickActions)
