@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.Space
+import kotlin.math.abs
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,14 +16,16 @@ import org.robolectric.annotation.Config
 
 /**
  * Menegakkan docs/layout-contract.md dengan baseline visual v1.0.32.
- * Tabel pengukuran dimuat di pesan kegagalan agar angka terlihat di laporan CI.
  *
- * Font scale diatur lewat updateConfiguration + scaledDensity karena Robolectric
- * tidak selalu memperbarui scaledDensity dari Configuration.fontScale saja.
+ * Invariant distribusi ruang diperiksa lewat layoutParams, bukan tinggi terukur,
+ * karena metrik font Robolectric berbeda dari perangkat nyata. Pemeriksaan
+ * terukur dipakai untuk clipping dan tinggi minimum grafik.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class DashboardLayoutContractTest {
+
+    private data class Result(val metrics: Metrics, val failures: List<String>)
 
     private data class Metrics(
         val label: String,
@@ -102,48 +107,25 @@ class DashboardLayoutContractTest {
         val res = context.resources
         val originalConfig = Configuration(res.configuration)
         val originalScaled = res.displayMetrics.scaledDensity
-        val metrics: Metrics
+        val result: Result
         try {
             val config = Configuration(originalConfig).apply { this.fontScale = fontScale }
             res.updateConfiguration(config, res.displayMetrics)
             res.displayMetrics.scaledDensity = res.displayMetrics.density * fontScale
-            metrics = measure(context, label, widthDp, heightDp, fontScale)
+            result = inspect(context, label, widthDp, heightDp, fontScale)
         } finally {
             res.updateConfiguration(originalConfig, res.displayMetrics)
             res.displayMetrics.scaledDensity = originalScaled
         }
 
-        val failures = mutableListOf<String>()
-        val tall = heightDp >= 700
         val density = context.resources.displayMetrics.density
-        if (tall && fontScale == 1.0f) {
-            if (metrics.livePx < 272 * density || metrics.livePx > 304 * density) {
-                failures += "${label} font1.0: live harus 288dp +/-16, dapat ${(metrics.livePx / density).toInt()}dp"
-            }
-            if (metrics.graphPx < 150 * density) {
-                failures += "${label} font1.0: graph harus >=150dp, dapat ${(metrics.graphPx / density).toInt()}dp"
-            }
-            val budget = baselineGapDp(widthDp, heightDp) + 32
-            if (metrics.gapPx > budget * density) {
-                failures += "${label} font1.0: gap ledger-ke-quick harus <=${budget}dp, dapat ${(metrics.gapPx / density).toInt()}dp"
-            }
-        }
-        if (fontScale >= 1.3f || !tall) {
-            if (metrics.graphPx < 48 * density) {
-                failures += "${label} font${fontScale}: graph harus >=48dp, dapat ${(metrics.graphPx / density).toInt()}dp"
-            }
-        }
-        if (metrics.clipped.isNotEmpty()) {
-            failures += "${label} font${fontScale}: kontrol terpotong: ${metrics.clipped.joinToString(",")}"
-        }
-
         assertTrue(
-            "Kontrak layout gagal (baseline v1.0.32):\n${metrics.row(density)}\n${failures.joinToString("\n")}",
-            failures.isEmpty()
+            "Kontrak layout gagal (baseline v1.0.32):\n${result.metrics.row(density)}\n${result.failures.joinToString("\n")}",
+            result.failures.isEmpty()
         )
     }
 
-    private fun measure(context: Context, label: String, widthDp: Int, heightDp: Int, fontScale: Float): Metrics {
+    private fun inspect(context: Context, label: String, widthDp: Int, heightDp: Int, fontScale: Float): Result {
         val density = context.resources.displayMetrics.density
         val effectiveFont = context.resources.displayMetrics.scaledDensity / density
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
@@ -154,6 +136,7 @@ class DashboardLayoutContractTest {
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
         val content = requireNotNull(root.findViewById<View>(R.id.content))
+        val cardStack = requireNotNull(root.findViewById<View>(R.id.cardStack))
         val live = requireNotNull(root.findViewById<View>(R.id.liveCard))
         val graph = requireNotNull(root.findViewById<View>(R.id.trafficGraph))
         val ledger = requireNotNull(root.findViewById<View>(R.id.totalCard))
@@ -171,7 +154,7 @@ class DashboardLayoutContractTest {
         }
 
         val gap = topWithin(quick, content) - (topWithin(ledger, content) + ledger.height)
-        return Metrics(
+        val metrics = Metrics(
             label = label,
             fontScale = fontScale,
             effectiveFont = effectiveFont,
@@ -183,13 +166,55 @@ class DashboardLayoutContractTest {
             rootPx = root.height,
             clipped = clipped
         )
-    }
 
-    private fun baselineGapDp(width: Int, height: Int): Int = when {
-        width == 360 && height == 800 -> 36
-        width == 393 && height == 873 -> 109
-        width == 412 && height == 915 -> 151
-        else -> 36
+        val failures = mutableListOf<String>()
+        val tall = heightDp >= 700
+        val cardLp = cardStack.layoutParams as LinearLayout.LayoutParams
+        val liveLp = live.layoutParams as LinearLayout.LayoutParams
+        val graphLp = graph.layoutParams as LinearLayout.LayoutParams
+
+        if (tall) {
+            if (cardLp.height != 0 || cardLp.weight != 1f) {
+                failures += "cardStack harus 0dp + weight=1"
+            }
+            if (abs(liveLp.height - 288 * density) > 2f) {
+                failures += "liveCard harus 288dp, dapat ${(liveLp.height / density).toInt()}dp"
+            }
+            if (graphLp.height != 0 || graphLp.weight != 1f) {
+                failures += "trafficGraph harus 0dp + weight=1"
+            }
+            if (fontScale == 1.0f && graph.height < live.height * 0.5f) {
+                failures += "graph harus >=50% tinggi liveCard, dapat ${(graph.height / density).toInt()}dp dari ${(live.height / density).toInt()}dp"
+            }
+            for (i in 0 until content.childCount) {
+                val child = content.getChildAt(i)
+                if (child is Space) {
+                    val lp = child.layoutParams as LinearLayout.LayoutParams
+                    if (lp.height == 0 && lp.weight > 0f) {
+                        failures += "Space weight=1 tambahan di content"
+                    }
+                }
+            }
+        } else {
+            if (live.minimumHeight < (128 * density).toInt()) {
+                failures += "liveCard minHeight harus >=128dp, dapat ${(live.minimumHeight / density).toInt()}dp"
+            }
+            if (graph.height < (48 * density).toInt()) {
+                failures += "graph harus >=48dp, dapat ${(graph.height / density).toInt()}dp"
+            }
+        }
+
+        if (ledger.minimumHeight < (84 * density).toInt()) {
+            failures += "totalCard minHeight harus >=84dp, dapat ${(ledger.minimumHeight / density).toInt()}dp"
+        }
+        if (fontScale >= 1.3f && graph.height < (48 * density).toInt()) {
+            failures += "graph harus >=48dp pada font besar, dapat ${(graph.height / density).toInt()}dp"
+        }
+        if (clipped.isNotEmpty()) {
+            failures += "kontrol terpotong: ${clipped.joinToString(",")}"
+        }
+
+        return Result(metrics, failures)
     }
 
     private fun topWithin(view: View, ancestor: View): Int {

@@ -86,6 +86,20 @@ tidak menambah celah baru.
 4. Verifikasi perangkat fisik/OEM dicatat terpisah. Bila tidak dijalankan,
    statusnya NOT RUN, bukan PASS.
 
+
+## Status implementasi per 2026-12-20
+
+HEAD `1.0.34` belum memenuhi kontrak:
+
+- `cardStack` memakai `wrap_content` tanpa `weight`, bukan `0dp + weight=1`.
+- `liveCard` memakai `wrap_content + minHeight`, bukan tinggi 288dp di layar >=700dp.
+- `trafficGraph` memakai tinggi tetap 60dp, bukan `0dp + weight=1`.
+- Ada `Space` `weight=1` tambahan di `content`, sehingga sisa ruang berkumpul di satu celah.
+
+`DashboardLayoutContractTest` gagal pada keempat invariant tersebut. Perbaikan
+harus mengembalikan struktur v1.0.32 untuk layar >=700dp tanpa mengorbankan
+syarat tidak terpotong pada font besar dan layar pendek.
+
 ## Kebijakan perubahan
 
 - Satu perubahan struktural per siklus. Tidak ada rangkaian patch gejala.
