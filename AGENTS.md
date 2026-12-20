@@ -20,9 +20,10 @@
 
 - Latest forensic audit: `docs/audits/2026-12-20-forensic-audit-v1.0.35.md`
   (audited HEAD `e5a68a2`, sumber `v1.0.35`; remediasi `AA-01`/`AA-02`/`AA-03`
-  dirilis sebagai `v1.0.36`). Temuan terbuka: `F-17` (ingress hardcoded, risiko
-  operasional), `FA-01` trade-off (DOWN eksternal di latar depan), `AUD-EXCL-001`
-  (mesin split-tunnel tanpa picker UI), `AUD-DEAD-001` (resource tak terpakai).
+  dirilis sebagai `v1.0.36`; `AUD-EXCL-001` ditutup di `v1.0.37`). Temuan
+  terbuka: `F-17` (ingress hardcoded, risiko operasional), `FA-01` trade-off (DOWN
+  eksternal di latar depan), `AUD-DEAD-001` (resource tak terpakai),
+  `AUD-VERIFY-001` (verifikasi visual perangkat).
   `AA-01`, `AA-02`, `AA-03`, `MNT-DEAD-003`, `MNT-RESET-001`, dan `POT-BOOT-001`
   dinyatakan selesai/superseded dengan bukti CI.
 - Audit forensik sebelumnya: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
@@ -38,11 +39,12 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.36` (`versionCode=71`), dirilis sebagai `v1.0.36`.
-- Latest public release: `v1.0.36` (commit `700114df771e0804155940c49500eec527e00ae8`,
-  tag `v1.0.36`, publish run `50657741914`). Gate rilis pada SHA tag: build
-  `50657123022`, infra `50657123467`, VPN integration `50657123221`, provenance AAR
-  `50657123010`, device matrix `50657123089`. Rilis sebelumnya `v1.0.35` memakai
+- Current source version: `1.0.37` (`versionCode=72`), dirilis sebagai `v1.0.37`.
+- Latest public release: `v1.0.37` (commit `386bd31c817cb8b1202b89e6347158bd29241bd9`,
+  tag `v1.0.37`, publish run `50666318717`). Gate rilis pada SHA tag: build
+  `50665664267`, infra `50665664541`, VPN integration `50665664258`, provenance AAR
+  `50665664224`, device matrix `50665664253`. Rilis sebelumnya `v1.0.36` memakai
+  commit `700114df771e0804155940c49500eec527e00ae8`; `v1.0.35` memakai
   commit `675d9b226a5b1599fe863a16f7a727f8484a42b9`; `v1.0.34` memakai
   commit `9c3710c601c4d19bddc938a186a13b6c6b385f36`; `v1.0.33` memakai
   commit `96a5a32ce981bf1e50050c6480f39abf0343030f`; `v1.0.32` memakai
@@ -67,6 +69,12 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
+- UI v1.0.37: kontrak layout dashboard v1.0.35 dipertahankan tanpa tombol baru;
+  tombol "Pengaturan" yang ada membuka `SettingsActivity`. Layar itu memuat
+  pintasan pengaturan VPN sistem, sakelar split tunnel (default OFF), indikator
+  jumlah aplikasi, dan pemilih `AppExclusionActivity` berbasis `<queries>`
+  MAIN/LAUNCHER (tanpa `QUERY_ALL_PACKAGES`). Daftar `excludedApps` lama
+  dikarantina sampai pengguna menyalakan sakelar.
 - UI v1.0.36: tidak ada perubahan UI; kontrak layout v1.0.35 dipertahankan
   (ScrollView adaptif + `DashboardLayoutTuner`). Perubahan 1.0.36 hanya validasi
   respons registrasi dan kegagalan cepat konfigurasi tunnel.
