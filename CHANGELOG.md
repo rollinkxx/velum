@@ -1,4 +1,15 @@
 # Changelog
+## 1.0.36 — 2026-12-20
+### Security
+- Validasi respons registrasi WARP diperketat: `public_key` wajib Base64 ASCII 44 karakter (huruf/digit Unicode yang lolos `Char.isLetterOrDigit()` kini ditolak), dan `addresses.v4` wajib alamat interface yang layak (menolak `0.0.0.0`, `127.0.0.0/8`, dan `255.255.255.255`). Respons cacat kini memicu daftar-ulang otomatis, bukan registrasi "sukses" yang gagal saat membangun tunnel.
+- Konfigurasi tunnel gagal cepat dengan pesan jelas bila alamat IPv4 registrasi kosong, alih-alih membangun alamat `null/32`.
+### Tests
+- `VelumRegistrationTest`: alamat v4 loopback/unspecified ditolak, kunci Unicode/bukan-Base64 ditolak, kunci tanpa padding ditolak.
+- `VelumAddressTest`: `isUsableTunnelAddress` menerima alamat privat WARP dan menolak loopback/unspecified/broadcast.
+### Docs
+- Audit forensik delta v1.0.35 + koreksi baris ledger basi (`MNT-DEAD-003`, `MNT-RESET-001`, `POT-BOOT-001`).
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, atau network security policy selain validasi respons.
+
 ## 1.0.35 — 2026-12-20
 ### Fixed
 - UI-J-005: v1.0.34 memindahkan ruang kosong kartu LIVE TELEMETRY ke celah antara SESSION LEDGER dan quick actions. Layout kini mengikuti baseline v1.0.32: pada layar >=780dp dan font <=1.15, `cardStack` menyerap sisa tinggi (`0dp + weight=1`), `liveCard` 288dp, dan grafik mengisi kartu (`0dp + weight=1`). Di luar itu tetap kompak dan dapat digulir.

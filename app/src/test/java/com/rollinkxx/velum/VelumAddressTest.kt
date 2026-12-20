@@ -27,6 +27,16 @@ class VelumAddressTest {
     }
 
     @Test
+    fun alamatInterfaceTunnel_yangLayak() {
+        listOf("172.16.0.2", "10.0.0.1", "162.159.192.1", "100.64.0.1").forEach {
+            assertTrue("harus layak sebagai alamat interface: $it", VelumAddress.isUsableTunnelAddress(it))
+        }
+        listOf("0.0.0.0", "127.0.0.1", "255.255.255.255", "bukan-ip", "", "::1").forEach {
+            assertFalse("harus ditolak sebagai alamat interface: $it", VelumAddress.isUsableTunnelAddress(it))
+        }
+    }
+
+    @Test
     fun parseDoh_membuangAlamatNonGlobal() {
         val json = "{\"Answer\":[" +
             "{\"type\":1,\"data\":\"127.0.0.1\"}," +

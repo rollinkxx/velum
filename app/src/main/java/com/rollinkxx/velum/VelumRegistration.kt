@@ -73,7 +73,8 @@ object VelumRegistration {
         val peers = config.optJSONArray("peers") ?: throw BadResponse("config tanpa array peers")
         val peer = peers.optJSONObject(0) ?: throw BadResponse("config tanpa peer pertama")
         val v4 = addresses.wajib("v4")
-        if (!VelumFormat.isIpv4(v4)) throw BadResponse("address v4 tidak sah")
+        // isUsableTunnelAddress sudah mencakup pemeriksaan sintaks IPv4.
+        if (!VelumAddress.isUsableTunnelAddress(v4)) throw BadResponse("address v4 tidak sah")
         val v6 = addresses.optString("v6", "").trim().takeIf { it.isNotBlank() }
         if (v6 != null && !VelumFormat.isIpv6(v6)) throw BadResponse("address v6 tidak sah")
         val peerKey = peer.wajib("public_key")
@@ -91,10 +92,20 @@ object VelumRegistration {
         )
     }
 
-    /** Kunci WireGuard 32 byte dalam Base64 selalu 44 karakter dengan satu '=' di akhir. */
-    private fun isWireGuardKey(value: String): Boolean =
-        value.length == 44 && value.endsWith("=") &&
-            value.dropLast(1).all { it.isLetterOrDigit() || it == '+' || it == '/' }
+    /**
+     * Kunci WireGuard 32 byte dalam Base64 selalu 44 karakter: 43 karakter body + satu '='.
+     *
+     * Alfabet diperiksa eksplisit sebagai ASCII karena `Char.isLetterOrDigit()` juga
+     * menerima huruf/digit Unicode (mis. huruf beraksen), yang bukan Base64 sah dan tidak
+     * akan bisa di-decode oleh backend WireGuard.
+     */
+    private fun isWireGuardKey(value: String): Boolean {
+        if (value.length != 44 || value[43] != '=') return false
+        return value.asSequence().take(43).all { it in BASE64_BODY }
+    }
+
+    private const val BASE64_BODY =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
     /**
      * Memilih endpoint registrasi seperti klien resmi: bila respons membawa `endpoint.v4`
