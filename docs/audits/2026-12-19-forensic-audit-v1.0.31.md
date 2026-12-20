@@ -142,3 +142,34 @@ Label status mengikuti `docs/audits/README.md`: `Fixed (...)`, `Documented (...)
 ## 9. Pernyataan perubahan
 
 Audit ini tidak mengubah source produksi. Perubahan repository hanya pada dokumentasi audit: laporan ini dan baris ledger baru di `docs/audits/findings.md` serta indeks `docs/audits/README.md`. Tidak ada commit atau push yang dilakukan.
+
+## 10. Remediasi 1.0.32
+
+Dirilis sebagai `v1.0.32` (tag `v1.0.32`, commit `26ca2c0fac74cfb27aa2ef726d8586f2ded26637`, versionCode 67). PR #183.
+
+| Temuan | Perubahan | Status |
+|---|---|---|
+| F-11 | `VelumRecoveryClaim` memakai token pemilik; `release(token)` hanya melepas claim miliknya. | Fixed (CI) |
+| F-12 | Baseline handshake = timestamp backend terakhir bila > 0, selain itu waktu mulai; tidak lagi `max(latest, now)`. | Fixed (CI; backward-jump residual) |
+| FA-02 | Keystore vs storage/migrasi dipisah; `StorageException` + pesan UI khusus. | Fixed (CI) |
+| FA-03 | Validasi IPv4/IPv6 dan kunci WireGuard 44 karakter; `BadResponse`. | Fixed (CI + VPN nyata) |
+| FA-04 | Sampel telemetri hanya saat UP. | Fixed (CI) |
+| FA-05 | Filter ingress WARP saat menyimpan kandidat DoH. | Fixed (CI) |
+| FA-06 | Key `update_*` dihapus; temuan lama superseded. | Fixed |
+| AUD-BOOT-DEAD-001 | `BootReceiver`, `VelumDiagnostics`, `resumeIfNeeded`, `bootRecord` dihapus. | Fixed (CI) |
+| MNT-DEAD-004 / AUD-DEAD-RESET | `VelumRate`, `VelumTrafficDecision`, `reset`, `runStats`, `runAlwaysOnState`, `alwaysOnState` dihapus. | Fixed (CI) |
+| FA-01 | Tidak diubah; perilaku disengaja (tanpa Always-on VPN tidak ada reconnect latar). | Documented (design) |
+| FA-07 / UI-J-003 | Tidak diubah; perlu keputusan desain scroll vs fixed dan verifikasi perangkat. | Deferred |
+| F-17 | Tidak diubah; risiko operasional ingress hardcoded. | Documented (operational) |
+
+Gate pada commit tag `26ca2c0`:
+
+- build [`50588896794`](https://github.com/rollinkxx/velum/actions/runs/50588896794) (termasuk `assembleRelease` bertanda tangan)
+- Android tests (infrastructure) [`50588897178`](https://github.com/rollinkxx/velum/actions/runs/50588897178)
+- VPN integration (real Cloudflare) [`50588896753`](https://github.com/rollinkxx/velum/actions/runs/50588896753)
+- WireGuard AAR provenance [`50588896849`](https://github.com/rollinkxx/velum/actions/runs/50588896849)
+- publish-release [`50589449004`](https://github.com/rollinkxx/velum/actions/runs/50589449004)
+
+Aset rilis: `Velum-1.0.32-arm64-v8a.apk`, `Velum-1.0.32-armeabi-v7a.apk`, `Velum-1.0.32-x86_64.apk`, `SHA256SUMS.txt`. Checksum ketiga APK diverifikasi ulang di sandbox (`sha256sum -c` OK). Sidik jari penandatangan diverifikasi workflow dan cocok dengan rilis sebelumnya.
+
+Tidak dijalankan: perangkat fisik/OEM, Doze, network handover, Always-on/lockdown, kill switch, font scale perangkat, dan uji inset pada layar pendek. Status tetap NOT VERIFIED.

@@ -18,21 +18,27 @@
 
 ## Current audit baseline
 
-- Latest forensic audit: `docs/audits/2026-12-16-v1.0.6-forensic-audit.md`
+- Latest forensic audit: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
+  (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
+  `v1.0.32`). Temuan terbuka: `FA-01` (keputusan desain: tanpa Always-on VPN
+  tidak ada reconnect latar), `FA-07`/`UI-J-003` (layout tinggi tetap + inset,
+  perlu verifikasi perangkat), dan `F-17` (ingress hardcoded, risiko
+  operasional). `F-11`, `F-12`, `FA-02..FA-06`, `AUD-BOOT-DEAD-001`, dan
+  `MNT-DEAD-004` diperbaiki di `v1.0.32`.
+- Audit forensik sebelumnya: `docs/audits/2026-12-16-v1.0.6-forensic-audit.md`
   (audit delta v1.0.6 pada kode `e1f587b651e4ec536ed39cb83551b0d31ae5ddd6`, HEAD
-  `1d0100e20697ce36af7f47145603e27bc7262ceb`). Temuan terbuka: `UI-J-001`
-  (bilah rate tertutup kartu total), `UI-J-002` (pesan panjang terpotong), serta
-  residual `F-11`/`F-12`/`F-17`; laporan sebelumnya tetap arsip.
+  `1d0100e20697ce36af7f47145603e27bc7262ceb`).
 - Audit forensik menyeluruh sebelumnya: `docs/audits/2026-12-16-forensic-audit.md`
   (audited `main` @ `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`, sumber `v1.0.4`;
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
-- Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.31` (`versionCode=66`), dirilis sebagai `v1.0.31`.
-- Latest public release: `v1.0.31` (commit `82f0c024c6eaca8c81ae96da4aa2a6f5a45bf48a`,
-  tag `v1.0.31`, publish run `50473087019`). Gate rilis pada SHA tag: build
-  `50472600355`, infra `50472600587`, VPN integration `50472600378`, provenance AAR
-  `50472600347`, device matrix `50472600351`. Rilis sebelumnya `v1.0.30` memakai
+- Audited commit terbaru: `26ca2c0fac74cfb27aa2ef726d8586f2ded26637`
+- Current source version: `1.0.32` (`versionCode=67`), dirilis sebagai `v1.0.32`.
+- Latest public release: `v1.0.32` (commit `26ca2c0fac74cfb27aa2ef726d8586f2ded26637`,
+  tag `v1.0.32`, publish run `50589449004`). Gate rilis pada SHA tag: build
+  `50588896794`, infra `50588897178`, VPN integration `50588896753`, provenance AAR
+  `50588896849`, device matrix `50588896779`. Rilis sebelumnya `v1.0.31` memakai
+  commit `82f0c024c6eaca8c81ae96da4aa2a6f5a45bf48a`; `v1.0.30` memakai
   commit `ca1e9c3e271d6399a7e33f1177eb7d85b01b3447`; `v1.0.29` memakai
   commit `9ddc258661c7d8efccb14717022f21ea1850a505`; `v1.0.28` memakai
   commit `306180a1cdb6fed0243adb025454021fa2fc2aae`; `v1.0.27` memakai
