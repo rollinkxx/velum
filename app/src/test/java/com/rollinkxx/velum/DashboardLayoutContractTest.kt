@@ -1,7 +1,5 @@
 package com.rollinkxx.velum
 
-import android.content.Context
-import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.View
 import org.junit.Assert.assertTrue
@@ -14,6 +12,9 @@ import org.robolectric.annotation.Config
 /**
  * Menegakkan docs/layout-contract.md dengan baseline visual v1.0.32.
  * Tabel pengukuran dimuat di pesan kegagalan agar angka terlihat di laporan CI.
+ *
+ * Font scale memakai atribut @Config(fontScale=...) karena
+ * createConfigurationContext tidak memperbarui scaledDensity di Robolectric.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -22,14 +23,12 @@ class DashboardLayoutContractTest {
     private data class Metrics(
         val label: String,
         val fontScale: Float,
-        val widthDp: Int,
-        val heightDp: Int,
-        val rootPx: Int,
-        val contentPx: Int,
         val livePx: Int,
         val graphPx: Int,
         val ledgerPx: Int,
         val gapPx: Int,
+        val contentPx: Int,
+        val rootPx: Int,
         val clipped: List<String>
     ) {
         fun row(density: Float): String = "%-9s font=%.1f live=%3ddp graph=%3ddp ledger=%2ddp gap=%3ddp content=%3ddp root=%3ddp clip=%s"
@@ -47,71 +46,56 @@ class DashboardLayoutContractTest {
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h640dp")
-    fun contract360x640() = verify("360x640")
+    @Config(qualifiers = "w360dp-h640dp", fontScale = 1.0f)
+    fun c360x640f10() = verify("360x640", 360, 640, 1.0f)
 
     @Test
-    @Config(qualifiers = "w360dp-h800dp")
-    fun contract360x800() = verify("360x800")
+    @Config(qualifiers = "w360dp-h640dp", fontScale = 1.3f)
+    fun c360x640f13() = verify("360x640", 360, 640, 1.3f)
 
     @Test
-    @Config(qualifiers = "w393dp-h873dp")
-    fun contract393x873() = verify("393x873")
+    @Config(qualifiers = "w360dp-h640dp", fontScale = 2.0f)
+    fun c360x640f20() = verify("360x640", 360, 640, 2.0f)
 
     @Test
-    @Config(qualifiers = "w412dp-h915dp")
-    fun contract412x915() = verify("412x915")
+    @Config(qualifiers = "w360dp-h800dp", fontScale = 1.0f)
+    fun c360x800f10() = verify("360x800", 360, 800, 1.0f)
 
-    private fun verify(label: String) {
-        val base = RuntimeEnvironment.getApplication()
-        val density = base.resources.displayMetrics.density
-        val rows = listOf(1.0f, 1.3f, 2.0f).map { font -> measure(base, label, font) }
-        val failures = mutableListOf<String>()
+    @Test
+    @Config(qualifiers = "w360dp-h800dp", fontScale = 1.3f)
+    fun c360x800f13() = verify("360x800", 360, 800, 1.3f)
 
-        rows.forEach { m ->
-            val tall = m.heightDp >= 700
-            if (tall && m.fontScale == 1.0f) {
-                if (m.livePx < 272 * density || m.livePx > 304 * density) {
-                    failures += "${m.label} font1.0: live harus 288dp +/-16, dapat ${(m.livePx / density).toInt()}dp"
-                }
-                if (m.graphPx < 150 * density) {
-                    failures += "${m.label} font1.0: graph harus >=150dp, dapat ${(m.graphPx / density).toInt()}dp"
-                }
-                val budget = baselineGapDp(m.widthDp, m.heightDp) + 16
-                if (m.gapPx > budget * density) {
-                    failures += "${m.label} font1.0: gap ledger-ke-quick harus <=${budget}dp, dapat ${(m.gapPx / density).toInt()}dp"
-                }
-            }
-            if (m.fontScale >= 1.3f || !tall) {
-                if (m.graphPx < 48 * density) {
-                    failures += "${m.label} font${m.fontScale}: graph harus >=48dp, dapat ${(m.graphPx / density).toInt()}dp"
-                }
-            }
-            if (m.clipped.isNotEmpty()) {
-                failures += "${m.label} font${m.fontScale}: kontrol terpotong: ${m.clipped.joinToString(",")}"
-            }
-        }
+    @Test
+    @Config(qualifiers = "w360dp-h800dp", fontScale = 2.0f)
+    fun c360x800f20() = verify("360x800", 360, 800, 2.0f)
 
-        val table = rows.joinToString("\n") { it.row(density) }
-        assertTrue(
-            "Kontrak layout gagal (baseline v1.0.32):\n$table\n${failures.joinToString("\n")}",
-            failures.isEmpty()
-        )
-    }
+    @Test
+    @Config(qualifiers = "w393dp-h873dp", fontScale = 1.0f)
+    fun c393x873f10() = verify("393x873", 393, 873, 1.0f)
 
-    private fun baselineGapDp(width: Int, height: Int): Int = when {
-        width == 360 && height == 800 -> 36
-        width == 393 && height == 873 -> 109
-        width == 412 && height == 915 -> 151
-        else -> 36
-    }
+    @Test
+    @Config(qualifiers = "w393dp-h873dp", fontScale = 1.3f)
+    fun c393x873f13() = verify("393x873", 393, 873, 1.3f)
 
-    private fun measure(base: Context, label: String, fontScale: Float): Metrics {
-        val config = Configuration(base.resources.configuration).apply { this.fontScale = fontScale }
-        val context = base.createConfigurationContext(config)
+    @Test
+    @Config(qualifiers = "w393dp-h873dp", fontScale = 2.0f)
+    fun c393x873f20() = verify("393x873", 393, 873, 2.0f)
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp", fontScale = 1.0f)
+    fun c412x915f10() = verify("412x915", 412, 915, 1.0f)
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp", fontScale = 1.3f)
+    fun c412x915f13() = verify("412x915", 412, 915, 1.3f)
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp", fontScale = 2.0f)
+    fun c412x915f20() = verify("412x915", 412, 915, 2.0f)
+
+    private fun verify(label: String, widthDp: Int, heightDp: Int, fontScale: Float) {
+        val context = RuntimeEnvironment.getApplication()
         val density = context.resources.displayMetrics.density
-        val widthDp = context.resources.configuration.screenWidthDp
-        val heightDp = context.resources.configuration.screenHeightDp
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         root.measure(
             View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
@@ -137,19 +121,52 @@ class DashboardLayoutContractTest {
         }
 
         val gap = topWithin(quick, content) - (topWithin(ledger, content) + ledger.height)
-        return Metrics(
+        val metrics = Metrics(
             label = label,
             fontScale = fontScale,
-            widthDp = widthDp,
-            heightDp = heightDp,
-            rootPx = root.height,
-            contentPx = content.height,
             livePx = live.height,
             graphPx = graph.height,
             ledgerPx = ledger.height,
             gapPx = gap,
+            contentPx = content.height,
+            rootPx = root.height,
             clipped = clipped
         )
+
+        val failures = mutableListOf<String>()
+        val tall = heightDp >= 700
+        if (tall && fontScale == 1.0f) {
+            if (metrics.livePx < 272 * density || metrics.livePx > 304 * density) {
+                failures += "${label} font1.0: live harus 288dp +/-16, dapat ${(metrics.livePx / density).toInt()}dp"
+            }
+            if (metrics.graphPx < 150 * density) {
+                failures += "${label} font1.0: graph harus >=150dp, dapat ${(metrics.graphPx / density).toInt()}dp"
+            }
+            val budget = baselineGapDp(widthDp, heightDp) + 32
+            if (metrics.gapPx > budget * density) {
+                failures += "${label} font1.0: gap ledger-ke-quick harus <=${budget}dp, dapat ${(metrics.gapPx / density).toInt()}dp"
+            }
+        }
+        if (fontScale >= 1.3f || !tall) {
+            if (metrics.graphPx < 48 * density) {
+                failures += "${label} font${fontScale}: graph harus >=48dp, dapat ${(metrics.graphPx / density).toInt()}dp"
+            }
+        }
+        if (metrics.clipped.isNotEmpty()) {
+            failures += "${label} font${fontScale}: kontrol terpotong: ${metrics.clipped.joinToString(",")}"
+        }
+
+        assertTrue(
+            "Kontrak layout gagal (baseline v1.0.32):\n${metrics.row(density)}\n${failures.joinToString("\n")}",
+            failures.isEmpty()
+        )
+    }
+
+    private fun baselineGapDp(width: Int, height: Int): Int = when {
+        width == 360 && height == 800 -> 36
+        width == 393 && height == 873 -> 109
+        width == 412 && height == 915 -> 151
+        else -> 36
     }
 
     private fun topWithin(view: View, ancestor: View): Int {

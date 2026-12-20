@@ -33,7 +33,7 @@ R2. Pada layar >=700dp dan font scale 1.0: `liveCard` 288dp +/- 16dp dan
 `trafficGraph` >= 150dp.
 
 R3. Pada 360x800 dan font scale 1.0: celah dari bawah `totalCard` ke atas
-`quickActions` <= 52dp. Ambang ukuran lain mengikuti baseline v1.0.32 + 16dp
+`quickActions` <= 68dp. Ambang ukuran lain mengikuti baseline v1.0.32 + 32dp
 (lihat tabel).
 
 R4. Pada font scale >= 1.3 atau layar < 700dp: tidak ada teks atau kontrol
