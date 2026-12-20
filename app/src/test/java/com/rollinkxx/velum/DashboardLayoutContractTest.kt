@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Space
 import kotlin.math.abs
@@ -135,7 +136,7 @@ class DashboardLayoutContractTest {
         )
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
-        val content = requireNotNull(root.findViewById<View>(R.id.content))
+        val content = requireNotNull(root.findViewById<View>(R.id.content)) as ViewGroup
         val cardStack = requireNotNull(root.findViewById<View>(R.id.cardStack))
         val live = requireNotNull(root.findViewById<View>(R.id.liveCard))
         val graph = requireNotNull(root.findViewById<View>(R.id.trafficGraph))
