@@ -18,7 +18,14 @@
 
 ## Current audit baseline
 
-- Latest forensic audit: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
+- Latest forensic audit: `docs/audits/2026-12-20-forensic-audit-v1.0.35.md`
+  (audited HEAD `e5a68a2`, sumber `v1.0.35`; remediasi `AA-01`/`AA-02`/`AA-03`
+  dirilis sebagai `v1.0.36`). Temuan terbuka: `F-17` (ingress hardcoded, risiko
+  operasional), `FA-01` trade-off (DOWN eksternal di latar depan), `AUD-EXCL-001`
+  (mesin split-tunnel tanpa picker UI), `AUD-DEAD-001` (resource tak terpakai).
+  `AA-01`, `AA-02`, `AA-03`, `MNT-DEAD-003`, `MNT-RESET-001`, dan `POT-BOOT-001`
+  dinyatakan selesai/superseded dengan bukti CI.
+- Audit forensik sebelumnya: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
   (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
   `v1.0.32`, `v1.0.33`, dan `v1.0.34`). Temuan terbuka: `F-17` (ingress hardcoded,
   risiko operasional). `FA-01`, `FA-07`/`UI-J-003`, `UI-J-004`, `F-12` residual,
@@ -30,12 +37,13 @@
   (audited `main` @ `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`, sumber `v1.0.4`;
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
-- Audited commit terbaru: `675d9b226a5b1599fe863a16f7a727f8484a42b9`
-- Current source version: `1.0.35` (`versionCode=70`), dirilis sebagai `v1.0.35`.
-- Latest public release: `v1.0.35` (commit `675d9b226a5b1599fe863a16f7a727f8484a42b9`,
-  tag `v1.0.35`, publish run `50650242716`). Gate rilis pada SHA tag: build
-  `50649267426`, infra `50649267753`, VPN integration `50649267415`, provenance AAR
-  `50649267537`, device matrix `50649267429`. Rilis sebelumnya `v1.0.34` memakai
+- Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
+- Current source version: `1.0.36` (`versionCode=71`), dirilis sebagai `v1.0.36`.
+- Latest public release: `v1.0.36` (commit `700114df771e0804155940c49500eec527e00ae8`,
+  tag `v1.0.36`, publish run `50657741914`). Gate rilis pada SHA tag: build
+  `50657123022`, infra `50657123467`, VPN integration `50657123221`, provenance AAR
+  `50657123010`, device matrix `50657123089`. Rilis sebelumnya `v1.0.35` memakai
+  commit `675d9b226a5b1599fe863a16f7a727f8484a42b9`; `v1.0.34` memakai
   commit `9c3710c601c4d19bddc938a186a13b6c6b385f36`; `v1.0.33` memakai
   commit `96a5a32ce981bf1e50050c6480f39abf0343030f`; `v1.0.32` memakai
   commit `26ca2c0fac74cfb27aa2ef726d8586f2ded26637`; `v1.0.31` memakai
@@ -59,6 +67,9 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
+- UI v1.0.36: tidak ada perubahan UI; kontrak layout v1.0.35 dipertahankan
+  (ScrollView adaptif + `DashboardLayoutTuner`). Perubahan 1.0.36 hanya validasi
+  respons registrasi dan kegagalan cepat konfigurasi tunnel.
 - UI v1.0.35: `docs/layout-contract.md` menjadi kontrak layout (baseline visual
   v1.0.32). `DashboardLayoutTuner` memilih mode baseline (screen >=780dp, font
   <=1.15: `cardStack` 0dp+weight=1, `liveCard` 288dp, grafik 0dp+weight=1) atau

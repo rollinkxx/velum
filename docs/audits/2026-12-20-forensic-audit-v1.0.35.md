@@ -46,7 +46,7 @@ Verifikasi ulang tiap remediasi ada di bagian 5.
 - Bukti: `isWireGuardKey` memakai `value.dropLast(1).all { it.isLetterOrDigit() || it == '+' || it == '/' }`. `Char.isLetterOrDigit()` mengembalikan `true` untuk huruf Unicode (mis. `é`), bukan hanya ASCII. Upstream dipin (`api.cloudflareclient.com`) sehingga risiko praktis rendah, tetapi respons cacat dapat tersimpan sebagai registrasi "sukses" dan gagal saat tunnel dibangun.
 - Dampak: registrasi "sukses" yang tidak bisa dipakai; pengguna melihat kegagalan handshake tanpa sebab jelas.
 - Remediasi 1.0.36: alfabet diperiksa eksplisit ASCII Base64; 43 karakter body + `=` wajib. Test `publicKeyUnicodeLetter_ditolak` dan `publicKeyTanpaPadding_ditolak`.
-- Status: **Fixed (CI verification pending; lihat bagian 8)**.
+- Status: **Fixed (CI verification passed; PR HEAD `3541b8b` build `50656381450`, merge `700114d` build `50657123022`; dirilis v1.0.36)**.
 
 ### AA-02 — `addresses.v4` registrasi tidak menolak alamat interface yang tidak layak (Low-Medium, integritas data)
 
@@ -54,7 +54,7 @@ Verifikasi ulang tiap remediasi ada di bagian 5.
 - Bukti: `parse` hanya memanggil `VelumFormat.isIpv4(v4)`; `0.0.0.0`, `127.0.0.1`, dan `255.255.255.255` lolos. `isRegistered` hanya memeriksa non-kosong, sehingga nilai itu dipakai `VelumTunnel.buildConfig`.
 - Dampak: tunnel dibangun dengan alamat interface yang tidak bisa dipakai; handshake gagal berulang dan pengguna harus "Setel ulang" manual.
 - Remediasi 1.0.36: `VelumAddress.isUsableTunnelAddress` (menolak unspecified/loopback/broadcast terbatas, tetap menerima alamat privat WARP seperti `172.16.0.2`). Test `alamatV4Loopback_ditolak`, `alamatV4TidakTentu_ditolak`, `alamatInterfaceTunnel_yangLayak`.
-- Status: **Fixed (CI verification pending)**.
+- Status: **Fixed (CI verification passed; PR HEAD `3541b8b`, merge `700114d`, rilis v1.0.36)**.
 
 ### AA-03 — `buildConfig` menulis `null/32` bila alamat kosong (Low, robustness)
 
@@ -62,7 +62,7 @@ Verifikasi ulang tiap remediasi ada di bagian 5.
 - Bukti: `append(prefs.addressV4)` menerima `null` dan menulis literal `null`, lalu `parseAddresses` gagal dengan pesan WireGuard yang tidak menunjuk penyebabnya.
 - Dampak: pesan kegagalan menyesatkan; tidak ada kebocoran atau bypass.
 - Remediasi 1.0.36: `requireNotNull(prefs.addressV4)` dengan pesan jelas. Semua pemanggil sudah di balik `isRegistered`, jadi tidak ada perubahan perilaku normal.
-- Status: **Fixed (CI verification pending)**.
+- Status: **Fixed (CI verification passed; PR HEAD `3541b8b`, merge `700114d`, rilis v1.0.36)**.
 
 ## 5. Diverifikasi ulang (tetap berlaku)
 
@@ -101,9 +101,9 @@ Dirilis sebagai `v1.0.36` (versionCode 71). Branch `fix/forensic-audit-2026-12-2
 
 | Temuan | Perubahan | Status |
 |---|---|---|
-| AA-01 | `VelumRegistration.isWireGuardKey` ASCII Base64 eksplisit + panjang 44/`=`. | Implemented + unit test |
-| AA-02 | `VelumAddress.isUsableTunnelAddress` dipakai `VelumRegistration.parse`. | Implemented + unit test |
-| AA-03 | `VelumTunnel.buildConfig` `requireNotNull(addressV4)`. | Implemented |
+| AA-01 | `VelumRegistration.isWireGuardKey` ASCII Base64 eksplisit + panjang 44/`=`. | Implemented + unit test; CI verified |
+| AA-02 | `VelumAddress.isUsableTunnelAddress` dipakai `VelumRegistration.parse`. | Implemented + unit test; CI verified |
+| AA-03 | `VelumTunnel.buildConfig` `requireNotNull(addressV4)`. | Implemented; CI verified |
 | Ledger | `MNT-DEAD-003`, `MNT-RESET-001`, `POT-BOOT-001` dikoreksi. | Docs |
 | F-17, FA-01 trade-off, AUD-EXCL-001, AUD-DEAD-001 | Tidak diubah; risiko operasional/desain diterima. | Documented |
 
@@ -112,3 +112,52 @@ Gate yang wajib hijau pada HEAD PR dan SHA merge dicatat di laporan akhir / kome
 ## 9. Pernyataan perubahan
 
 Tidak ada laporan audit historis yang diubah. Perubahan repository: tiga berkas source (`VelumAddress`, `VelumRegistration`, `VelumTunnel`), dua berkas test, `version.properties`, `CHANGELOG.md`, dokumen versi (`endpoint-connection-contract.md`, `uji-perangkat.md`, `rilis-github.md`), laporan ini, `docs/audits/findings.md`, dan `docs/audits/README.md`.
+
+
+## 10. Verification matrix (executed) dan evidence rilis v1.0.36
+
+### 10.1 PR HEAD `3541b8bb6384d1f8c4afed340dde20ea1f870457` (PR #191)
+
+| Gate | Run | Hasil |
+|---|---|---|
+| build (`verifikasi (build, tes, lint)`) | `50656381450` | success |
+| Android tests (infrastructure) | `50656381978` | success |
+| VPN integration (real Cloudflare) | `50656381381` | success |
+| Android device compatibility matrix (API 24/29/35) | `50656381353` | success |
+| CodeQL | `50656381494` | success |
+| dokumen | `50656381426` | success |
+| test-coverage | `50656381395` | success |
+| instrumented | `50656381472` | success |
+
+`WireGuard AAR provenance` tidak dipicu pada PR karena `paths` filter; PR tidak menyentuh `app/libs/**`, `third_party/**`, atau `tools/verify_wireguard_aar.py`.
+
+### 10.2 Merge SHA `700114df771e0804155940c49500eec527e00ae8` (push ke `main`)
+
+| Gate | Run | Hasil |
+|---|---|---|
+| build | `50657123022` | success (job `assembleRelease (bertanda tangan)` sukses; artifact `app-release` 6.290.881 byte) |
+| Android tests (infrastructure) | `50657123467` | success |
+| VPN integration (real Cloudflare) | `50657123221` | success |
+| WireGuard AAR provenance | `50657123010` | success |
+| Android device compatibility matrix | `50657123089` | success |
+| CodeQL | `50657123135` | success |
+| dokumen | `50657123031` | success |
+
+### 10.3 Publikasi `v1.0.36`
+
+- Run `publish-release`: `50657741914` (success). Semua langkah sukses: validasi tag, `Siapkan tag`, verifikasi identitas tag, wajibkan infra/VPN/AAR pada commit tag, verifikasi versi & tanda tangan APK, bandingkan sidik jari dengan rilis sebelumnya, checksum, lampirkan, terbitkan.
+- Tag: `v1.0.36` -> `700114df771e0804155940c49500eec527e00ae8`.
+- Release: publik (bukan draft/prerelease), `publishedAt=2026-12-20T17:37:26Z`.
+- Aset: `SHA256SUMS.txt`, `Velum-1.0.36-{arm64-v8a,armeabi-v7a,x86_64}.apk`.
+- `sha256sum -c SHA256SUMS.txt`: ketiga APK `OK`.
+- Signer APK (v2 cert SHA-256): `651e09a6de933f9a37e349011415bd2e646152eaed46fd387cefab3ed15c6c2a` (sama dengan rilis sebelumnya; subject memuat `Velum Release 0.1.6`, bukan `Android Debug`).
+- Pin: 6 nilai SHA-256 ditemukan di `res/8G.xml` (nama terobfuskasi dari `res/xml/network_security_config.xml`).
+- `versionName=1.0.36` ditemukan di `AndroidManifest.xml` (UTF-16LE); langkah "Verifikasi versi & tanda tangan APK" juga memvalidasi `versionCode=71` terhadap tag.
+
+### 10.4 Lokal (sandbox tanpa JDK/SDK)
+
+`sha256sum --check third_party/wireguard-tunnel/SHA256SUMS` OK; `tools/verify_pin_expiry.sh` exit 0; `tools/verify_release_identity.sh --tag v1.0.36` exit 0; `periksa-dokumen.py` BERSIH.
+
+### 10.5 Tetap NOT RUN
+
+Perangkat fisik/OEM, Doze, handover Wi-Fi<->seluler, Always-on/lockdown, kill switch, start `VpnService` bertipe `systemExempted` pada API 34/35, dan verifikasi piksel/inset pada perangkat. Ini bukan PASS.
