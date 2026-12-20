@@ -43,6 +43,9 @@ internal object VelumAlwaysOn {
         } catch (e: KeystoreUnavailableException) {
             VelumLog.w(TAG, "Always-on dibatalkan: penyimpanan aman tidak tersedia", e)
             return
+        } catch (e: StorageException) {
+            VelumLog.w(TAG, "Always-on dibatalkan: penyimpanan lokal bermasalah", e)
+            return
         }
         if (!VelumAlwaysOnPolicy.canStart(
                 registered = prefs.isRegistered,

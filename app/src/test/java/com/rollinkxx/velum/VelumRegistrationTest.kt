@@ -13,6 +13,8 @@ import org.junit.Test
  */
 class VelumRegistrationTest {
 
+    private val peerKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
     // Catatan: raw string Kotlin ("""…""") tidak memproses escape \", jadi JSON
     // dirangkai dengan string biasa.
     private fun jsonLengkap(
@@ -21,7 +23,7 @@ class VelumRegistrationTest {
     ): String = "{\"id\":\"dev-123\",\"token\":\"tok-abc\"," +
         "\"config\":{\"interface\":{\"addresses\":{\"v4\":\"172.16.0.2\"" +
         (if (v6 == null) "" else ",\"v6\":\"$v6\"") +
-        "}},\"peers\":[{\"public_key\":\"kunci-peer\",\"endpoint\":{\"host\":\"$host\"}}]}}"
+        "}},\"peers\":[{\"public_key\":\"$peerKey\",\"endpoint\":{\"host\":\"$host\"}}]}}"
 
     @Test
     fun responsLengkap_terparse() {
@@ -30,7 +32,7 @@ class VelumRegistrationTest {
         assertEquals("tok-abc", r.token)
         assertEquals("172.16.0.2", r.addressV4)
         assertEquals("2606:4700:110:8c7a:1c8:d6d1:8a1b:df9f", r.addressV6)
-        assertEquals("kunci-peer", r.peerPublicKey)
+        assertEquals(peerKey, r.peerPublicKey)
         assertEquals("engage.cloudflareclient.com:2408", r.endpoint)
     }
 
@@ -67,7 +69,7 @@ class VelumRegistrationTest {
     fun tanpaObjekEndpoint_memakaiCadangan() {
         val json = """{"id":"a","token":"b",
             "config":{"interface":{"addresses":{"v4":"172.16.0.2"}},
-            "peers":[{"public_key":"pk"}]}}"""
+            "peers":[{"public_key":"$peerKey"}]}}"""
         assertEquals(VelumUpstream.DEFAULT_ENDPOINT, VelumRegistration.parse(json).endpoint)
     }
 
@@ -103,8 +105,23 @@ class VelumRegistrationTest {
         VelumRegistration.parse(
             """{"id":"a","token":"b",
                 "config":{"interface":{"addresses":{}},
-                "peers":[{"public_key":"pk","endpoint":{"host":"h:2408"}}]}}"""
+                "peers":[{"public_key":"$peerKey","endpoint":{"host":"h:2408"}}]}}"""
         )
+    }
+
+    @Test(expected = VelumRegistration.BadResponse::class)
+    fun alamatV4TidakSah_ditolak() {
+        VelumRegistration.parse(jsonLengkap().replace("172.16.0.2", "bukan-ip"))
+    }
+
+    @Test(expected = VelumRegistration.BadResponse::class)
+    fun alamatV6TidakSah_ditolak() {
+        VelumRegistration.parse(jsonLengkap(v6 = "bukan-ipv6"))
+    }
+
+    @Test(expected = VelumRegistration.BadResponse::class)
+    fun publicKeyTidakSah_ditolak() {
+        VelumRegistration.parse(jsonLengkap().replace(peerKey, "pendek"))
     }
 
     @Test

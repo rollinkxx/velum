@@ -125,9 +125,17 @@ object VelumConnectionContract {
     fun isFreshHandshake(latestHandshakeMs: Long, baselineHandshakeMs: Long): Boolean =
         latestHandshakeMs > 0L && latestHandshakeMs > baselineHandshakeMs
 
-    /** Baseline sesi baru; menutup celah ketika statistik lama masih terlihat setelah restart. */
+    /**
+     * Baseline sesi baru.
+     *
+     * Timestamp handshake terakhir dari backend dipakai apa adanya; jam dinding hanya
+     * menjadi cadangan ketika statistik backend belum tersedia. Sebelumnya nilai ini
+     * memakai `max(latest, now)`, sehingga jam perangkat yang melompat ke depan membuat
+     * baseline berada di masa depan dan handshake sah ditolak terus-menerus (F-12).
+     * Lompatan jam ke belakang masih menjadi risiko residual yang sama seperti backend.
+     */
     fun handshakeBaseline(latestHandshakeMs: Long?, nowEpochMs: Long): Long =
-        maxOf(latestHandshakeMs ?: 0L, nowEpochMs)
+        latestHandshakeMs?.takeIf { it > 0L } ?: nowEpochMs
 
     private fun cleanupIfStillOwned(context: Context, valid: Boolean, cancelled: () -> Boolean) {
         if (valid) return
