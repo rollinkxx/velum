@@ -1,18 +1,19 @@
-# Uji Perangkat Velum 1.0.36
+# Uji Perangkat Velum 1.0.37
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.36 memakai dashboard **Obsidian Prism** portrait dengan `ScrollView` adaptif:
+UI 1.0.37 memakai dashboard **Obsidian Prism** portrait dengan `ScrollView` adaptif:
 saat konten muat tampilan tetap, dan pada font besar atau layar pendek konten dapat
 digulir tanpa terpotong. Isinya: orb status kaca 3D, status, endpoint/durasi, tombol
 aksi utama, grafik telemetri live, session ledger, serta quick action Uji koneksi dan
-Pengaturan. Animasi orb/grafik hanya aktif saat view terlihat dan menghormati
-pengaturan reduced-motion.
+Pengaturan. Tombol Pengaturan membuka layar Pengaturan Velum (pintasan pengaturan VPN
+sistem dan sakelar split tunnel). Animasi orb/grafik hanya aktif saat view terlihat dan
+menghormati pengaturan reduced-motion.
 
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.36-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.36 dan cocok dengan checksum
+  gunakan Velum-1.0.37-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.37 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -35,6 +36,10 @@ pengaturan reduced-motion.
 | M10 | Aktifkan TalkBack dan fokuskan tombol power. | TalkBack mengumumkan aksi Sambungkan/Putuskan sesuai keadaan. | NOT RUN |
 | M11 | Tekan "Setel ulang koneksi" di bawah layar (atau tahan tombol power), lalu konfirmasi. | Tunnel berhenti; registrasi, endpoint manual, dan daftar pengecualian terhapus; pesan reset tampil; Sambungkan berikutnya mendaftar ulang. | NOT RUN |
 | M12 | Aktifkan Always-on VPN untuk Velum di Settings, lalu buka aplikasi. | Sistem memulai layanan dan Velum menyambung dengan handshake; status tidak boleh mengklaim "aman" sebelum verifikasi selesai. | NOT RUN |
+| M13 | Buka tombol "Pengaturan" di dashboard. | Layar Pengaturan Velum terbuka (bukan langsung pengaturan VPN sistem); baris "Pengaturan VPN sistem" tetap membuka Always-on/Setelan VPN Android. | NOT RUN |
+| M14 | Amati sakelar "Izinkan aplikasi melewati VPN" saat pertama kali dibuka. | Sakelar OFF. Bila perangkat pernah punya daftar pengecualian lama, catatan karantina tampil dan daftar itu belum diterapkan. | NOT RUN |
+| M15 | Nyalakan sakelar, buka "Kelola aplikasi", pilih satu aplikasi ber-launcher, simpan, lalu sambungkan VPN. | Aplikasi terpilih melewati tunnel (memakai IP publik langsung) dan status Pengaturan menampilkan jumlah aplikasi yang dikecualikan; peringatan tetap terlihat. | NOT RUN |
+| M16 | Matikan sakelar lalu sambungkan ulang VPN. | Tidak ada aplikasi yang dikecualikan; daftar tersimpan tetap ada dan status menjadi "Nonaktif · N aplikasi tersimpan". | NOT RUN |
 
 ## Batas verifikasi
 
@@ -44,5 +49,8 @@ pengaturan reduced-motion.
   bukan diganti dengan estimasi atau statistik seluruh perangkat.
 - Always-on VPN, kill switch, Doze, handover jaringan, dan perilaku OEM belum diverifikasi
   pada perangkat fisik; uji DNS leak di CI hanya mencakup DNS UDP/53 (bukan DoH/TCP).
+- Split tunnel (paket benar-benar melewati tunnel) dan pemilih aplikasi belum diverifikasi
+  pada perangkat fisik/OEM; CI hanya memverifikasi query MAIN/LAUNCHER, unit test
+  keputusan enable/disable, dan Robolectric layar Pengaturan. Status: **NOT RUN**.
 - Uji manual pada perangkat fisik/OEM, perubahan jaringan, Doze, dan layar mati tetap
   harus dicatat terpisah; status awal dokumen ini adalah NOT RUN.

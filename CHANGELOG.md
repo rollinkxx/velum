@@ -1,4 +1,19 @@
 # Changelog
+## 1.0.37 — 2026-12-20
+### Added
+- Layar Pengaturan dalam aplikasi: tombol "Pengaturan" di dashboard kini membuka `SettingsActivity`, bukan langsung pengaturan VPN sistem. Pintasan lama (`ACTION_VPN_SETTINGS` dengan fallback `ACTION_SETTINGS`, pesan `err_no_settings`) tetap tersedia di layar itu.
+- Pemilih aplikasi split tunnel (`AppExclusionActivity`) memakai deklarasi `<queries>` sempit untuk intent MAIN/LAUNCHER. Tidak ada `QUERY_ALL_PACKAGES`.
+### Security
+- `AUD-EXCL-001`: split tunnel default **OFF**. Daftar `excludedApps` lama dikarantina (tidak diterapkan) sampai pengguna mengonfirmasi lewat sakelar di layar Pengaturan. `VelumTunnel.buildConfig` memakai `VelumSplitTunnel.effective`, sehingga saat OFF `excludeApplications` tidak pernah dipanggil dan daftar tersimpan tidak dibersihkan diam-diam.
+- Layar Pengaturan menampilkan peringatan bahwa aplikasi terpilih melewati tunnel, indikator jumlah aplikasi yang dikecualikan, serta catatan bila ada daftar lama yang belum diterapkan.
+### Tests
+- Unit: `VelumSplitTunnelTest` (OFF menghasilkan kosong, ON hanya paket terpasang, karantina) dan `PrefsTest` (default OFF, `clear()` mempertahankan pilihan yang sudah dikonfirmasi, `clearAll()` menghapusnya).
+- Robolectric: `SettingsActivityTest` (default OFF + peringatan, karantina, hitungan, toggle mencatat pilihan, layout tidak melebar keluar viewport).
+- Instrumented: `AppExclusionInstrumentedTest` menjalankan query MAIN/LAUNCHER dan memastikan split tunnel OFF tidak menerapkan paket tersimpan; dijalankan di GitHub Actions.
+### Docs
+- `docs/uji-perangkat.md` menambah langkah uji split tunnel (status perangkat fisik tetap NOT RUN).
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, atau network security policy.
+
 ## 1.0.36 — 2026-12-20
 ### Security
 - Validasi respons registrasi WARP diperketat: `public_key` wajib Base64 ASCII 44 karakter (huruf/digit Unicode yang lolos `Char.isLetterOrDigit()` kini ditolak), dan `addresses.v4` wajib alamat interface yang layak (menolak `0.0.0.0`, `127.0.0.0/8`, dan `255.255.255.255`). Respons cacat kini memicu daftar-ulang otomatis, bukan registrasi "sukses" yang gagal saat membangun tunnel.

@@ -147,7 +147,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         findViewById<View>(R.id.testAction)?.setOnClickListener {
             if (!storageFailed && ::controller.isInitialized) controller.runTest()
         }
-        findViewById<View>(R.id.settingsAction)?.setOnClickListener { openVpnSettings() }
+        findViewById<View>(R.id.settingsAction)?.setOnClickListener { openSettings() }
         refreshStaticInfo()
         controller.applyCurrentState()
         restoreMessage()
@@ -257,9 +257,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         }
     }
 
-    private fun openVpnSettings() {
-        val opened = runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }.isSuccess
-        if (!opened) runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+    private fun openSettings() {
+        startActivity(Intent(this, SettingsActivity::class.java))
     }
 
     private fun onAction() {

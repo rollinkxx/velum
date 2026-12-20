@@ -367,12 +367,15 @@ object VelumTunnel : Tunnel {
             .parseDnsServers(DNS)
             .parseMtu(MTU.toString())
         val storedExcluded = prefs.excludedApps
-        val excluded = VelumSplitTunnel.retained(storedExcluded) { pkg ->
+        val splitTunnelEnabled = prefs.splitTunnelEnabled
+        val excluded = VelumSplitTunnel.effective(splitTunnelEnabled, storedExcluded) { pkg ->
             runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
         }
-        if (excluded.size != storedExcluded.size) {
+        if (splitTunnelEnabled && excluded.size != storedExcluded.size) {
             // Paket yang sudah dicopot akan membuat addDisallowedApplication melempar
-            // NameNotFoundException; bersihkan agar tunnel tidak gagal dibangun.
+            // NameNotFoundException; bersihkan agar tunnel tidak gagal dibangun. Saat
+            // split tunnel OFF, daftar tersimpan dibiarkan utuh (karantina) agar
+            // pengguna masih bisa meninjaunya di UI.
             runCatching { prefs.excludedApps = excluded }
                 .onFailure { VelumLog.w(TAG, "daftar pengecualian tidak dapat dibersihkan", it) }
             VelumLog.i(TAG, "paket pengecualian yang sudah tidak terpasang dibuang")
