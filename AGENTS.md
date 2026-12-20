@@ -20,7 +20,8 @@
 
 - Latest forensic audit: `docs/audits/2026-12-20-forensic-audit-v1.0.35.md`
   (audited HEAD `e5a68a2`, sumber `v1.0.35`; remediasi `AA-01`/`AA-02`/`AA-03`
-  dirilis sebagai `v1.0.36`; `AUD-EXCL-001` ditutup di `v1.0.37`). Temuan
+  dirilis sebagai `v1.0.36`; `AUD-EXCL-001` ditutup di `v1.0.37`;
+  `AUD-EXCL-002` (jalur gagal restart split tunnel) ditutup di `v1.0.38`). Temuan
   terbuka: `F-17` (ingress hardcoded, risiko operasional), `FA-01` trade-off (DOWN
   eksternal di latar depan), `AUD-DEAD-001` (resource tak terpakai),
   `AUD-VERIFY-001` (verifikasi visual perangkat).
@@ -39,11 +40,13 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.37` (`versionCode=72`), dirilis sebagai `v1.0.37`.
-- Latest public release: `v1.0.37` (commit `386bd31c817cb8b1202b89e6347158bd29241bd9`,
-  tag `v1.0.37`, publish run `50666318717`). Gate rilis pada SHA tag: build
-  `50665664267`, infra `50665664541`, VPN integration `50665664258`, provenance AAR
-  `50665664224`, device matrix `50665664253`. Rilis sebelumnya `v1.0.36` memakai
+- Current source version: `1.0.38` (`versionCode=73`), dirilis sebagai `v1.0.38`.
+- Latest public release: `v1.0.38` (commit `063b90a8359412b2da281b218ba6dfade241a6b4`,
+  tag `v1.0.38`, publish run `50670752986`). Gate rilis pada SHA tag: build
+  `50670110335`, infra `50670110601`, VPN integration `50670110319`, provenance AAR
+  `50670110412`, device matrix `50670110296`, CodeQL `50670110280`, dokumen
+  `50670110376`. Rilis sebelumnya `v1.0.37` memakai commit
+  `386bd31c817cb8b1202b89e6347158bd29241bd9`; `v1.0.36` memakai
   commit `700114df771e0804155940c49500eec527e00ae8`; `v1.0.35` memakai
   commit `675d9b226a5b1599fe863a16f7a727f8484a42b9`; `v1.0.34` memakai
   commit `9c3710c601c4d19bddc938a186a13b6c6b385f36`; `v1.0.33` memakai
@@ -69,6 +72,14 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
+- UI v1.0.38: kegagalan restart split tunnel tidak lagi senyap. Bila
+  `VelumTunnel.restart` gagal pada langkah UP, `SettingsActivity` dan
+  `AppExclusionActivity` menampilkan `split_tunnel_restart_failed`, lalu
+  `VelumTunnel.refreshState` menyelaraskan state (pemulihan aman tetap berjalan;
+  izin VPN dicabut membatalkan niat). Restart berjalan di `VelumAsync.worker`
+  (serial, proses-scoped) dan dilewati bila pengecualian efektif tidak berubah
+  (`SplitTunnelRestart.requiresRestart`). Default split tunnel tetap OFF; layout
+  v1.0.35 dan perilaku karantina v1.0.37 tidak berubah.
 - UI v1.0.37: kontrak layout dashboard v1.0.35 dipertahankan tanpa tombol baru;
   tombol "Pengaturan" yang ada membuka `SettingsActivity`. Layar itu memuat
   pintasan pengaturan VPN sistem, sakelar split tunnel (default OFF), indikator
@@ -165,6 +176,10 @@
 - `POT-BOOT-001` (historis): `BootReceiver` tidak lagi terdaftar di manifest sejak
   v1.0.0, jadi temuan ini tidak berlaku pada runtime saat ini. Lihat laporan
   2026-12-16 F-16 sebelum mendaftarkannya kembali.
+- `AUD-EXCL-002` ditutup di `v1.0.38`: kegagalan restart split tunnel kini
+  menampilkan pesan dan menyelaraskan state; restart berjalan di `VelumAsync.worker`
+  dan dilewati bila pengecualian efektif tidak berubah. Bukti CI ada di ledger;
+  split tunnel pada perangkat fisik/OEM tetap **NOT RUN**.
 - Use `docs/audits/findings.md` as the status ledger. Update status only with evidence and record the relevant commit.
 
 ## Change policy
