@@ -14,7 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -23,7 +22,7 @@ class MainActivityLayoutTest {
 
     @Test
     fun dashboardUsesScrollViewWithOneBottomAction() {
-        val context = RuntimeEnvironment.getApplication()
+        val context = ThemeTestSupport.context()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         root.measure(
             View.MeasureSpec.makeMeasureSpec((360 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),
@@ -130,7 +129,7 @@ class MainActivityLayoutTest {
 
     @Test
     fun longDiagnosticWrapsAndFitsContent() {
-        val context = RuntimeEnvironment.getApplication()
+        val context = ThemeTestSupport.context()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         val message = root.findViewById<TextView>(R.id.message)
         message.text = "Sambungan ditutup sistem. Periksa Always-on VPN dan blokir koneksi tanpa VPN pada pengaturan VPN, lalu coba lagi."
@@ -148,7 +147,7 @@ class MainActivityLayoutTest {
 
     @Test
     fun dashboardScrollsAtTwoHundredPercentFont() {
-        val context = RuntimeEnvironment.getApplication()
+        val context = ThemeTestSupport.context()
         val config = android.content.res.Configuration(context.resources.configuration)
         config.fontScale = 2f
         context.resources.updateConfiguration(config, context.resources.displayMetrics)
@@ -184,7 +183,7 @@ class MainActivityLayoutTest {
 
     @Test
     fun dashboardScrollsOnShortViewportWithInsets() {
-        val context = RuntimeEnvironment.getApplication()
+        val context = ThemeTestSupport.context()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         val inset = (48 * context.resources.displayMetrics.density).toInt()
         root.setPadding(root.paddingLeft, inset, root.paddingRight, inset)
@@ -210,7 +209,7 @@ class MainActivityLayoutTest {
 
     @Test
     fun ledgerDoesNotOverlapQuickActionsOnTallViewport() {
-        val context = RuntimeEnvironment.getApplication()
+        val context = ThemeTestSupport.context()
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         root.measure(
             View.MeasureSpec.makeMeasureSpec((360 * context.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY),

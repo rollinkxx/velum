@@ -1,4 +1,25 @@
 # Changelog
+## 1.0.39 — 2026-12-21
+### Added
+- Sistem dua tema aplikasi. **Hardware Console 3D** menjadi tema default (instalasi baru dan instalasi lama yang belum pernah memilih tema); **Obsidian Protocol** mempertahankan tampilan 1.0.38 tanpa perubahan visual.
+- Pemilih tema di chip kanan atas dashboard: chip menampilkan tema aktif ("HARDWARE 3D" / "OBSIDIAN"), dapat diklik/difokuskan (min 48dp), dan membuka dialog single-choice berisi nama lengkap tema dengan tanda pilihan pada tema aktif. Pilihan disimpan di `Prefs` lalu Activity dibuat ulang sehingga seluruh layar langsung memakai tema baru.
+- Tema Hardware Console 3D: palet plastik gelap + aksen amber/LED hijau, tipografi condensed/monospace, panel ber-bevel, tombol tactile, chip, LCD, dan orb knob logam (`PremiumOrbView` sadar tema).
+- Kartu PEMAKAIAN DATA varian C2 pada tema Hardware: baris STATUS/Aktif dihapus, ARUS DATA menjadi dua chip sejajar (UNDUH amber, UNGGAH hijau) pada satu baris di bawah DOWNLOAD/UPLOAD, celah bawah ~9dp, tinggi kartu ~104dp, quick actions/reset 54/50dp. Ukuran font mengikuti C2 (kicker 10sp, chip tag 10sp, endpoint/duration 14sp, label ledger 13sp, chip ARUS 17/18sp, quick 16sp, reset 14sp, footer/message 13sp, status 22sp, kecepatan 24sp) dengan cap ukuran pada nilai chip.
+- LIVE TELEMETRY tema Hardware memakai VU ladder per arah (`LedLadderView`) + LCD angka dan satu baris "Puncak"; tema Obsidian tetap memakai grafik garis. Data diambil dari sumber statistik WireGuard yang sudah ada.
+- Tema diterapkan juga pada `SettingsActivity`, `AppExclusionActivity`, dan dialog; bilah status/navigasi tetap transparan dengan ikon terang.
+### Tests
+- Unit `AppThemeTest`: default `HARDWARE`, persistensi, nilai tak dikenal, `clear()`/`clearAll()`, kunci stabil, urutan dialog.
+- Robolectric `ThemeControllerRobolectricTest`: pemetaan palet kedua tema, visibilitas blok khas tema, chip menampilkan tema aktif, klik chip membuka dialog, memilih tema menyimpan + membuat ulang layar dengan tema baru.
+- Robolectric `DashboardThemeContractTest`: kedua tema pada 360x800 dan 360x640, font 1.0 dan 1.3; tema Hardware menyembunyikan STATUS, menampilkan dua chip ARUS satu baris dengan lebar sama, kartu >=104dp, chip tema >=48dp, celah bawah ~9dp pada mode baseline, dan tidak ada kontrol terpotong.
+- `DashboardScreenshotRobolectricTest` kini menghasilkan screenshot kedua tema (`obsidian-*.png`, `hardware-*.png`) dan tetap diunggah sebagai artifact `ui-screenshots`.
+- Instrumented `ThemeSwitchInstrumentedTest` (GitHub Actions): ganti tema di perangkat/emulator tanpa crash, UI langsung berubah, pilihan tersimpan.
+- Test lama tidak dilemahkan: `MainActivityLayoutTest` (instrumented) mengunci uji bilah laju ke tema Obsidian karena tema Hardware memakai VU ladder; test layout unit memakai `ThemeTestSupport` untuk meng-inflate dengan tema aplikasi (sebelumnya layout tidak memakai atribut tema).
+### Docs
+- `docs/layout-contract.md`: invarian per tema (Obsidian lama; Hardware C2) dan catatan alokasi sisa tinggi.
+- `docs/audits/findings.md`: item `UI-THEME-001`.
+- `docs/uji-perangkat.md`: baris uji ganti tema (kedua tema, font 1.0/1.3, persistensi setelah restart).
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, network security policy, atau default split tunnel (tetap OFF).
+
 ## 1.0.38 — 2026-12-20
 ### Fixed
 - `AUD-EXCL-002`: kegagalan restart tunnel setelah perubahan split tunnel tidak lagi senyap. Bila `VelumTunnel.restart` gagal pada langkah UP, `SettingsActivity` (sakelar) dan `AppExclusionActivity` (Simpan) menampilkan pesan "Gagal menerapkan split tunnel; sambungan mungkin terputus. Sambungkan ulang bila perlu.", lalu membaca ulang state nyata lewat `VelumTunnel.refreshState`. Rekonsiliasi itu juga menjalankan pemulihan aman yang sudah ada bila izin VPN masih dipegang; bila izin dicabut, niat sambung dibatalkan alih-alih dipaksa.
