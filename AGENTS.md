@@ -26,7 +26,9 @@
   eksternal di latar depan), `AUD-DEAD-001` (resource tak terpakai),
   `AUD-VERIFY-001` (verifikasi visual perangkat).
   `AA-01`, `AA-02`, `AA-03`, `MNT-DEAD-003`, `MNT-RESET-001`, dan `POT-BOOT-001`
-  dinyatakan selesai/superseded dengan bukti CI.
+  dinyatakan selesai/superseded dengan bukti CI. `UI-THEME-001` (tidak ada sistem
+  tema/pemilih tema) ditutup di `v1.0.39`; verifikasi perangkat fisik/OEM untuk
+  ganti tema tetap **NOT RUN**.
 - Audit forensik sebelumnya: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
   (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
   `v1.0.32`, `v1.0.33`, dan `v1.0.34`). Temuan terbuka: `F-17` (ingress hardcoded,
@@ -40,12 +42,16 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.38` (`versionCode=73`), dirilis sebagai `v1.0.38`.
-- Latest public release: `v1.0.38` (commit `063b90a8359412b2da281b218ba6dfade241a6b4`,
-  tag `v1.0.38`, publish run `50670752986`). Gate rilis pada SHA tag: build
-  `50670110335`, infra `50670110601`, VPN integration `50670110319`, provenance AAR
-  `50670110412`, device matrix `50670110296`, CodeQL `50670110280`, dokumen
-  `50670110376`. Rilis sebelumnya `v1.0.37` memakai commit
+- Current source version: `1.0.39` (`versionCode=74`), dirilis sebagai `v1.0.39`.
+- Latest public release: `v1.0.39` (commit `2872b4ee19c2ffbf2eb985614a0b9cfa5b67d8b6`,
+  tag `v1.0.39`, publish run `50797864551`). Gate rilis pada SHA tag: build
+  `50796046968`, infra `50796048587`, VPN integration `50796046972`, provenance AAR
+  `50796047109`, device matrix `50796046860`, CodeQL `50796046988`, dokumen
+  `50796047191`. Merge PR #197 (gate PR: build `50794773660`, infra `50794774722`,
+  VPN `50794773595`, device matrix `50794749385` + `50794773651`, CodeQL `50794773724`,
+  coverage `50794773635`, instrumented `50794773633`, dokumen `50794749280` +
+  `50794773722`). Rilis sebelumnya `v1.0.38` memakai commit
+  `063b90a8359412b2da281b218ba6dfade241a6b4` (publish run `50670752986`); `v1.0.37` memakai commit
   `386bd31c817cb8b1202b89e6347158bd29241bd9`; `v1.0.36` memakai
   commit `700114df771e0804155940c49500eec527e00ae8`; `v1.0.35` memakai
   commit `675d9b226a5b1599fe863a16f7a727f8484a42b9`; `v1.0.34` memakai
@@ -72,6 +78,20 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
+- UI v1.0.39: sistem dua tema. `Hardware Console 3D` (default untuk instalasi baru
+  dan instalasi lama tanpa pilihan) mengikuti varian C2
+  `design/hardware-console-adjustments/variant-c2-seimbang.html`: panel plastik gelap
+  dengan bevel, tombol tactile, amber `#FFB020` + LED `#5BE08A`, label condensed dan
+  nilai monospace, LIVE TELEMETRY berupa VU ladder + LCD, serta kartu PEMAKAIAN DATA
+  tanpa baris STATUS dan dengan dua chip ARUS DATA sejajar (UNDUH/UNGGAH) satu baris
+  di bawah DOWNLOAD/UPLOAD (celah 9dp, kartu ~104dp, quick 54dp, reset 50dp).
+  `Obsidian Protocol` mempertahankan tampilan 1.0.38 (grafik garis, ARUS DATA +
+  STATUS). Tema dipilih dengan mengetuk chip kanan atas (`themeChip`, min 48dp,
+  `cd_theme_chip`) yang membuka dialog single-choice; pilihan disimpan di
+  `Prefs.K_THEME` (`clear()` mempertahankan, `clearAll()` mengembalikan default) lalu
+  Activity dibuat ulang. Warna/drawable/tipografi mengalir dari atribut `velum*` di
+  `values/themes.xml` (`Theme.Velum.Obsidian`, `Theme.Velum.Hardware`) sehingga layout
+  tidak diduplikasi. Screenshot kedua tema + dialog ada di artifact `ui-screenshots`.
 - UI v1.0.38: kegagalan restart split tunnel tidak lagi senyap. Bila
   `VelumTunnel.restart` gagal pada langkah UP, `SettingsActivity` dan
   `AppExclusionActivity` menampilkan `split_tunnel_restart_failed`, lalu
@@ -176,6 +196,9 @@
 - `POT-BOOT-001` (historis): `BootReceiver` tidak lagi terdaftar di manifest sejak
   v1.0.0, jadi temuan ini tidak berlaku pada runtime saat ini. Lihat laporan
   2026-12-16 F-16 sebelum mendaftarkannya kembali.
+- `UI-THEME-001` ditutup di `v1.0.39`: dua tema, default Hardware Console 3D,
+  pemilih tema di chip kanan atas. Bukti CI ada di ledger (`docs/audits/findings.md`);
+  ganti tema pada perangkat fisik/OEM tetap **NOT RUN** (instrumented di Actions).
 - `AUD-EXCL-002` ditutup di `v1.0.38`: kegagalan restart split tunnel kini
   menampilkan pesan dan menyelaraskan state; restart berjalan di `VelumAsync.worker`
   dan dilewati bila pengecualian efektif tidak berubah. Bukti CI ada di ledger;
