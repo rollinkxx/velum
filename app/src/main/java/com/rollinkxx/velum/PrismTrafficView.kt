@@ -66,6 +66,20 @@ class PrismTrafficView @JvmOverloads constructor(
     private var active = false
     private var shimmer = 0f
     private var animator: ValueAnimator? = null
+    private var downColor = ContextCompat.getColor(context, R.color.prism_ice)
+    private var upColor = ContextCompat.getColor(context, R.color.prism_gold)
+
+    /** Warna grafik mengikuti tema aktif; tema Hardware tidak memakai grafik garis. */
+    fun applyPalette(palette: ThemePalette) {
+        downColor = palette.down
+        upColor = palette.up
+        downLine.color = downColor
+        upLine.color = upColor
+        gridPaint.color = palette.line
+        emptyPaint.color = palette.muted
+        axisPaint.color = palette.muted
+        invalidate()
+    }
 
     init {
         isClickable = false
@@ -254,11 +268,7 @@ class PrismTrafficView @JvmOverloads constructor(
         bottom: Float,
         peak: Double
     ) {
-        val color = if (download) {
-            ContextCompat.getColor(context, R.color.prism_ice)
-        } else {
-            ContextCompat.getColor(context, R.color.prism_gold)
-        }
+        val color = if (download) downColor else upColor
         val line = if (download) downLine else upLine
         val fill = if (download) downFill else upFill
         val span = right - left

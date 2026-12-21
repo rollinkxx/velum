@@ -8,6 +8,11 @@
 
       Yang berlaku di SEMUA versi adalah padding akar layout lewat `VelumInsets`. Jangan
       mengandalkan dua atribut ini untuk penempatan isi layar.
+
+      Tema dasi (`Theme.Velum`) membawa nilai Obsidian Protocol supaya layout yang
+      di-inflate tanpa `setTheme()` (mis. test kontrak layout) tetap tampil seperti
+      baseline visual 1.0.38. `Theme.Velum.Hardware` menimpa atribut `velum*` dengan
+      palet Hardware Console 3D.
     -->
     <style name="Theme.Velum" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
@@ -16,13 +21,172 @@
         <item name="android:statusBarColor">@color/prism_void</item>
         <item name="android:navigationBarColor">@color/prism_void</item>
         <item name="android:windowLightStatusBar">false</item>
+
+        <item name="velumText">@color/prism_text</item>
+        <item name="velumMuted">@color/prism_muted</item>
+        <item name="velumLine">@color/prism_line</item>
+        <item name="velumAccent">@color/prism_gold</item>
+        <item name="velumAccentHi">@color/prism_champagne</item>
+        <item name="velumOnAccent">@color/prism_ink</item>
+        <item name="velumSignal">@color/prism_jade</item>
+        <item name="velumDown">@color/prism_ice</item>
+        <item name="velumUp">@color/prism_gold</item>
+        <item name="velumDanger">@color/prism_danger</item>
+        <item name="velumWarn">@color/prism_amber</item>
+        <item name="velumSurface">@color/prism_panel</item>
+        <item name="velumSurfaceAlt">@color/prism_panel_2</item>
+
+        <item name="velumRootBg">@drawable/bg_prism_obsidian</item>
+        <item name="velumPanel">@drawable/bg_prism_panel</item>
+        <item name="velumPanelAlt">@drawable/bg_prism_panel_alt</item>
+        <item name="velumChip">@drawable/bg_prism_chip</item>
+        <item name="velumOrb">@drawable/bg_prism_orb</item>
+        <item name="velumQuick">@drawable/bg_prism_quick</item>
+        <item name="velumReset">@drawable/bg_prism_reset</item>
+        <item name="velumLcd">@android:color/transparent</item>
+        <item name="velumArus">@drawable/bg_prism_chip</item>
+        <item name="velumBarTrack">@drawable/bg_bar_track</item>
+        <item name="velumBarDown">@drawable/bg_bar_down</item>
+        <item name="velumBarUp">@drawable/bg_bar_up</item>
+        <item name="velumButtonOff">@drawable/bg_power_button_off</item>
+        <item name="velumButtonConnected">@drawable/bg_power_button_connected</item>
+        <item name="velumButtonConnecting">@drawable/bg_power_button_connecting</item>
+        <item name="velumButtonDisconnecting">@drawable/bg_power_button_disconnecting</item>
+        <item name="velumPillGold">@drawable/bg_pill_gold</item>
+        <item name="velumPillGreen">@drawable/bg_pill_green</item>
+
+        <item name="velumLiveMin">@dimen/prism_live_height</item>
+        <item name="velumLedgerMin">@dimen/prism_ledger_height</item>
+        <item name="velumQuickMin">48dp</item>
+        <item name="velumResetMin">28dp</item>
+
+        <item name="velumTextBrand">@style/Velum.Text.Brand</item>
+        <item name="velumTextKicker">@style/Velum.Text.Kicker</item>
+        <item name="velumTextTag">@style/Velum.Text.Tag</item>
+        <item name="velumTextStatus">@style/Velum.Text.Status</item>
+        <item name="velumTextMessage">@style/Velum.Text.Message</item>
+        <item name="velumTextEndpoint">@style/Velum.Text.Endpoint</item>
+        <item name="velumTextDuration">@style/Velum.Text.Duration</item>
+        <item name="velumTextPill">@style/Velum.Text.Pill</item>
+        <item name="velumTextCardTitle">@style/Velum.Text.CardTitle</item>
+        <item name="velumTextLabel">@style/Velum.Text.Label</item>
+        <item name="velumTextValue">@style/Velum.Text.Value</item>
+        <item name="velumTextSpeed">@style/Velum.Text.Speed</item>
+        <item name="velumTextPeak">@style/Velum.Text.Peak</item>
+        <item name="velumTextTotal">@style/Velum.Text.Total</item>
+        <item name="velumTextMeta">@style/Velum.Text.Meta</item>
+        <item name="velumTextMetaValue">@style/Velum.Text.MetaValue</item>
+        <item name="velumTextQuick">@style/Velum.Text.Quick</item>
+        <item name="velumTextReset">@style/Velum.Text.Reset</item>
+        <item name="velumTextFooter">@style/Velum.Text.Footer</item>
+        <item name="velumTextAction">@style/Velum.Text.Action</item>
+        <item name="velumTextArus">@style/Velum.Text.Arus</item>
+        <item name="velumTextArusValue">@style/Velum.Text.ArusValue</item>
+        <item name="velumTextScreenTitle">@style/Velum.Text.ScreenTitle</item>
+        <item name="velumTextRowTitle">@style/Velum.Text.RowTitle</item>
+        <item name="velumTextRowSub">@style/Velum.Text.RowSub</item>
+        <item name="velumTextSection">@style/Velum.Text.Section</item>
+        <item name="velumTextBody">@style/Velum.Text.Body</item>
+        <item name="velumTextWarn">@style/Velum.Text.Warn</item>
     </style>
 
-    <style name="Theme.Velum.Dialog" parent="Theme.AppCompat.Dialog">
-        <item name="colorAccent">@color/accent</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
+    <!-- Alias eksplisit: dipakai `ThemeController.styleRes()` untuk tema Obsidian. -->
+    <style name="Theme.Velum.Obsidian" parent="Theme.Velum" />
+
+    <!-- Hardware Console 3D: plastik gelap ber-bevel, amber, LED hijau, LCD. -->
+    <style name="Theme.Velum.Hardware" parent="Theme.Velum">
+        <item name="colorPrimary">@color/hw_amber</item>
+        <item name="colorAccent">@color/hw_amber</item>
+        <item name="android:windowBackground">@drawable/bg_console_root</item>
+        <item name="android:statusBarColor">@color/hw_bg</item>
+        <item name="android:navigationBarColor">@color/hw_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+        <item name="velumText">@color/hw_text</item>
+        <item name="velumMuted">@color/hw_muted</item>
+        <item name="velumLine">@color/hw_line</item>
+        <item name="velumAccent">@color/hw_amber</item>
+        <item name="velumAccentHi">@color/hw_amber_hi</item>
+        <item name="velumOnAccent">@color/hw_on_amber</item>
+        <item name="velumSignal">@color/hw_led</item>
+        <item name="velumDown">@color/hw_amber</item>
+        <item name="velumUp">@color/hw_led</item>
+        <item name="velumDanger">@color/hw_danger</item>
+        <item name="velumWarn">@color/hw_warn</item>
+        <item name="velumSurface">@color/hw_surface</item>
+        <item name="velumSurfaceAlt">@color/hw_surface_alt</item>
+
+        <item name="velumRootBg">@drawable/bg_console_root</item>
+        <item name="velumPanel">@drawable/bg_console_panel</item>
+        <item name="velumPanelAlt">@drawable/bg_console_panel_alt</item>
+        <item name="velumChip">@drawable/bg_console_chip</item>
+        <item name="velumOrb">@drawable/bg_console_brand_orb</item>
+        <item name="velumQuick">@drawable/bg_console_quick</item>
+        <item name="velumReset">@drawable/bg_console_reset</item>
+        <item name="velumLcd">@drawable/bg_console_lcd</item>
+        <item name="velumArus">@drawable/bg_console_chip</item>
+        <item name="velumBarTrack">@drawable/bg_console_bar_track</item>
+        <item name="velumBarDown">@drawable/bg_console_bar_down</item>
+        <item name="velumBarUp">@drawable/bg_console_bar_up</item>
+        <item name="velumButtonOff">@drawable/bg_console_button</item>
+        <item name="velumButtonConnected">@drawable/bg_console_button_connected</item>
+        <item name="velumButtonConnecting">@drawable/bg_console_button_connecting</item>
+        <item name="velumButtonDisconnecting">@drawable/bg_console_button_disconnecting</item>
+        <item name="velumPillGold">@drawable/bg_console_pill_gold</item>
+        <item name="velumPillGreen">@drawable/bg_console_pill_green</item>
+
+        <item name="velumLiveMin">@dimen/console_live_height</item>
+        <item name="velumLedgerMin">@dimen/console_ledger_height</item>
+        <item name="velumQuickMin">@dimen/console_quick_height</item>
+        <item name="velumResetMin">@dimen/console_reset_height</item>
+
+        <item name="velumTextBrand">@style/Velum.Text.Brand.Hardware</item>
+        <item name="velumTextKicker">@style/Velum.Text.Kicker.Hardware</item>
+        <item name="velumTextTag">@style/Velum.Text.Tag.Hardware</item>
+        <item name="velumTextStatus">@style/Velum.Text.Status.Hardware</item>
+        <item name="velumTextMessage">@style/Velum.Text.Message.Hardware</item>
+        <item name="velumTextEndpoint">@style/Velum.Text.Endpoint.Hardware</item>
+        <item name="velumTextDuration">@style/Velum.Text.Duration.Hardware</item>
+        <item name="velumTextPill">@style/Velum.Text.Pill.Hardware</item>
+        <item name="velumTextCardTitle">@style/Velum.Text.CardTitle.Hardware</item>
+        <item name="velumTextLabel">@style/Velum.Text.Label.Hardware</item>
+        <item name="velumTextValue">@style/Velum.Text.Value.Hardware</item>
+        <item name="velumTextSpeed">@style/Velum.Text.Speed.Hardware</item>
+        <item name="velumTextPeak">@style/Velum.Text.Peak.Hardware</item>
+        <item name="velumTextTotal">@style/Velum.Text.Total.Hardware</item>
+        <item name="velumTextMeta">@style/Velum.Text.Meta.Hardware</item>
+        <item name="velumTextMetaValue">@style/Velum.Text.MetaValue.Hardware</item>
+        <item name="velumTextQuick">@style/Velum.Text.Quick.Hardware</item>
+        <item name="velumTextReset">@style/Velum.Text.Reset.Hardware</item>
+        <item name="velumTextFooter">@style/Velum.Text.Footer.Hardware</item>
+        <item name="velumTextAction">@style/Velum.Text.Action.Hardware</item>
+        <item name="velumTextArus">@style/Velum.Text.Arus.Hardware</item>
+        <item name="velumTextArusValue">@style/Velum.Text.ArusValue.Hardware</item>
+        <item name="velumTextScreenTitle">@style/Velum.Text.ScreenTitle.Hardware</item>
+        <item name="velumTextRowTitle">@style/Velum.Text.RowTitle.Hardware</item>
+        <item name="velumTextRowSub">@style/Velum.Text.RowSub.Hardware</item>
+        <item name="velumTextSection">@style/Velum.Text.Section.Hardware</item>
+        <item name="velumTextBody">@style/Velum.Text.Body.Hardware</item>
+        <item name="velumTextWarn">@style/Velum.Text.Warn.Hardware</item>
+    </style>
+
+    <!-- Dialog tetap gelap pada kedua tema supaya kontras teks/pilihan terjaga. -->
+    <style name="Theme.Velum.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="colorAccent">@color/prism_gold</item>
+        <item name="android:textColorPrimary">@color/prism_text</item>
+        <item name="android:textColorSecondary">@color/prism_muted</item>
+        <item name="android:windowBackground">@drawable/bg_prism_panel</item>
         <item name="android:windowIsFloating">true</item>
-        <item name="android:windowNoTitle">true</item>
         <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:colorBackground">@color/prism_panel</item>
+    </style>
+
+    <style name="Theme.Velum.Dialog.Hardware" parent="Theme.Velum.Dialog">
+        <item name="colorAccent">@color/hw_amber</item>
+        <item name="android:textColorPrimary">@color/hw_text</item>
+        <item name="android:textColorSecondary">@color/hw_muted</item>
+        <item name="android:windowBackground">@drawable/bg_console_panel</item>
+        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="android:colorBackground">@color/hw_surface</item>
     </style>
 </resources>

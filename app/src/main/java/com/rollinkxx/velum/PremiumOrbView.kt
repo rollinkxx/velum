@@ -45,11 +45,25 @@ class PremiumOrbView @JvmOverloads constructor(
     private var rotation = 0f
     private var animator: ValueAnimator? = null
 
-    private val gold = ContextCompat.getColor(context, R.color.prism_gold)
     private val champagne = ContextCompat.getColor(context, R.color.prism_champagne)
-    private val jade = ContextCompat.getColor(context, R.color.prism_jade)
-    private val ice = ContextCompat.getColor(context, R.color.prism_ice)
-    private val danger = ContextCompat.getColor(context, R.color.prism_danger)
+    private var accentColor = ContextCompat.getColor(context, R.color.prism_gold)
+    private var signalColor = ContextCompat.getColor(context, R.color.prism_jade)
+    private var foregroundColor = ContextCompat.getColor(context, R.color.prism_ice)
+    private var dangerColor = ContextCompat.getColor(context, R.color.prism_danger)
+    private var metal = false
+
+    /**
+     * Menyesuaikan orb dengan tema aktif. Tema Hardware memakai gaya knob logam
+     * bertingkat (bukan bola kaca) dengan penanda amber di kepala knob.
+     */
+    fun applyPalette(palette: ThemePalette) {
+        metal = palette.isHardware
+        accentColor = palette.accent
+        signalColor = palette.signal
+        foregroundColor = palette.down
+        dangerColor = palette.danger
+        invalidate()
+    }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -130,10 +144,10 @@ class PremiumOrbView @JvmOverloads constructor(
         val radius = minOf(width, height) * 0.29f
         if (radius <= 0f) return
         val accent = when {
-            phase == ConnectionUiState.CONNECTING -> gold
-            phase == ConnectionUiState.DISCONNECTING -> danger
-            tunnelUp -> jade
-            else -> ice
+            phase == ConnectionUiState.CONNECTING -> accentColor
+            phase == ConnectionUiState.DISCONNECTING -> dangerColor
+            tunnelUp -> signalColor
+            else -> foregroundColor
         }
         val breathe = if (tunnelUp && phase == ConnectionUiState.IDLE) {
             0.5f + 0.5f * kotlin.math.sin(pulse * Math.PI.toFloat() * 2f)
@@ -174,42 +188,46 @@ class PremiumOrbView @JvmOverloads constructor(
             dotPaint
         )
 
-        // Glass body: cool top-left highlight fading into near-black.
-        bodyPaint.shader = LinearGradient(
-            cx - radius, cy - radius, cx + radius, cy + radius,
-            intArrayOf(Color.rgb(44, 58, 72), Color.rgb(12, 20, 29), Color.rgb(4, 8, 12)),
-            floatArrayOf(0f, 0.58f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(cx, cy, radius, bodyPaint)
-        bodyPaint.shader = null
+        if (metal) {
+            drawKnob(canvas, cx, cy, radius, accent)
+        } else {
+            // Glass body: cool top-left highlight fading into near-black.
+            bodyPaint.shader = LinearGradient(
+                cx - radius, cy - radius, cx + radius, cy + radius,
+                intArrayOf(Color.rgb(44, 58, 72), Color.rgb(12, 20, 29), Color.rgb(4, 8, 12)),
+                floatArrayOf(0f, 0.58f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, radius, bodyPaint)
+            bodyPaint.shader = null
 
-        // Metallic outer bezel and inner bevel.
-        ringPaint.color = withAlpha(accent, 235)
-        ringPaint.strokeWidth = radius * 0.055f
-        canvas.drawCircle(cx, cy, radius * 0.98f, ringPaint)
-        ringPaint.color = withAlpha(champagne, 80)
-        ringPaint.strokeWidth = radius * 0.018f
-        canvas.drawCircle(cx, cy, radius * 0.82f, ringPaint)
+            // Metallic outer bezel and inner bevel.
+            ringPaint.color = withAlpha(accent, 235)
+            ringPaint.strokeWidth = radius * 0.055f
+            canvas.drawCircle(cx, cy, radius * 0.98f, ringPaint)
+            ringPaint.color = withAlpha(champagne, 80)
+            ringPaint.strokeWidth = radius * 0.018f
+            canvas.drawCircle(cx, cy, radius * 0.82f, ringPaint)
 
-        // Specular sweep.
-        ringPaint.color = Color.argb(170, 255, 248, 225)
-        ringPaint.strokeWidth = radius * 0.035f
-        canvas.drawArc(
-            cx - radius * 0.78f, cy - radius * 0.78f,
-            cx + radius * 0.78f, cy + radius * 0.78f,
-            205f, 62f, false, ringPaint
-        )
+            // Specular sweep.
+            ringPaint.color = Color.argb(170, 255, 248, 225)
+            ringPaint.strokeWidth = radius * 0.035f
+            canvas.drawArc(
+                cx - radius * 0.78f, cy - radius * 0.78f,
+                cx + radius * 0.78f, cy + radius * 0.78f,
+                205f, 62f, false, ringPaint
+            )
 
-        // Inner lens.
-        bodyPaint.shader = RadialGradient(
-            cx - radius * 0.12f, cy - radius * 0.18f, radius * 0.52f,
-            intArrayOf(withAlpha(accent, 95), withAlpha(accent, 18), Color.TRANSPARENT),
-            null,
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(cx, cy, radius * 0.58f, bodyPaint)
-        bodyPaint.shader = null
+            // Inner lens.
+            bodyPaint.shader = RadialGradient(
+                cx - radius * 0.12f, cy - radius * 0.18f, radius * 0.52f,
+                intArrayOf(withAlpha(accent, 95), withAlpha(accent, 18), Color.TRANSPARENT),
+                null,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, radius * 0.58f, bodyPaint)
+            bodyPaint.shader = null
+        }
 
         when {
             phase == ConnectionUiState.CONNECTING -> drawConnecting(canvas, cx, cy, radius, accent)
@@ -218,10 +236,57 @@ class PremiumOrbView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Knob logam bertingkat untuk tema Hardware Console 3D: cakram logam gelap,
+     * cincin luar pekat, alur knurl di tepi, dan penanda amber di kepala knob.
+     * Efek CSS (conic-gradient, bayangan ganda) disederhanakan agar tetap tajam
+     * dan murah di Canvas.
+     */
+    private fun drawKnob(canvas: Canvas, cx: Float, cy: Float, radius: Float, accent: Int) {
+        bodyPaint.shader = RadialGradient(
+            cx - radius * 0.22f, cy - radius * 0.28f, radius * 1.25f,
+            intArrayOf(Color.rgb(96, 105, 114), Color.rgb(58, 66, 74), Color.rgb(21, 26, 30)),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, radius, bodyPaint)
+        bodyPaint.shader = null
+
+        // Cincin luar pekat + bevel dalam.
+        ringPaint.color = Color.rgb(10, 12, 14)
+        ringPaint.strokeWidth = radius * 0.10f
+        canvas.drawCircle(cx, cy, radius * 0.95f, ringPaint)
+        ringPaint.color = Color.argb(70, 255, 255, 255)
+        ringPaint.strokeWidth = radius * 0.02f
+        canvas.drawCircle(cx, cy, radius * 0.84f, ringPaint)
+
+        // Alur knurl di tepi knob.
+        ringPaint.color = Color.argb(90, 12, 15, 18)
+        ringPaint.strokeWidth = radius * 0.035f
+        for (angle in 0 until 360 step 12) {
+            val rad = Math.toRadians(angle.toDouble())
+            val cos = kotlin.math.cos(rad).toFloat()
+            val sin = kotlin.math.sin(rad).toFloat()
+            canvas.drawLine(
+                cx + cos * radius * 0.86f, cy + sin * radius * 0.86f,
+                cx + cos * radius * 0.97f, cy + sin * radius * 0.97f,
+                ringPaint
+            )
+        }
+
+        // Penanda amber di kepala knob.
+        dotPaint.color = withAlpha(accent, 235)
+        canvas.drawRoundRect(
+            cx - radius * 0.045f, cy - radius * 0.92f,
+            cx + radius * 0.045f, cy - radius * 0.62f,
+            radius * 0.05f, radius * 0.05f, dotPaint
+        )
+    }
+
     private fun drawConnected(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
         dotPaint.shader = RadialGradient(
             cx, cy, radius * 0.42f,
-            intArrayOf(Color.WHITE, withAlpha(jade, 235), withAlpha(jade, 20)),
+            intArrayOf(Color.WHITE, withAlpha(signalColor, 235), withAlpha(signalColor, 20)),
             floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )

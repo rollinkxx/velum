@@ -23,12 +23,9 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
             android:includeFontPadding="false"
-            android:letterSpacing="0.04"
             android:text="@string/settings_title"
-            android:textColor="@color/fg"
-            android:textSize="24sp" />
+            android:textAppearance="?attr/velumTextScreenTitle" />
 
         <TextView
             android:layout_width="match_parent"
@@ -36,15 +33,14 @@
             android:layout_marginTop="6dp"
             android:lineSpacingMultiplier="1.2"
             android:text="@string/settings_subtitle"
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
+            android:textAppearance="?attr/velumTextBody" />
 
         <LinearLayout
             android:id="@+id/vpnSettingsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:background="@drawable/bg_prism_quick"
+            android:background="?attr/velumQuick"
             android:clickable="true"
             android:contentDescription="@string/cd_vpn_settings"
             android:focusable="true"
@@ -58,33 +54,28 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/sub_vpn_settings"
-                android:textColor="@color/fg"
-                android:textSize="15sp" />
+                android:textAppearance="?attr/velumTextRowTitle" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="@string/settings_vpn_settings_desc"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
+                android:textAppearance="?attr/velumTextRowSub" />
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:letterSpacing="0.08"
             android:text="@string/settings_split_section"
-            android:textColor="@color/prism_champagne"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textAppearance="?attr/velumTextSection" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_prism_quick"
+            android:background="?attr/velumQuick"
             android:gravity="center_vertical"
             android:minHeight="56dp"
             android:orientation="horizontal"
@@ -100,8 +91,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/split_tunnel_toggle_title"
-                    android:textColor="@color/fg"
-                    android:textSize="15sp" />
+                    android:textAppearance="?attr/velumTextRowTitle" />
 
                 <TextView
                     android:id="@+id/splitTunnelStatus"
@@ -109,8 +99,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/split_tunnel_status_none"
-                    android:textColor="@color/muted"
-                    android:textSize="12sp" />
+                    android:textAppearance="?attr/velumTextRowSub" />
             </LinearLayout>
 
             <androidx.appcompat.widget.SwitchCompat
@@ -128,8 +117,7 @@
             android:layout_marginTop="10dp"
             android:lineSpacingMultiplier="1.2"
             android:text="@string/split_tunnel_warning"
-            android:textColor="@color/prism_amber"
-            android:textSize="12sp" />
+            android:textAppearance="?attr/velumTextWarn" />
 
         <TextView
             android:id="@+id/splitTunnelError"
@@ -138,8 +126,7 @@
             android:layout_marginTop="10dp"
             android:accessibilityLiveRegion="polite"
             android:lineSpacingMultiplier="1.2"
-            android:textColor="@color/prism_amber"
-            android:textSize="12sp"
+            android:textAppearance="?attr/velumTextWarn"
             android:visibility="gone" />
 
         <TextView
@@ -148,8 +135,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:lineSpacingMultiplier="1.2"
-            android:textColor="@color/prism_amber"
-            android:textSize="12sp"
+            android:textAppearance="?attr/velumTextWarn"
             android:visibility="gone" />
 
         <LinearLayout
@@ -157,7 +143,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/bg_prism_quick"
+            android:background="?attr/velumQuick"
             android:clickable="true"
             android:contentDescription="@string/cd_manage_apps"
             android:focusable="true"
@@ -171,16 +157,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/split_tunnel_manage_title"
-                android:textColor="@color/fg"
-                android:textSize="15sp" />
+                android:textAppearance="?attr/velumTextRowTitle" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="@string/split_tunnel_manage_desc"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
+                android:textAppearance="?attr/velumTextRowSub" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

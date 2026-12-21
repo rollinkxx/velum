@@ -1,0 +1,171 @@
+package com.rollinkxx.velum
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Color
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.math.roundToInt
+
+/**
+ * Menghubungkan [AppTheme] ke Activity dan view. Tema diterapkan lewat `setTheme()`
+ * sebelum `setContentView()`, jadi seluruh warna/drawable/tipografi diwarisi dari
+ * style tema (lihat `values/themes.xml` dan `values/type.xml`). Kelas ini hanya
+ * menangani hal yang tidak bisa deklaratif: visibilitas blok khas tema, warna
+ * dinamis (status/tombol/pill), dan pemilih tema di chip kanan atas.
+ */
+object ThemeController {
+
+    /** Seam test: mengganti penyimpanan terenkripsi dengan FakeSharedPreferences. */
+    internal var prefsOverride: Prefs? = null
+
+    private fun prefs(context: Context): Prefs = prefsOverride ?: Prefs.of(context)
+
+    fun activeTheme(context: Context): AppTheme = try {
+        prefs(context).theme
+    } catch (_: Exception) {
+        // Keystore/penyimpanan bermasalah: UI tetap bisa tampil dengan tema default.
+        AppTheme.DEFAULT
+    }
+
+    fun styleRes(theme: AppTheme): Int = when (theme) {
+        AppTheme.OBSIDIAN -> R.style.Theme_Velum_Obsidian
+        AppTheme.HARDWARE -> R.style.Theme_Velum_Hardware
+    }
+
+    fun dialogStyleRes(theme: AppTheme): Int = when (theme) {
+        AppTheme.OBSIDIAN -> R.style.Theme_Velum_Dialog
+        AppTheme.HARDWARE -> R.style.Theme_Velum_Dialog_Hardware
+    }
+
+    /** Bilah sistem transparan dengan ikon terang (kedua tema gelap). */
+    fun applySystemBars(activity: Activity) {
+        WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+        @Suppress("DEPRECATION")
+        activity.window.statusBarColor = Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        activity.window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            activity.window.isStatusBarContrastEnforced = false
+            activity.window.isNavigationBarContrastEnforced = false
+        }
+        WindowInsetsControllerCompat(activity.window, activity.window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+    }
+
+    /**
+     * Menyiapkan chip nama tema di kanan atas: teks mengikuti tema aktif dan klik
+     * membuka dialog single-choice. Pemilihan disimpan ke [Prefs] lalu Activity
+     * dibuat ulang supaya seluruh layar memakai tema baru.
+     */
+    fun bindThemeChip(
+        activity: AppCompatActivity,
+        chip: TextView,
+        onBeforeRecreate: (AppTheme) -> Unit = {}
+    ) {
+        val active = activeTheme(activity)
+        renderChip(chip, active)
+        chip.setOnClickListener {
+            showThemeDialog(activity, chip, onBeforeRecreate)
+        }
+    }
+
+    fun chipLabel(context: Context, theme: AppTheme): String = context.getString(
+        when (theme) {
+            AppTheme.OBSIDIAN -> R.string.ui_theme_tag_obsidian
+            AppTheme.HARDWARE -> R.string.ui_theme_tag_hardware
+        }
+    )
+
+    private fun renderChip(chip: TextView, theme: AppTheme) {
+        chip.text = chipLabel(chip.context, theme)
+        chip.contentDescription = chip.context.getString(R.string.cd_theme_chip)
+    }
+
+    private fun showThemeDialog(
+        activity: AppCompatActivity,
+        chip: TextView,
+        onBeforeRecreate: (AppTheme) -> Unit
+    ) {
+        val active = activeTheme(activity)
+        val themes = AppTheme.entries
+        val labels = themes.map { nameOf(activity, it) }.toTypedArray()
+        AlertDialog.Builder(activity, dialogStyleRes(active))
+            .setTitle(R.string.theme_dialog_title)
+            .setSingleChoiceItems(labels, themes.indexOf(active)) { dialog, which ->
+                dialog.dismiss()
+                val chosen = themes.getOrNull(which) ?: return@setSingleChoiceItems
+                if (chosen == active) return@setSingleChoiceItems
+                if (!persist(activity, chosen)) return@setSingleChoiceItems
+                renderChip(chip, chosen)
+                onBeforeRecreate(chosen)
+                activity.recreate()
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+    }
+
+    private fun nameOf(context: Context, theme: AppTheme): String = context.getString(
+        when (theme) {
+            AppTheme.OBSIDIAN -> R.string.theme_name_obsidian
+            AppTheme.HARDWARE -> R.string.theme_name_hardware
+        }
+    )
+
+    private fun persist(activity: Activity, theme: AppTheme): Boolean = try {
+        prefs(activity).theme = theme
+        true
+    } catch (_: Exception) {
+        Toast.makeText(activity, R.string.theme_saved_failed, Toast.LENGTH_LONG).show()
+        false
+    }
+
+    /**
+     * Menyalakan blok yang khas tema pada dashboard: grafik garis + baris ARUS
+     * DATA/STATUS untuk Obsidian, VU ladder/LCD + dua chip ARUS DATA untuk Hardware.
+     * Celah bawah tema Hardware disetel 9dp sesuai varian C2.
+     */
+    fun applyDashboard(root: View, palette: ThemePalette) {
+        val hardware = palette.isHardware
+        fun show(id: Int, visible: Boolean) {
+            root.findViewById<View>(id)?.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        show(R.id.trafficGraph, !hardware)
+        show(R.id.speedsRow, !hardware)
+        show(R.id.liveBar, !hardware)
+        show(R.id.ledgerMeta, !hardware)
+        show(R.id.telemetryConsole, hardware)
+        show(R.id.liveWindow, hardware)
+        show(R.id.arusRow, hardware)
+
+        root.findViewById<TextView>(R.id.themeChip)?.let { chip ->
+            chip.text = chipLabel(chip.context, palette.theme)
+        }
+
+        root.findViewById<View>(R.id.quickActions)?.let { quick ->
+            val params = quick.layoutParams as? ViewGroup.MarginLayoutParams ?: return@let
+            params.topMargin = if (hardware) {
+                root.resources.getDimensionPixelSize(R.dimen.console_quick_gap)
+            } else {
+                (4 * root.resources.displayMetrics.density).roundToInt()
+            }
+            quick.layoutParams = params
+        }
+
+        root.findViewById<PremiumOrbView>(R.id.statusIcon)?.applyPalette(palette)
+        root.findViewById<PrismTrafficView>(R.id.trafficGraph)?.applyPalette(palette)
+        root.findViewById<LedLadderView>(R.id.rxLadder)?.applyPalette(palette, down = true)
+        root.findViewById<LedLadderView>(R.id.txLadder)?.applyPalette(palette, down = false)
+
+        DashboardLayoutTuner.apply(root, palette.theme)
+    }
+}

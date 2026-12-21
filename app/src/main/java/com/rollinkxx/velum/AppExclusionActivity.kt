@@ -33,6 +33,7 @@ class AppExclusionActivity : AppCompatActivity() {
     private lateinit var saveButton: Button
     private lateinit var quarantineView: TextView
     private lateinit var restartErrorView: TextView
+    private lateinit var palette: ThemePalette
     private val boxes = LinkedHashMap<String, CheckBox>()
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -41,7 +42,10 @@ class AppExclusionActivity : AppCompatActivity() {
     private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(ThemeController.styleRes(ThemeController.activeTheme(applicationContext)))
         super.onCreate(savedInstanceState)
+        ThemeController.applySystemBars(this)
+        palette = ThemePalette.of(this)
         setContentView(R.layout.activity_app_exclusion)
         VelumInsets.applySystemBars(findViewById(R.id.root))
         prefs = try {
@@ -109,7 +113,7 @@ class AppExclusionActivity : AppCompatActivity() {
 
     private fun emptyTextView(text: String): TextView = TextView(this).apply {
         setText(text)
-        setTextColor(resources.getColor(R.color.muted, theme))
+        setTextColor(palette.muted)
         textSize = 13f
         setPadding(0, dp(12), 0, dp(12))
     }
@@ -119,7 +123,7 @@ class AppExclusionActivity : AppCompatActivity() {
     private fun addSectionHeader(text: String, accent: Boolean) {
         list.addView(TextView(this).apply {
             setText(text)
-            setTextColor(resources.getColor(if (accent) R.color.accent else R.color.muted, theme))
+            setTextColor(if (accent) palette.accent else palette.muted)
             setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
             textSize = 12f
             setPadding(0, dp(18), 0, dp(4))
@@ -131,7 +135,7 @@ class AppExclusionActivity : AppCompatActivity() {
         val box = CheckBox(this).apply {
             text = app.label
             isChecked = picked
-            setTextColor(resources.getColor(if (picked) R.color.accent else R.color.fg, theme))
+            setTextColor(if (picked) palette.accent else palette.text)
             if (picked) setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
             setPadding(0, dp(12), 0, dp(12))
             contentDescription = app.label

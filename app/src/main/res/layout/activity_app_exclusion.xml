@@ -28,25 +28,22 @@
             android:contentDescription="@string/btn_back"
             android:scaleType="centerInside"
             android:src="@drawable/ic_back"
-            app:tint="@color/fg" />
+            app:tint="?attr/velumText" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-light"
             android:includeFontPadding="false"
-            android:letterSpacing="0.04"
             android:text="@string/title_excluded"
-            android:textColor="@color/fg"
-            android:textSize="20sp" />
+            android:textAppearance="?attr/velumTextScreenTitle" />
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/card_stroke" />
+        android:background="?attr/velumLine" />
 
     <TextView
         android:layout_width="match_parent"
@@ -56,8 +53,7 @@
         android:layout_marginEnd="24dp"
         android:lineSpacingMultiplier="1.25"
         android:text="@string/excluded_hint"
-        android:textColor="@color/muted"
-        android:textSize="13sp" />
+        android:textAppearance="?attr/velumTextBody" />
 
     <TextView
         android:id="@+id/quarantineNote"
@@ -68,8 +64,7 @@
         android:layout_marginEnd="24dp"
         android:lineSpacingMultiplier="1.25"
         android:text="@string/excluded_quarantine_note"
-        android:textColor="@color/prism_amber"
-        android:textSize="13sp"
+        android:textAppearance="?attr/velumTextWarn"
         android:visibility="gone" />
 
     <TextView
@@ -81,8 +76,7 @@
         android:layout_marginEnd="24dp"
         android:accessibilityLiveRegion="polite"
         android:lineSpacingMultiplier="1.25"
-        android:textColor="@color/prism_amber"
-        android:textSize="13sp"
+        android:textAppearance="?attr/velumTextWarn"
         android:visibility="gone" />
 
     <ScrollView
@@ -108,10 +102,9 @@
         android:layout_marginTop="14dp"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="20dp"
-        android:background="@drawable/btn_primary"
+        android:background="?attr/velumButtonOff"
         android:minHeight="52dp"
         android:text="@string/btn_save"
         android:textAllCaps="false"
-        android:textColor="@color/on_accent"
-        android:textSize="15sp" />
+        android:textAppearance="?attr/velumTextAction" />
 </LinearLayout>
