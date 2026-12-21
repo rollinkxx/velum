@@ -29,7 +29,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var errorView: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(ThemeController.styleRes(ThemeController.activeTheme(applicationContext)))
         super.onCreate(savedInstanceState)
+        ThemeController.applySystemBars(this)
         setContentView(R.layout.activity_settings)
         VelumInsets.applySystemBars(findViewById(R.id.root))
 

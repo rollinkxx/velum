@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hardware Console 3D: plastik gelap dengan cahaya atas dan bayangan bawah. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/hw_surface_alt"
+                android:centerColor="@color/hw_bg"
+                android:endColor="@color/hw_bg_deep" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.5"
+                android:centerY="0"
+                android:gradientRadius="300dp"
+                android:startColor="#33404A52"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+</layer-list>

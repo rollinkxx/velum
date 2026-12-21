@@ -1,7 +1,11 @@
-# Uji Perangkat Velum 1.0.38
+# Uji Perangkat Velum 1.0.39
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.38 memakai dashboard **Obsidian Prism** portrait dengan `ScrollView` adaptif:
+UI 1.0.39 memakai dua tema: **Hardware Console 3D** (default, panel plastik gelap dengan
+aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2) dan
+**Obsidian Protocol** (tampilan 1.0.38 dengan orb kaca dan grafik garis). Tema dipilih
+lewat chip nama tema di kanan atas dashboard; pilihan tersimpan setelah restart.
+Kedua tema memakai dashboard portrait dengan `ScrollView` adaptif:
 saat konten muat tampilan tetap, dan pada font besar atau layar pendek konten dapat
 digulir tanpa terpotong. Isinya: orb status kaca 3D, status, endpoint/durasi, tombol
 aksi utama, grafik telemetri live, session ledger, serta quick action Uji koneksi dan
@@ -12,8 +16,8 @@ menghormati pengaturan reduced-motion.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.38-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.38 dan cocok dengan checksum
+  gunakan Velum-1.0.39-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.39 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -40,6 +44,12 @@ menghormati pengaturan reduced-motion.
 | M14 | Amati sakelar "Izinkan aplikasi melewati VPN" saat pertama kali dibuka. | Sakelar OFF. Bila perangkat pernah punya daftar pengecualian lama, catatan karantina tampil dan daftar itu belum diterapkan. | NOT RUN |
 | M15 | Nyalakan sakelar, buka "Kelola aplikasi", pilih satu aplikasi ber-launcher, simpan, lalu sambungkan VPN. | Aplikasi terpilih melewati tunnel (memakai IP publik langsung) dan status Pengaturan menampilkan jumlah aplikasi yang dikecualikan; peringatan tetap terlihat. | NOT RUN |
 | M16 | Matikan sakelar lalu sambungkan ulang VPN. | Tidak ada aplikasi yang dikecualikan; daftar tersimpan tetap ada dan status menjadi "Nonaktif · N aplikasi tersimpan". | NOT RUN |
+| M20 | Buka Velum pada instalasi baru atau data lama tanpa pilihan tema. | Chip kanan atas bertuliskan HARDWARE 3D dan dashboard tampil dengan tema Hardware Console 3D (panel plastik gelap, aksen amber, VU ladder + LCD). | NOT RUN |
+| M21 | Ketuk chip nama tema di kanan atas. | Dialog "Tema aplikasi" terbuka dengan dua pilihan (Obsidian Protocol, Hardware Console 3D); tema aktif bertanda pilihan; TalkBack mengumumkan "Ganti tema". | NOT RUN |
+| M22 | Pilih Obsidian Protocol, lalu amati dashboard. | Layar langsung berganti ke tampilan Obsidian (orb kaca, grafik garis, baris ARUS DATA + STATUS) tanpa crash dan tanpa memutus tunnel. | NOT RUN |
+| M23 | Kembali ke Hardware Console 3D, lalu tutup dan buka lagi aplikasi (force stop). | Pilihan tema tersimpan: dashboard tetap memakai Hardware Console 3D setelah restart. | NOT RUN |
+| M24 | Setel ukuran font sistem 1.3x pada kedua tema. | Kedua tema tidak terpotong; dua chip ARUS DATA tetap satu baris dan tidak meluber; kartu PEMAKAIAN DATA tetap rapi. | NOT RUN |
+| M25 | Pada tema Hardware, sambungkan VPN dan amati kartu PEMAKAIAN DATA. | Baris STATUS hilang; dua chip UNDUH/UNGGAH menampilkan persentase nyata dari sesi; VU ladder dan LCD mengikuti laju; baris Puncak satu baris. | NOT RUN |
 
 ## Batas verifikasi
 

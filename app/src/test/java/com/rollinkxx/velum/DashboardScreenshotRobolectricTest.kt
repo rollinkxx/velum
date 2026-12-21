@@ -8,13 +8,11 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -25,10 +23,15 @@ import org.robolectric.annotation.GraphicsMode
 class DashboardScreenshotRobolectricTest {
 
     @Test
-    fun captureThreeStates() {
-        val context = RuntimeEnvironment.getApplication()
+    fun captureThreeStates() = captureStates(AppTheme.OBSIDIAN, "obsidian")
+
+    @Test
+    fun captureHardwareStates() = captureStates(AppTheme.HARDWARE, "hardware")
+
+    private fun captureStates(theme: AppTheme, suffix: String) {
+        val context = ThemeTestSupport.context(theme)
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
-        DashboardLayoutTuner.apply(root)
+        ThemeController.applyDashboard(root, ThemePalette.of(context))
         val width = (360 * context.resources.displayMetrics.density).toInt()
         val height = (800 * context.resources.displayMetrics.density).toInt()
         root.measure(
@@ -38,15 +41,16 @@ class DashboardScreenshotRobolectricTest {
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
         val out = File("build/outputs/ui-screenshots").apply { mkdirs() }
-        render(root, out, "disconnected", ConnectionUiState.IDLE, false, "Tidak terlindungi", R.color.danger,
+        val prefix = "$suffix-"
+        render(root, out, prefix + "disconnected", ConnectionUiState.IDLE, false, "Tidak terlindungi", R.color.danger,
             "00:00", "otomatis", "Aktifkan Velum untuk melindungi koneksi Anda.", "SIAP DIAKTIFKAN", R.drawable.bg_pill_gold,
             "Belum ada telemetri", "—", "—", "—", "—", "—", "Aktifkan Velum",
             R.drawable.bg_power_button_off, 0f, 0f)
-        render(root, out, "connecting", ConnectionUiState.CONNECTING, false, "Menyambung...", R.color.warning,
+        render(root, out, prefix + "connecting", ConnectionUiState.CONNECTING, false, "Menyambung...", R.color.warning,
             "00:00", "mencari endpoint terbaik", "Mencari endpoint tercepat...", "MENUNGGU", R.drawable.bg_pill_gold,
             "Proses Koneksi", "—", "—", "—", "—", "—", "Menyambung...",
             R.drawable.bg_power_button_connecting, 50f, 50f)
-        render(root, out, "connected", ConnectionUiState.IDLE, true, "Koneksi terlindungi", R.color.ok,
+        render(root, out, prefix + "connected", ConnectionUiState.IDLE, true, "Koneksi terlindungi", R.color.ok,
             "08:14:42", "162.159.192.1:2408", "Koneksi aman dan terenkripsi", "TERLINDUNGI",
             R.drawable.bg_pill_green, "LIVE TELEMETRY", "2,4 MB/s", "384 KB/s", "128,6 MB", "104,2 MB", "24,4 MB",
             "Putuskan", R.drawable.bg_power_button_connected, 70f, 30f)
@@ -77,9 +81,11 @@ class DashboardScreenshotRobolectricTest {
         upWeight: Float
     ) {
         val context = root.context
+        val palette = ThemePalette.of(context)
+        val theme = palette.theme
         root.findViewById<PremiumOrbView>(R.id.statusIcon).setState(phase, up)
         root.findViewById<TextView>(R.id.status).text = status
-        root.findViewById<TextView>(R.id.statusDot).setTextColor(ContextCompat.getColor(context, dot))
+        root.findViewById<TextView>(R.id.statusDot).setTextColor(palette.statusColor(phase, up))
         root.findViewById<TextView>(R.id.duration).text = duration
         root.findViewById<TextView>(R.id.ledgerShare).text = if (up) "UNDUH 81% · UNGGAH 19%" else "—"
         root.findViewById<TextView>(R.id.ledgerStatus).text = if (up) "Aktif" else "Selesai"
@@ -87,7 +93,8 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<TextView>(R.id.message).text = message
         root.findViewById<TextView>(R.id.statePill).apply {
             text = pill
-            setBackgroundResource(pillBackground)
+            setTextColor(if (up) palette.signal else palette.accent)
+            setBackgroundResource(if (up) palette.pillGreen else palette.pillGold)
         }
         root.findViewById<TextView>(R.id.device).text = "Infinix X6833B"
         root.findViewById<TextView>(R.id.version).text = "VELUM 1.0.33"
@@ -102,7 +109,7 @@ class DashboardScreenshotRobolectricTest {
             }
         }
         root.findViewById<TextView>(R.id.liveBadge).setTextColor(
-            ContextCompat.getColor(context, if (cardTitle == "Proses Koneksi") R.color.warning else R.color.ok)
+            if (cardTitle == "Proses Koneksi") palette.warn else palette.signal
         )
         root.findViewById<TextView>(R.id.rxSpeed).text = download
         root.findViewById<TextView>(R.id.txSpeed).text = upload
@@ -130,7 +137,26 @@ class DashboardScreenshotRobolectricTest {
         (root.findViewById<View>(R.id.liveBarUp).layoutParams as LinearLayout.LayoutParams).weight = upWeight
         root.findViewById<Button>(R.id.action).apply {
             text = action
-            setBackgroundResource(actionBackground)
+            setTextColor(palette.actionText)
+            setBackgroundResource(palette.buttonBackground(phase, up))
+        }
+        // Telemetri tema Hardware Console 3D: LCD + VU ladder + dua chip ARUS DATA.
+        val rxBytes = if (up) 2_400_000L else 0L
+        val txBytes = if (up) 384_000L else 0L
+        root.findViewById<TextView>(R.id.rxLcd).text = download
+        root.findViewById<TextView>(R.id.txLcd).text = upload
+        root.findViewById<LedLadderView>(R.id.rxLadder)
+            .applyPalette(palette, down = true)
+            .setRates(rxBytes, if (up) 3_100_000L else 0L)
+        root.findViewById<LedLadderView>(R.id.txLadder)
+            .applyPalette(palette, down = false)
+            .setRates(txBytes, if (up) 520_000L else 0L)
+        root.findViewById<TextView>(R.id.arusDownValue).text = if (up) "93%" else "—"
+        root.findViewById<TextView>(R.id.arusUpValue).text = if (up) "7%" else "—"
+        root.findViewById<TextView>(R.id.peakLine).text = if (up) {
+            root.context.getString(R.string.ui_peak_line_format, download, upload)
+        } else {
+            root.context.getString(R.string.ui_peak_line)
         }
         root.requestLayout()
         root.measure(

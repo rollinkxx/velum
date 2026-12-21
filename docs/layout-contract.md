@@ -111,6 +111,36 @@ tidak menambah celah baru.
 Kecocokan piksel dan clipping pada mode baseline tetap harus diverifikasi di
 emulator/perangkat; status perangkat fisik/OEM adalah NOT RUN sampai ada bukti.
 
+## Invarian per tema (1.0.39)
+
+1.0.39 menambahkan tema kedua. Kontrak di atas tetap berlaku untuk tema
+**Obsidian Protocol** tanpa perubahan. Tema **Hardware Console 3D** mengikuti
+varian C2 (`design/hardware-console-adjustments/variant-c2-seimbang.html`) dan
+memakai aturan tambahan:
+
+- T1. Baris STATUS/Aktif dihapus dari kartu PEMAKAIAN DATA. `ledgerMeta`
+  (ARUS DATA + STATUS) hanya tampil pada tema Obsidian.
+- T2. ARUS DATA menjadi dua chip sejajar (`arusRow`: `arusDownChip`,
+  `arusUpChip`) pada satu baris di bawah DOWNLOAD/UPLOAD, lebar sama
+  (`0dp + weight=1`), dan tidak meluber pada font 1.3 (nilai chip memakai
+  auto-size 12-18sp).
+- T3. Tinggi kartu PEMAKAIAN DATA (min height) ~104dp; quick actions ~54dp;
+  reset ~50dp.
+- T4. Pada 360x800, font 1.0: celah dari bawah `totalCard` ke atas
+  `quickActions` ~9dp (toleransi 6dp di test Robolectric karena metrik font).
+- T5. Sisa tinggi mode baseline dialokasikan ke `actionRow` (area power), bukan
+  ke `liveCard`, sehingga kartu tetap rapat. `cardStack` dan `liveCard` memakai
+  `wrap_content` pada tema ini.
+- T6. LIVE TELEMETRY memakai VU ladder per arah + LCD angka + satu baris
+  "Puncak"; `trafficGraph`, `speedsRow`, dan `liveBar` disembunyikan (GONE).
+- T7. Chip tema di kanan atas minimal 48dp, fokusable, dan menampilkan tema
+  aktif ("HARDWARE 3D"/"OBSIDIAN").
+- T8. Kedua tema wajib lulus matriks ukuran/font di atas; kontrol tidak boleh
+  terpotong dan `version` harus berada di dalam tinggi `content`.
+
+`DashboardThemeContractTest` menegakkan T1-T5 dan T8 pada 360x800/360x640 font
+1.0/1.3 untuk kedua tema.
+
 ## Kebijakan perubahan
 
 - Satu perubahan struktural per siklus. Tidak ada rangkaian patch gejala.

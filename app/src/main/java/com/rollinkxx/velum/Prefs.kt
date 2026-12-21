@@ -120,6 +120,15 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         set(v) = sp.edit().putStringSet(K_EXCLUDED, v).apply()
 
     /**
+     * Tema aplikasi yang dipilih pengguna. Default [AppTheme.DEFAULT] (Hardware
+     * Console 3D) untuk instalasi baru dan instalasi lama yang belum pernah memilih.
+     * Nilai tak dikenal (mis. sisa versi lain) juga jatuh ke default yang sama.
+     */
+    var theme: AppTheme
+        get() = AppTheme.fromKey(sp.getString(K_THEME, null))
+        set(v) = sp.edit().putString(K_THEME, v.key).apply()
+
+    /**
      * Apakah split tunnel boleh diterapkan. Default **OFF**: daftar [excludedApps]
      * yang tersimpan tidak pernah membuat aplikasi melewati tunnel tanpa persetujuan
      * pengguna di UI baru.
@@ -223,11 +232,15 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         val keepExcluded = excludedApps
         val keepSplitTunnel = if (hasSplitTunnelChoice) splitTunnelEnabled else null
         val keepManual = manualEndpoint
+        // Tema adalah pilihan tampilan pengguna, bukan bagian registrasi: daftar ulang
+        // tidak boleh mengembalikannya ke default diam-diam.
+        val keepTheme = sp.getString(K_THEME, null)
         val ed = sp.edit().clear()
         if (keepUp) ed.putBoolean(K_WAS_UP, true)
         if (keepExcluded.isNotEmpty()) ed.putStringSet(K_EXCLUDED, keepExcluded)
         if (keepSplitTunnel != null) ed.putBoolean(K_SPLIT_ENABLED, keepSplitTunnel)
         if (keepManual != null) ed.putString(K_MANUAL_EP, keepManual)
+        if (keepTheme != null) ed.putString(K_THEME, keepTheme)
         pendingEndpoint = null
         if (!ed.commit()) throw StorageException("penyimpanan lokal tidak dapat dibersihkan")
     }
@@ -292,6 +305,7 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         const val K_MANUAL_EP = "manual_ep"
         const val K_DOH_EP = "doh_ep"
         const val K_DOH_AT = "doh_at"
+        const val K_THEME = "app_theme"
 
         /** Membuka storage tanpa pernah menghapus data pada exception yang belum terklasifikasi. */
         @Throws(IOException::class)

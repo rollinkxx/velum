@@ -1,7 +1,6 @@
 package com.rollinkxx.velum
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -15,9 +14,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.wireguard.android.backend.Tunnel
 
 /**
@@ -53,9 +49,18 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var liveBadgeView: TextView
     private lateinit var liveBarDown: View
     private lateinit var liveBarUp: View
+    private lateinit var themeChipView: TextView
+    private lateinit var rxLcdView: TextView
+    private lateinit var txLcdView: TextView
+    private lateinit var rxLadderView: LedLadderView
+    private lateinit var txLadderView: LedLadderView
+    private lateinit var peakLineView: TextView
+    private lateinit var arusDownValueView: TextView
+    private lateinit var arusUpValueView: TextView
     private lateinit var versionView: TextView
     private lateinit var deviceView: TextView
     private lateinit var controller: VelumController
+    private lateinit var palette: ThemePalette
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val statsThread = HandlerThread("VelumTrafficStats").apply { start() }
@@ -87,10 +92,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Tema harus dipilih sebelum view di-inflate: warna, drawable, dan tipografi
+        // seluruh layar datang dari style tema lewat atribut `velum*`.
+        setTheme(ThemeController.styleRes(ThemeController.activeTheme(applicationContext)))
         super.onCreate(savedInstanceState)
-        configureSystemBars()
+        ThemeController.applySystemBars(this)
         setContentView(R.layout.activity_main)
-        DashboardLayoutTuner.apply(findViewById(R.id.root))
+        palette = ThemePalette.of(this)
+        ThemeController.applyDashboard(findViewById(R.id.root), palette)
         VelumInsets.applySystemBars(findViewById(R.id.root))
 
         statusView = findViewById(R.id.status)
@@ -121,6 +130,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         liveBarUp = findViewById(R.id.liveBarUp)
         versionView = findViewById(R.id.version)
         deviceView = findViewById(R.id.device)
+        themeChipView = findViewById(R.id.themeChip)
+        rxLcdView = findViewById(R.id.rxLcd)
+        txLcdView = findViewById(R.id.txLcd)
+        rxLadderView = findViewById(R.id.rxLadder)
+        txLadderView = findViewById(R.id.txLadder)
+        peakLineView = findViewById(R.id.peakLine)
+        arusDownValueView = findViewById(R.id.arusDownValue)
+        arusUpValueView = findViewById(R.id.arusUpValue)
 
         controller = try {
             VelumController(this, this)
@@ -148,6 +165,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             if (!storageFailed && ::controller.isInitialized) controller.runTest()
         }
         findViewById<View>(R.id.settingsAction)?.setOnClickListener { openSettings() }
+        ThemeController.bindThemeChip(this, themeChipView)
         refreshStaticInfo()
         controller.applyCurrentState()
         restoreMessage()
@@ -203,7 +221,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun showKeystoreFailure() {
-        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+        AlertDialog.Builder(this, ThemeController.dialogStyleRes(palette.theme))
             .setTitle(R.string.err_keystore_title)
             .setMessage(R.string.err_keystore_body)
             .setCancelable(false)
@@ -212,7 +230,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun showStorageFailure() {
-        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+        AlertDialog.Builder(this, ThemeController.dialogStyleRes(palette.theme))
             .setTitle(R.string.err_storage_title)
             .setMessage(R.string.err_storage)
             .setCancelable(false)
@@ -220,24 +238,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             .show()
     }
 
-    @Suppress("DEPRECATION")
-    private fun configureSystemBars() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
-    }
-
     private fun confirmReset() {
         if (storageFailed || !::controller.isInitialized || controller.busy) return
-        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+        AlertDialog.Builder(this, ThemeController.dialogStyleRes(palette.theme))
             .setTitle(R.string.reset_confirm_title)
             .setMessage(R.string.reset_confirm_body)
             .setNegativeButton(R.string.btn_cancel, null)
@@ -298,14 +301,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun applyStatusColor() {
-        val color = ContextCompat.getColor(
-            this,
-            VelumConnectionAppearance.statusColor(
-                controller.connectionState,
-                controller.state == Tunnel.State.UP
-            )
+        val color = palette.statusColor(
+            controller.connectionState,
+            controller.state == Tunnel.State.UP
         )
-        statusView.setTextColor(ContextCompat.getColor(this, R.color.prism_text))
+        statusView.setTextColor(palette.text)
         statusDotView.setTextColor(color)
     }
 
@@ -353,15 +353,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             ConnectionUiState.IDLE -> if (up) R.string.ui_pill_active else R.string.ui_pill_connect
         }
         statePillView.setText(pillText)
-        statePillView.setTextColor(
-            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.prism_jade else R.color.prism_gold)
-        )
+        statePillView.setTextColor(if (up && phase == ConnectionUiState.IDLE) palette.signal else palette.accent)
         statePillView.setBackgroundResource(
-            if (up && phase == ConnectionUiState.IDLE) R.drawable.bg_pill_green else R.drawable.bg_pill_gold
+            if (up && phase == ConnectionUiState.IDLE) palette.pillGreen else palette.pillGold
         )
 
-        actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
-        actionButton.setTextColor(ContextCompat.getColor(this, R.color.prism_ink))
+        actionButton.setBackgroundResource(palette.buttonBackground(phase, up))
+        actionButton.setTextColor(palette.actionText)
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
         actionButton.text = when (phase) {
             ConnectionUiState.CONNECTING -> getString(R.string.ui_status_connecting)
@@ -564,6 +562,22 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         ledgerStatusView.setText(
             if (VelumTrafficSession.snapshot().active) R.string.ui_ledger_active else R.string.ui_ledger_finished
         )
+        // Tema Hardware Console 3D (varian C2): dua chip ARUS DATA + LCD + VU ladder.
+        arusDownValueView.text = getString(R.string.ui_arus_value, downShare)
+        arusUpValueView.text = getString(R.string.ui_arus_value, upShare)
+        rxLcdView.text = formatRate(downloadRate)
+        txLcdView.text = formatRate(uploadRate)
+        rxLadderView.setRates(downloadRate, reading.peakRxBytesPerSecond)
+        txLadderView.setRates(uploadRate, reading.peakTxBytesPerSecond)
+        peakLineView.text = if (reading.peakRxBytesPerSecond > 0L || reading.peakTxBytesPerSecond > 0L) {
+            getString(
+                R.string.ui_peak_line_format,
+                formatRate(reading.peakRxBytesPerSecond),
+                formatRate(reading.peakTxBytesPerSecond)
+            )
+        } else {
+            getString(R.string.ui_peak_line)
+        }
         updateLiveBar(downloadRate, uploadRate)
         // Saat terputus, ticker tidak boleh mengisi grafik dengan sampel nol: keadaan
         // kosong "MENUNGGU TELEMETRI" harus tetap terlihat (FA-04).
@@ -591,14 +605,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private fun updateLiveBadge(isLive: Boolean, waitingForStats: Boolean = false) {
         liveBadgeView.setText(R.string.ui_bullet)
         liveBadgeView.setTextColor(
-            ContextCompat.getColor(
-                this,
-                when {
-                    waitingForStats -> R.color.prism_amber
-                    isLive -> R.color.prism_jade
-                    else -> R.color.prism_muted
-                }
-            )
+            when {
+                waitingForStats -> palette.warn
+                isLive -> palette.signal
+                else -> palette.muted
+            }
         )
         liveCardTitleView.setText(
             when {
@@ -635,6 +646,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         totalTxValueView?.setText(R.string.value_none)
         ledgerShareView.setText(R.string.value_none)
         ledgerStatusView.setText(R.string.value_none)
+        arusDownValueView.setText(R.string.value_none)
+        arusUpValueView.setText(R.string.value_none)
+        rxLcdView.setText(R.string.value_none)
+        txLcdView.setText(R.string.value_none)
+        rxLadderView.clear()
+        txLadderView.clear()
+        peakLineView.setText(R.string.ui_peak_line)
         (liveBarDown.layoutParams as LinearLayout.LayoutParams).weight = 0f
         (liveBarUp.layoutParams as LinearLayout.LayoutParams).weight = 0f
         liveBarDown.requestLayout()

@@ -76,16 +76,24 @@ class MainActivityLayoutTest {
         }
     }
 
+    /** Bar laju hanya ada pada tema Obsidian; tema Hardware memakai VU ladder. */
     @Test
     fun rateBarTetapDiDalamKartuLive() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { activity ->
-                val live = activity.findViewById<View>(R.id.liveCard) as ViewGroup
-                val bar = activity.findViewById<View>(R.id.liveBar)
-                assertTrue(bar.width > 0)
-                assertTrue("bar bottom=${bar.bottom}, live height=${live.height}", bar.bottom <= live.height)
+        val prefs = Prefs.of(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original = prefs.theme
+        prefs.theme = AppTheme.OBSIDIAN
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val live = activity.findViewById<View>(R.id.liveCard) as ViewGroup
+                    val bar = activity.findViewById<View>(R.id.liveBar)
+                    assertTrue(bar.width > 0)
+                    assertTrue("bar bottom=${bar.bottom}, live height=${live.height}", bar.bottom <= live.height)
+                }
             }
+        } finally {
+            prefs.theme = original
         }
     }
 

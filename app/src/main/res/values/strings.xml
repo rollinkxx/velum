@@ -203,7 +203,6 @@
 
     <!-- Prism premium dashboard -->
     <string name="ui_brand_kicker">SECURE NETWORK CLIENT</string>
-    <string name="ui_prism_tagline">OBSIDIAN PROTOCOL</string>
     <string name="ui_status_label">STATUS JARINGAN</string>
     <string name="ui_live_telemetry">LIVE TELEMETRY</string>
     <string name="ui_session_ledger">PEMAKAIAN DATA</string>
@@ -230,4 +229,19 @@
     <string name="ui_ledger_share">UNDUH %1$d%% · UNGGAH %2$d%%</string>
     <string name="ui_ledger_active">Aktif</string>
     <string name="ui_ledger_finished">Selesai</string>
+    <!-- Pemilih tema: chip kanan atas + dialog. -->
+    <string name="cd_theme_chip">Ganti tema</string>
+    <string name="ui_theme_tag_obsidian" translatable="false">OBSIDIAN</string>
+    <string name="ui_theme_tag_hardware" translatable="false">HARDWARE 3D</string>
+    <string name="theme_dialog_title">Tema aplikasi</string>
+    <string name="theme_name_obsidian" translatable="false">Obsidian Protocol</string>
+    <string name="theme_name_hardware" translatable="false">Hardware Console 3D</string>
+    <string name="theme_saved_failed">Pilihan tema tidak dapat disimpan.</string>
+
+    <!-- Kartu PEMAKAIAN DATA varian C2 (tema Hardware Console 3D). -->
+    <string name="ui_arus_down">UNDUH</string>
+    <string name="ui_arus_up">UNGGAH</string>
+    <string name="ui_arus_value">%1$d%%</string>
+    <string name="ui_peak_line">Puncak ↓ — · ↑ —</string>
+    <string name="ui_peak_line_format" translatable="false">Puncak ↓ %1$s · ↑ %2$s</string>
 </resources>

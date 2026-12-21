@@ -12,7 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -104,7 +103,7 @@ class DashboardLayoutContractTest {
     fun c412x915f20() = verify("412x915", 412, 915, 2.0f)
 
     private fun verify(label: String, widthDp: Int, heightDp: Int, fontScale: Float) {
-        val context = RuntimeEnvironment.getApplication()
+        val context = ThemeTestSupport.context()
         val res = context.resources
         val originalConfig = Configuration(res.configuration)
         val originalScaled = res.displayMetrics.scaledDensity

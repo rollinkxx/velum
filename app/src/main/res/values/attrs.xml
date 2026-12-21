@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Atribut tema. Setiap layar membaca warna, drawable, ukuran, dan tipografi dari
+  sini sehingga tema aktif (Obsidian Protocol / Hardware Console 3D) tidak perlu
+  diduplikasi menjadi dua layout. Nilainya didefinisikan di values/themes.xml.
+-->
+<resources>
+    <!-- Warna -->
+    <attr name="velumText" format="color" />
+    <attr name="velumMuted" format="color" />
+    <attr name="velumLine" format="color" />
+    <attr name="velumAccent" format="color" />
+    <attr name="velumAccentHi" format="color" />
+    <attr name="velumOnAccent" format="color" />
+    <attr name="velumSignal" format="color" />
+    <attr name="velumDown" format="color" />
+    <attr name="velumUp" format="color" />
+    <attr name="velumDanger" format="color" />
+    <attr name="velumWarn" format="color" />
+    <attr name="velumSurface" format="color" />
+    <attr name="velumSurfaceAlt" format="color" />
+
+    <!-- Permukaan / drawable -->
+    <attr name="velumRootBg" format="reference" />
+    <attr name="velumPanel" format="reference" />
+    <attr name="velumPanelAlt" format="reference" />
+    <attr name="velumChip" format="reference" />
+    <attr name="velumOrb" format="reference" />
+    <attr name="velumQuick" format="reference" />
+    <attr name="velumReset" format="reference" />
+    <attr name="velumLcd" format="reference" />
+    <attr name="velumArus" format="reference" />
+    <attr name="velumBarTrack" format="reference" />
+    <attr name="velumBarDown" format="reference" />
+    <attr name="velumBarUp" format="reference" />
+    <attr name="velumButtonOff" format="reference" />
+    <attr name="velumButtonConnected" format="reference" />
+    <attr name="velumButtonConnecting" format="reference" />
+    <attr name="velumButtonDisconnecting" format="reference" />
+    <attr name="velumPillGold" format="reference" />
+    <attr name="velumPillGreen" format="reference" />
+
+    <!-- Dimensi kontrol -->
+    <attr name="velumLiveMin" format="dimension" />
+    <attr name="velumLedgerMin" format="dimension" />
+    <attr name="velumQuickMin" format="dimension" />
+    <attr name="velumResetMin" format="dimension" />
+
+    <!-- Tipografi per peran -->
+    <attr name="velumTextBrand" format="reference" />
+    <attr name="velumTextKicker" format="reference" />
+    <attr name="velumTextTag" format="reference" />
+    <attr name="velumTextStatus" format="reference" />
+    <attr name="velumTextMessage" format="reference" />
+    <attr name="velumTextEndpoint" format="reference" />
+    <attr name="velumTextDuration" format="reference" />
+    <attr name="velumTextPill" format="reference" />
+    <attr name="velumTextCardTitle" format="reference" />
+    <attr name="velumTextLabel" format="reference" />
+    <attr name="velumTextValue" format="reference" />
+    <attr name="velumTextSpeed" format="reference" />
+    <attr name="velumTextPeak" format="reference" />
+    <attr name="velumTextTotal" format="reference" />
+    <attr name="velumTextMeta" format="reference" />
+    <attr name="velumTextMetaValue" format="reference" />
+    <attr name="velumTextQuick" format="reference" />
+    <attr name="velumTextReset" format="reference" />
+    <attr name="velumTextFooter" format="reference" />
+    <attr name="velumTextAction" format="reference" />
+    <attr name="velumTextArus" format="reference" />
+    <attr name="velumTextArusValue" format="reference" />
+    <attr name="velumTextScreenTitle" format="reference" />
+    <attr name="velumTextRowTitle" format="reference" />
+    <attr name="velumTextRowSub" format="reference" />
+    <attr name="velumTextSection" format="reference" />
+    <attr name="velumTextBody" format="reference" />
+    <attr name="velumTextWarn" format="reference" />
+</resources>
