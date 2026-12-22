@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    app:depthFace="@color/fd_accent"
-    app:depthFaceBottom="@color/fd_accent"
-    app:depthSide="@color/fd_accent_side"
-    app:depthRim="@color/fd_rim_accent"
-    app:depthRight="7dp"
-    app:depthBottom="13dp"
-    app:depthCorner="9dp"
-    app:depthRimWidth="1dp"
-    app:depthPressedDarken="0.16" />
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/fd_accent_side" />
+            <corners android:radius="9dp" />
+        </shape>
+    </item>
+    <item android:right="7dp" android:bottom="13dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/fd_rim_accent" />
+            <corners android:radius="9dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="7dp" android:bottom="13dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/fd_accent" />
+            <corners android:radius="9dp" />
+        </shape>
+    </item>
+</layer-list>

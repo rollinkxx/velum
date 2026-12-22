@@ -271,4 +271,4 @@ tiga lapis. Aturan 1.0.41 tetap berlaku kecuali urutan blok pada S5.
 
 `DashboardThemeContractTest.verifyPowerOrder` dan
 `powerActionFollowsDataCardBeforeQuickActionsForAllThemes` menegakkan P1-P3;
-`DepthSurfaceDrawableTest` menegakkan P4-P5.
+`ThemeDepthDrawableTest` menegakkan P4-P5.

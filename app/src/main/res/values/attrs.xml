@@ -59,21 +59,6 @@
     <attr name="velumArusInsetRight" format="dimension" />
     <attr name="velumArusInsetBottom" format="dimension" />
 
-    <!-- Tiga lapis bayangan: muka, sisi turunan muka, rim light, border opsional. -->
-    <declare-styleable name="DepthSurfaceDrawable">
-        <attr name="depthFace" format="color" />
-        <attr name="depthFaceBottom" format="color" />
-        <attr name="depthSide" format="color" />
-        <attr name="depthRim" format="color" />
-        <attr name="depthBorder" format="color" />
-        <attr name="depthRight" format="dimension" />
-        <attr name="depthBottom" format="dimension" />
-        <attr name="depthCorner" format="dimension" />
-        <attr name="depthRimWidth" format="dimension" />
-        <attr name="depthBorderWidth" format="dimension" />
-        <attr name="depthPressedDarken" format="float" />
-    </declare-styleable>
-
     <!-- Tipografi per peran -->
     <attr name="velumTextBrand" format="reference" />
     <attr name="velumTextKicker" format="reference" />

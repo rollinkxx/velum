@@ -8,6 +8,7 @@ import io.mockk.mockkObject
 import io.mockk.runs
 import io.mockk.unmockkAll
 import io.mockk.verify
+import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -332,6 +334,12 @@ class VelumAsyncConnectionTest {
         verify(exactly = 1) { VelumEndpointFallback.rememberWorkingEndpoint(prefs) }
     }
 
+
+    @Test
+    fun processWorkerIsDaemonAndBuildsConnection() {
+        assertTrue(VelumAsync.worker.submit(Callable { Thread.currentThread().isDaemon }).get(1, TimeUnit.SECONDS))
+        assertNotNull(VelumAsync.connection())
+    }
 
     @Test
     fun rejectedWorkerStillCompletesFalseExactlyOnce() {

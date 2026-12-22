@@ -3,7 +3,7 @@
 ### Changed
 - Urutan dashboard semua tema: status -> telemetri -> PEMAKAIAN DATA -> tombol **Putuskan** -> Uji koneksi/Pengaturan -> Setel ulang -> footer. Tombol power kini berada tepat setelah kartu data, full width, minHeight 44dp, dan quick actions tepat di bawahnya.
 - Model bayangan tiga lapis untuk panel, tombol, chip, pill, LCD, dan orb: rim light 1dp di tepi atas/kiri, sisi objek 2-13dp yang diturunkan dari warna muka (darken ~20%), serta cast shadow terpisah dari elevation RenderNode (offset kanan-bawah, alpha 20-35%). Slab netral di bawah tombol berwarna dihapus.
-- `DepthSurfaceDrawable` baru dipakai semua drawable permukaan bertema; `DepthSurfaceDrawableTest` mengunci rim terang dan sisi turunan muka yang lebih gelap pada ketiga tema.
+- Semua 43 drawable permukaan bertema memakai `layer-list` tiga lapis: sisi objek penuh di belakang, alas rim, lalu muka inset 1dp dari kiri/atas. `ThemeDepthDrawableTest` mengunci rim terang dan sisi turunan muka yang lebih gelap pada ketiga tema.
 ### Tests
 - `DashboardThemeContractTest`: assertion urutan `cardStack` -> `actionRow` -> `quickActions` -> `reset`, tombol power full width, dan celah <=12dp pada 360x800 font 1.0 untuk ketiga tema.
 - `DashboardScreenshotRobolectricTest`: screenshot ketiga tema pada 360x800@1.0, 360x640@1.0, 360x800@1.3 dengan urutan tombol baru.
