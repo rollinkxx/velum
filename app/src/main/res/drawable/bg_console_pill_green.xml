@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/hw_edge_dark" />
-            <corners android:radius="20dp" />
-        </shape>
-    </item>
-    <item android:right="2dp" android:bottom="4dp">
-        <shape android:shape="rectangle">
-            <gradient android:angle="315" android:startColor="#1C4030" android:endColor="#0E2119" />
-            <stroke android:width="1dp" android:color="#2F6B4C" />
-            <corners android:radius="20dp" />
-        </shape>
-    </item>
-</layer-list>
+<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:depthFace="#1C4030"
+    app:depthFaceBottom="#0E2119"
+    app:depthSide="#0F2C20"
+    app:depthRim="@color/hw_rim_led"
+    app:depthRight="3dp"
+    app:depthBottom="4dp"
+    app:depthCorner="20dp"
+    app:depthRimWidth="1dp"
+    app:depthPressedDarken="0.1"
+    app:depthBorder="#2F6B4C"
+    app:depthBorderWidth="1dp" />

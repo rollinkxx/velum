@@ -165,11 +165,19 @@ class PremiumOrbView @JvmOverloads constructor(
         canvas.drawCircle(cx, cy, radius * 2.2f, glowPaint)
         glowPaint.shader = null
 
-        // Ground shadow gives the sphere a physical footprint.
-        bodyPaint.color = Color.argb(150, 0, 0, 0)
+        // Cast shadow terpisah dari bodi: offset kanan-bawah, tepi melunak.
+        val shadowX = 4f * density
+        val shadowY = 6f * density
+        bodyPaint.color = Color.argb(34, 0, 0, 0)
         canvas.drawOval(
-            cx - radius * 0.95f, cy + radius * 0.78f,
-            cx + radius * 0.95f, cy + radius * 1.18f,
+            cx - radius * 1.05f + shadowX, cy + radius * 0.70f + shadowY,
+            cx + radius * 1.05f + shadowX, cy + radius * 1.24f + shadowY,
+            bodyPaint
+        )
+        bodyPaint.color = Color.argb(58, 0, 0, 0)
+        canvas.drawOval(
+            cx - radius * 0.82f + shadowX * 0.6f, cy + radius * 0.78f + shadowY * 0.6f,
+            cx + radius * 0.82f + shadowX * 0.6f, cy + radius * 1.12f + shadowY * 0.6f,
             bodyPaint
         )
 

@@ -1,4 +1,17 @@
 # Changelog
+## 1.0.42 — 2026-12-22
+### Changed
+- Urutan dashboard semua tema: status -> telemetri -> PEMAKAIAN DATA -> tombol **Putuskan** -> Uji koneksi/Pengaturan -> Setel ulang -> footer. Tombol power kini berada tepat setelah kartu data, full width, minHeight 44dp, dan quick actions tepat di bawahnya.
+- Model bayangan tiga lapis untuk panel, tombol, chip, pill, LCD, dan orb: rim light 1dp di tepi atas/kiri, sisi objek 2-13dp yang diturunkan dari warna muka (darken ~20%), serta cast shadow terpisah dari elevation RenderNode (offset kanan-bawah, alpha 20-35%). Slab netral di bawah tombol berwarna dihapus.
+- `DepthSurfaceDrawable` baru dipakai semua drawable permukaan bertema; `DepthSurfaceDrawableTest` mengunci rim terang dan sisi turunan muka yang lebih gelap pada ketiga tema.
+### Tests
+- `DashboardThemeContractTest`: assertion urutan `cardStack` -> `actionRow` -> `quickActions` -> `reset`, tombol power full width, dan celah <=12dp pada 360x800 font 1.0 untuk ketiga tema.
+- `DashboardScreenshotRobolectricTest`: screenshot ketiga tema pada 360x800@1.0, 360x640@1.0, 360x800@1.3 dengan urutan tombol baru.
+### Docs
+- `docs/layout-contract.md`: invarian urutan dan bayangan tiga lapis 1.0.42.
+- `docs/audits/findings.md`: `UI-THEME-004` (posisi power + bayangan tiga lapis).
+- `docs/uji-perangkat.md`: baris uji urutan tombol dan bayangan tiga lapis.
+- Tidak ada dependensi baru; tetap Android Views/XML + AppCompat. Controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
 ## 1.0.41 — 2026-12-22
 ### Fixed
 - Spasi kosong besar di ketiga tema hilang: mode baseline kini memberi `cardStack` **dan** `liveCard` `0dp + weight=1`, sehingga kartu mengisi sisa layar. Baris aksi tidak lagi memakai `actionWeight=1`; tombol Putuskan tetap `wrap_content` + minHeight 44dp dan tidak mengambang di area kosong.

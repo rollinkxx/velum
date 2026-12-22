@@ -1,43 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#05080D" />
-            <corners android:radius="13dp" />
-        </shape>
-    </item>
-    <item android:left="3dp" android:top="4dp" android:right="4dp" android:bottom="6dp">
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#1B1710" android:endColor="#0D0B08" />
-            <stroke android:width="1dp" android:color="#B98F4A" />
-            <corners android:radius="13dp" />
-        </shape>
-    </item>
-</layer-list>
-    </item>
-    <item>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#05080D" />
-            <corners android:radius="13dp" />
-        </shape>
-    </item>
-    <item android:right="4dp" android:bottom="6dp">
-        <shape android:shape="rectangle">
-            <gradient android:angle="315" android:startColor="#3A2C1A" android:endColor="#0D0B08" />
-            <stroke android:width="1dp" android:color="#B98F4A" />
-            <corners android:radius="13dp" />
-        </shape>
-    </item>
-    <item android:left="10dp" android:top="2dp" android:right="10dp" android:bottom="9dp">
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#55FFFFFF" android:endColor="#00FFFFFF" />
-            <corners android:radius="13dp" />
-        </shape>
-    </item>
-</layer-list>
-    </item>
-</selector>
+<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:depthFace="#3A2C1A"
+    app:depthFaceBottom="#0D0B08"
+    app:depthSide="@color/prism_reset_side"
+    app:depthRim="@color/prism_rim"
+    app:depthRight="4dp"
+    app:depthBottom="8dp"
+    app:depthCorner="13dp"
+    app:depthRimWidth="1dp"
+    app:depthPressedDarken="0.14"
+    app:depthBorder="#B98F4A"
+    app:depthBorderWidth="1dp" />

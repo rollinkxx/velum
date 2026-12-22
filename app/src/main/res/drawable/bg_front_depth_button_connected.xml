@@ -1,43 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/fd_extrusion_dark" />
-                    <corners android:radius="10dp" />
-                </shape>
-            </item>
-            <item android:left="3dp" android:top="4dp" android:right="9dp" android:bottom="14dp">
-                <shape android:shape="rectangle">
-                    <gradient android:angle="315" android:startColor="@color/fd_signal" android:endColor="@color/fd_signal" />
-                    <stroke android:width="1dp" android:color="#22000000" />
-                    <corners android:radius="9dp" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
-    <item>
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/fd_extrusion_dark" />
-                    <corners android:radius="10dp" />
-                </shape>
-            </item>
-            <item android:right="7dp" android:bottom="13dp">
-                <shape android:shape="rectangle">
-                    <gradient android:angle="315" android:startColor="@color/fd_signal" android:endColor="@color/fd_signal" />
-                    <stroke android:width="1dp" android:color="#33FFFFFF" />
-                    <corners android:radius="9dp" />
-                </shape>
-            </item>
-            <item android:left="2dp" android:top="2dp" android:right="9dp" android:bottom="15dp">
-                <shape android:shape="rectangle">
-                    <gradient android:angle="270" android:startColor="#40FFFFFF" android:endColor="#00000000" />
-                    <corners android:radius="9dp" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
-</selector>
+<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:depthFace="@color/fd_signal"
+    app:depthFaceBottom="@color/fd_signal"
+    app:depthSide="@color/fd_signal_side"
+    app:depthRim="@color/fd_rim_signal"
+    app:depthRight="7dp"
+    app:depthBottom="13dp"
+    app:depthCorner="9dp"
+    app:depthRimWidth="1dp"
+    app:depthPressedDarken="0.16" />

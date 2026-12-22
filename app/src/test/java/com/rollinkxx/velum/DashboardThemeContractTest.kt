@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -76,7 +75,6 @@ class DashboardThemeContractTest {
         val arus = root.findViewById<View>(R.id.arusRow)
         val down = root.findViewById<View>(R.id.arusDownChip)
         val up = root.findViewById<View>(R.id.arusUpChip)
-        val quick = root.findViewById<View>(R.id.quickActions)
         val graph = root.findViewById<View>(R.id.trafficGraph)
 
         assertEquals("baris STATUS/ARUS DATA lama harus hilang", View.GONE, meta.visibility)
@@ -100,13 +98,9 @@ class DashboardThemeContractTest {
         val clipped = clippedControls(root, measured.content)
         assertTrue("kontrol terpotong: $clipped", clipped.isEmpty())
 
+        verifyPowerOrder(root, measured.content, density)
+
         if (heightDp >= 780 && fontScale <= 1.15f) {
-            val gap = topWithin(quick, measured.content) -
-                (topWithin(ledger, measured.content) + ledger.height)
-            assertTrue(
-                "celah bawah kartu ~9dp (varian C2), dapat ${(gap / density).toInt()}dp",
-                abs(gap - (9 * density)) <= (6 * density)
-            )
             verifyBaselineFill(root, measured.content, AppTheme.HARDWARE)
             verifyActionCompact(root, density)
             verifyNoLargeGaps(root, measured.content, density)
@@ -151,6 +145,8 @@ class DashboardThemeContractTest {
 
         val clipped = clippedControls(root, content)
         assertTrue("kontrol terpotong: $clipped", clipped.isEmpty())
+
+        verifyPowerOrder(root, content, density)
 
         if (!expectScroll) {
             verifyBaselineFill(root, content, AppTheme.FRONT_DEPTH)
@@ -200,11 +196,34 @@ class DashboardThemeContractTest {
         )
     }
 
+    /**
+     * Urutan wajib semua tema: kartu data -> tombol Putuskan (full width) ->
+     * Uji koneksi/Pengaturan. Tombol power tidak boleh mengambang atau di atas kartu.
+     */
+    private fun verifyPowerOrder(root: View, content: ViewGroup, density: Float) {
+        val card = root.findViewById<View>(R.id.cardStack)
+        val action = root.findViewById<View>(R.id.actionRow)
+        val button = root.findViewById<View>(R.id.action)
+        val quick = root.findViewById<View>(R.id.quickActions)
+        val actionTop = topWithin(action, content)
+        val cardBottom = topWithin(card, content) + card.height
+        val quickTop = topWithin(quick, content)
+        assertTrue(
+            "tombol power harus setelah kartu data, actionTop=${(actionTop / density).toInt()}dp cardBottom=${(cardBottom / density).toInt()}dp",
+            actionTop >= cardBottom - 1
+        )
+        assertTrue(
+            "quick actions harus tepat setelah tombol power, actionBottom=${((actionTop + action.height) / density).toInt()}dp quickTop=${(quickTop / density).toInt()}dp",
+            quickTop >= actionTop + action.height - 1
+        )
+        assertEquals("tombol Putuskan harus full width", action.width, button.width)
+    }
+
     /** Tidak ada celah >12dp antar blok utama pada 360x800 font 1.0. */
     private fun verifyNoLargeGaps(root: View, content: ViewGroup, density: Float) {
         val blocks = listOf(
-            R.id.actionRow to "actionRow",
             R.id.cardStack to "cardStack",
+            R.id.actionRow to "actionRow",
             R.id.quickActions to "quickActions",
             R.id.reset to "reset"
         )
@@ -296,10 +315,28 @@ class DashboardThemeContractTest {
             "kontrol terpotong: ${clippedControls(root, measured.content)}",
             clippedControls(root, measured.content).isEmpty()
         )
+        verifyPowerOrder(root, measured.content, density)
+
         if (heightDp >= 780 && fontScale <= 1.15f) {
             verifyBaselineFill(root, measured.content, AppTheme.OBSIDIAN)
             verifyActionCompact(root, density)
             verifyNoLargeGaps(root, measured.content, density)
+        }
+    }
+
+    @Test
+    fun powerActionFollowsDataCardBeforeQuickActionsForAllThemes() {
+        for (theme in AppTheme.entries) {
+            val context = ThemeTestSupport.context(theme)
+            val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+            val content = requireNotNull(root.findViewById<View>(R.id.content)) as ViewGroup
+            val card = content.indexOfChild(root.findViewById(R.id.cardStack))
+            val action = content.indexOfChild(root.findViewById(R.id.actionRow))
+            val quick = content.indexOfChild(root.findViewById(R.id.quickActions))
+            val reset = content.indexOfChild(root.findViewById(R.id.reset))
+            assertTrue("kartu $theme harus sebelum tombol power", card in 0 until action)
+            assertTrue("tombol power $theme harus sebelum quick actions", action in 0 until quick)
+            assertTrue("quick actions $theme harus sebelum reset", quick in 0 until reset)
         }
     }
 

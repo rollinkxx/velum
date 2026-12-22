@@ -1,37 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/fd_extrusion_dark" />
-                    <corners android:radius="8dp" />
-                </shape>
-            </item>
-            <item android:right="5dp" android:bottom="6dp">
-                <shape android:shape="rectangle">
-                    <gradient android:angle="270" android:startColor="#E8DFCC" android:endColor="#D6C7AC" />
-                    <stroke android:width="1dp" android:color="@color/fd_line" />
-                    <corners android:radius="7dp" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
-    <item>
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/fd_extrusion" />
-                    <corners android:radius="8dp" />
-                </shape>
-            </item>
-            <item android:right="5dp" android:bottom="6dp">
-                <shape android:shape="rectangle">
-                    <gradient android:angle="315" android:startColor="#FFFFFF" android:endColor="@color/fd_surface_alt" />
-                    <stroke android:width="1dp" android:color="@color/fd_line" />
-                    <corners android:radius="7dp" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
-</selector>
+<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:depthFace="#FFFFFF"
+    app:depthFaceBottom="@color/fd_surface_alt"
+    app:depthSide="@color/fd_surface_alt_side"
+    app:depthRim="@color/fd_rim"
+    app:depthRight="5dp"
+    app:depthBottom="6dp"
+    app:depthCorner="7dp"
+    app:depthRimWidth="1dp"
+    app:depthPressedDarken="0.14"
+    app:depthBorder="@color/fd_line"
+    app:depthBorderWidth="1dp" />

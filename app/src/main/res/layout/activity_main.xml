@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ScrollView xmlns:ns0="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" ns0:id="@+id/root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:background="?attr/velumRootBg" ns0:fillViewport="true" ns0:overScrollMode="never" ns0:paddingStart="20dp" ns0:paddingTop="6dp" ns0:paddingEnd="20dp" ns0:paddingBottom="4dp" ns0:scrollbars="none">
 
-    <LinearLayout ns0:id="@+id/content" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:orientation="vertical">
+    <LinearLayout ns0:id="@+id/content" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:clipChildren="false" ns0:orientation="vertical">
 
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:minHeight="42dp">
 
-                <FrameLayout ns0:layout_width="36dp" ns0:layout_height="36dp" ns0:background="?attr/velumOrb" ns0:padding="7dp">
+                <FrameLayout ns0:layout_width="36dp" ns0:layout_height="36dp" ns0:background="?attr/velumOrb" ns0:elevation="4dp" ns0:padding="7dp">
 
                     <ImageView ns0:id="@+id/logo" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:contentDescription="@string/cd_app_logo" ns0:scaleType="fitCenter" ns0:src="@drawable/logo_velum_mark_adaptive" />
                 </FrameLayout>
@@ -19,11 +19,11 @@
 
                 <!-- Chip tema: menampilkan tema aktif dan membuka dialog pemilih tema. -->
 <FrameLayout ns0:id="@+id/themeChipHit" ns0:layout_width="wrap_content" ns0:layout_height="48dp" ns0:clickable="true" ns0:focusable="false" ns0:importantForAccessibility="yes" ns0:contentDescription="@string/cd_theme_chip" ns0:minWidth="48dp">
-                    <TextView ns0:id="@+id/themeChip" ns0:layout_width="wrap_content" ns0:layout_height="36dp" ns0:layout_gravity="center" ns0:background="?attr/velumThemeChip" ns0:clickable="true" ns0:contentDescription="@string/cd_theme_chip" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="7dp" ns0:paddingTop="3dp" ns0:paddingEnd="7dp" ns0:paddingBottom="3dp" ns0:text="@string/ui_theme_tag_hardware" ns0:textAppearance="?attr/velumTextTag" ns0:textSize="10sp" />
+                    <TextView ns0:id="@+id/themeChip" ns0:layout_width="wrap_content" ns0:layout_height="36dp" ns0:layout_gravity="center" ns0:background="?attr/velumThemeChip" ns0:clickable="true" ns0:elevation="3dp" ns0:contentDescription="@string/cd_theme_chip" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="7dp" ns0:paddingTop="3dp" ns0:paddingEnd="7dp" ns0:paddingBottom="3dp" ns0:text="@string/ui_theme_tag_hardware" ns0:textAppearance="?attr/velumTextTag" ns0:textSize="10sp" />
                 </FrameLayout>
             </LinearLayout>
 
-            <com.rollinkxx.velum.PremiumOrbView ns0:id="@+id/statusIcon" ns0:layout_width="80dp" ns0:layout_height="80dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_orb_aria" ns0:importantForAccessibility="yes" />
+            <com.rollinkxx.velum.PremiumOrbView ns0:id="@+id/statusIcon" ns0:elevation="4dp" ns0:layout_width="80dp" ns0:layout_height="80dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_orb_aria" ns0:importantForAccessibility="yes" />
 
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:gravity="center" ns0:orientation="horizontal">
 
@@ -34,7 +34,7 @@
 
             <TextView ns0:id="@+id/message" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:accessibilityLiveRegion="polite" ns0:breakStrategy="simple" ns0:ellipsize="end" ns0:gravity="center" ns0:maxLines="3" ns0:minHeight="24dp" ns0:text="@string/ui_hint_off" ns0:textAppearance="?attr/velumTextMessage" />
 
-            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:background="?attr/velumChip" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:paddingStart="10dp" ns0:paddingTop="3dp" ns0:paddingEnd="10dp" ns0:paddingBottom="3dp">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:background="?attr/velumChip" ns0:elevation="3dp" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:paddingStart="10dp" ns0:paddingTop="3dp" ns0:paddingEnd="10dp" ns0:paddingBottom="3dp">
 
                 <ImageView ns0:layout_width="14dp" ns0:layout_height="14dp" ns0:contentDescription="@null" ns0:importantForAccessibility="no" ns0:src="@drawable/ic_endpoint" />
 
@@ -47,18 +47,13 @@
                 <TextView ns0:id="@+id/duration" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:layout_marginStart="5dp" ns0:text="@string/ui_duration_zero" ns0:textAppearance="?attr/velumTextDuration" />
             </LinearLayout>
 
-            <TextView ns0:id="@+id/statePill" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:background="?attr/velumPillGold" ns0:clickable="false" ns0:focusable="false" ns0:gravity="center" ns0:importantForAccessibility="no" ns0:minHeight="22dp" ns0:minWidth="130dp" ns0:paddingStart="15dp" ns0:paddingEnd="15dp" ns0:text="@string/ui_pill_connect" ns0:textAppearance="?attr/velumTextPill" />
-
-            <LinearLayout ns0:id="@+id/actionRow" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:gravity="center_vertical" ns0:minHeight="44dp" ns0:orientation="horizontal">
-
-                <Button ns0:id="@+id/action" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginStart="0dp" ns0:background="?attr/velumButtonOff" ns0:contentDescription="@string/ui_power_connect" ns0:elevation="0dp" ns0:gravity="center" ns0:includeFontPadding="false" ns0:minHeight="44dp" ns0:minWidth="0dp" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:stateListAnimator="@null" ns0:text="@string/btn_connect" ns0:textAllCaps="false" ns0:textAppearance="?attr/velumTextAction" />
-            </LinearLayout>
+            <TextView ns0:id="@+id/statePill" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:background="?attr/velumPillGold" ns0:clickable="false" ns0:elevation="3dp" ns0:focusable="false" ns0:gravity="center" ns0:importantForAccessibility="no" ns0:minHeight="22dp" ns0:minWidth="130dp" ns0:paddingStart="15dp" ns0:paddingEnd="15dp" ns0:text="@string/ui_pill_connect" ns0:textAppearance="?attr/velumTextPill" />
 
             <TextView ns0:id="@+id/actionHint" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:visibility="gone" />
 
             <LinearLayout ns0:id="@+id/cardStack" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:clipChildren="false" ns0:orientation="vertical">
 
-                <LinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:background="?attr/velumPanel" ns0:clipChildren="false" ns0:elevation="10dp" ns0:minHeight="?attr/velumLiveMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp">
+                <LinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:background="?attr/velumPanel" ns0:clipChildren="false" ns0:elevation="7dp" ns0:minHeight="?attr/velumLiveMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp">
 
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:minHeight="22dp" ns0:orientation="horizontal">
 
@@ -80,7 +75,7 @@
 
                             <Space ns0:layout_width="0dp" ns0:layout_height="1dp" ns0:layout_weight="1" />
 
-                            <FrameLayout ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
+                            <FrameLayout ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:elevation="2dp" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
 
                                 <TextView ns0:id="@+id/rxLcd" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:fontFamily="monospace" ns0:singleLine="true" ns0:text="@string/value_none" ns0:textAppearance="?attr/velumTextSpeed" ns0:textColor="?attr/velumSignal" />
                             </FrameLayout>
@@ -94,7 +89,7 @@
 
                             <Space ns0:layout_width="0dp" ns0:layout_height="1dp" ns0:layout_weight="1" />
 
-                            <FrameLayout ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
+                            <FrameLayout ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:elevation="2dp" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
 
                                 <TextView ns0:id="@+id/txLcd" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:fontFamily="monospace" ns0:singleLine="true" ns0:text="@string/value_none" ns0:textAppearance="?attr/velumTextSpeed" ns0:textColor="?attr/velumSignal" />
                             </FrameLayout>
@@ -136,7 +131,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout ns0:id="@+id/totalCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:background="?attr/velumPanelAlt" ns0:elevation="7dp" ns0:gravity="center_vertical" ns0:minHeight="?attr/velumLedgerMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="4dp" ns0:paddingEnd="12dp" ns0:paddingBottom="4dp">
+                <LinearLayout ns0:id="@+id/totalCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:background="?attr/velumPanelAlt" ns0:elevation="6dp" ns0:gravity="center_vertical" ns0:minHeight="?attr/velumLedgerMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="4dp" ns0:paddingEnd="12dp" ns0:paddingBottom="4dp">
 
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:orientation="horizontal">
 
@@ -188,18 +183,23 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <LinearLayout ns0:id="@+id/actionRow" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:clipChildren="false" ns0:gravity="center_vertical" ns0:minHeight="44dp" ns0:orientation="horizontal">
+
+                <Button ns0:id="@+id/action" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginStart="0dp" ns0:background="?attr/velumButtonOff" ns0:contentDescription="@string/ui_power_connect" ns0:elevation="5dp" ns0:gravity="center" ns0:includeFontPadding="false" ns0:minHeight="44dp" ns0:outlineAmbientShadowColor="#33000000" ns0:outlineSpotShadowColor="#33000000" ns0:minWidth="0dp" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:stateListAnimator="@null" ns0:text="@string/btn_connect" ns0:textAllCaps="false" ns0:textAppearance="?attr/velumTextAction" />
+            </LinearLayout>
+
             <Space ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1" />
 
-            <LinearLayout ns0:id="@+id/quickActions" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:minHeight="?attr/velumQuickMin" ns0:layout_marginTop="5dp" ns0:layout_marginBottom="4dp" ns0:orientation="horizontal">
+            <LinearLayout ns0:id="@+id/quickActions" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:clipChildren="false" ns0:minHeight="?attr/velumQuickMin" ns0:layout_marginTop="5dp" ns0:layout_marginBottom="4dp" ns0:orientation="horizontal">
 
-                <TextView ns0:id="@+id/testAction" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:minHeight="?attr/velumQuickMin" ns0:layout_weight="1" ns0:background="?attr/velumQuick" ns0:contentDescription="@string/ui_test_aria" ns0:gravity="center" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_test_action" ns0:textAppearance="?attr/velumTextQuick" />
+                <TextView ns0:id="@+id/testAction" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:minHeight="?attr/velumQuickMin" ns0:layout_weight="1" ns0:background="?attr/velumQuick" ns0:contentDescription="@string/ui_test_aria" ns0:elevation="5dp" ns0:gravity="center" ns0:outlineAmbientShadowColor="#33000000" ns0:outlineSpotShadowColor="#33000000" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_test_action" ns0:textAppearance="?attr/velumTextQuick" />
 
                 <Space ns0:layout_width="8dp" ns0:layout_height="1dp" />
 
-                <TextView ns0:id="@+id/settingsAction" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:minHeight="?attr/velumQuickMin" ns0:layout_weight="1" ns0:background="?attr/velumQuick" ns0:contentDescription="@string/ui_settings_aria" ns0:gravity="center" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_settings_action" ns0:textAppearance="?attr/velumTextQuick" />
+                <TextView ns0:id="@+id/settingsAction" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:minHeight="?attr/velumQuickMin" ns0:layout_weight="1" ns0:background="?attr/velumQuick" ns0:contentDescription="@string/ui_settings_aria" ns0:elevation="5dp" ns0:gravity="center" ns0:outlineAmbientShadowColor="#33000000" ns0:outlineSpotShadowColor="#33000000" ns0:paddingStart="8dp" ns0:paddingEnd="8dp" ns0:text="@string/ui_settings_action" ns0:textAppearance="?attr/velumTextQuick" />
             </LinearLayout>
 
-            <TextView ns0:id="@+id/reset" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:minHeight="?attr/velumResetMin" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:layout_marginBottom="6dp" ns0:background="?attr/velumReset" ns0:clickable="true" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:text="@string/ui_reset_action" ns0:textAppearance="?attr/velumTextReset" />
+            <TextView ns0:id="@+id/reset" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:minHeight="?attr/velumResetMin" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="4dp" ns0:layout_marginBottom="6dp" ns0:background="?attr/velumReset" ns0:clickable="true" ns0:elevation="4dp" ns0:outlineAmbientShadowColor="#33000000" ns0:outlineSpotShadowColor="#33000000" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:text="@string/ui_reset_action" ns0:textAppearance="?attr/velumTextReset" />
 
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="0dp" ns0:gravity="center" ns0:orientation="horizontal">
 

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/hw_chip_fill" />
-    <stroke android:width="1dp" android:color="@color/hw_edge_light" />
-    <corners android:radius="6dp" />
-</shape>
+<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:depthFace="@color/hw_chip_fill"
+    app:depthFaceBottom="#14171A"
+    app:depthSide="#0F1215"
+    app:depthRim="@color/hw_rim"
+    app:depthRight="2dp"
+    app:depthBottom="4dp"
+    app:depthCorner="5dp"
+    app:depthRimWidth="1dp"
+    app:depthPressedDarken="0.1"
+    app:depthBorder="@color/hw_edge_light"
+    app:depthBorderWidth="1dp" />

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#1D3D35" />
-    <stroke android:width="1dp" android:color="@color/prism_jade_dim" />
-    <corners android:radius="14dp" />
-</shape>
+<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:depthFace="#1D3D35"
+    app:depthFaceBottom="#1D3D35"
+    app:depthSide="@color/prism_side_jade"
+    app:depthRim="@color/prism_jade"
+    app:depthRight="2dp"
+    app:depthBottom="4dp"
+    app:depthCorner="14dp"
+    app:depthRimWidth="1dp"
+    app:depthPressedDarken="0.1"
+    app:depthBorder="@color/prism_jade_dim"
+    app:depthBorderWidth="1dp" />

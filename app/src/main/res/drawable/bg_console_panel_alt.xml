@@ -1,28 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/hw_edge_dark" />
-            <corners android:radius="10dp" />
-        </shape>
-    </item>
-    <item>
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#3B4249" android:endColor="@color/hw_edge_dark" />
-            <corners android:radius="10dp" />
-        </shape>
-    </item>
-    <item android:right="3dp" android:bottom="6dp">
-        <shape android:shape="rectangle">
-            <gradient android:angle="315" android:startColor="#2A3036" android:centerColor="#1D2227" android:endColor="#15191D" />
-            <stroke android:width="1dp" android:color="@color/hw_edge_light" />
-            <corners android:radius="9dp" />
-        </shape>
-    </item>
-    <item android:left="1dp" android:top="1dp" android:right="4dp" android:bottom="7dp">
-        <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#20000000" android:endColor="#00000000" />
-            <corners android:radius="9dp" />
-        </shape>
-    </item>
-</layer-list>
+<com.rollinkxx.velum.DepthSurfaceDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:depthFace="#2A3036"
+    app:depthFaceBottom="#15191D"
+    app:depthSide="@color/hw_surface_alt_side"
+    app:depthRim="@color/hw_rim"
+    app:depthRight="4dp"
+    app:depthBottom="7dp"
+    app:depthCorner="9dp"
+    app:depthRimWidth="1dp"
+    app:depthPressedDarken="0.1"
+    app:depthBorder="@color/hw_edge_light"
+    app:depthBorderWidth="1dp" />
