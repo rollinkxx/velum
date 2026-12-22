@@ -50,13 +50,13 @@ menghormati pengaturan reduced-motion.
 | M20 | Buka Velum pada instalasi baru atau data lama tanpa pilihan tema. | Chip kanan atas bertuliskan HARDWARE 3D dan dashboard tampil dengan tema Hardware Console 3D (panel plastik gelap, aksen amber, VU ladder + LCD, kedalaman ekstrusi terlihat). | NOT RUN |
 | M21 | Ketuk chip nama tema di kanan atas. | Dialog "Tema aplikasi" terbuka dengan tiga pilihan (Obsidian Protocol, Hardware Console 3D, Front Depth (C)); tema aktif bertanda pilihan; TalkBack mengumumkan "Ganti tema". | NOT RUN |
 | M22 | Pilih Obsidian Protocol, lalu amati dashboard. | Layar langsung berganti ke tampilan Obsidian (orb kaca, grafik garis, baris ARUS DATA + STATUS, panel berkedalaman) tanpa crash dan tanpa memutus tunnel. | NOT RUN |
-| M23 | Pilih Front Depth (C), lalu tutup dan buka lagi aplikasi (force stop). | Front Depth tampil (kertas terang, slab bertumpuk, dua chip UNDUH/UNGGAH tanpa STATUS); pilihan tersimpan setelah restart. | NOT RUN |
+| M23 | Pilih Front Depth (C), lalu tutup dan buka lagi aplikasi (force stop). | Front Depth tampil (kertas terang, slab bertumpuk, tanpa orb besar, grafik garis + kecepatan + Puncak, dua chip UNDUH/UNGGAH tanpa STATUS); pilihan tersimpan setelah restart. | NOT RUN |
 | M24 | Setel ukuran font sistem 1.3x pada ketiga tema. | Ketiga tema tidak terpotong; dua chip ARUS DATA tetap satu baris dan tidak meluber; chip tema tidak terlipat; kartu PEMAKAIAN DATA tetap rapi. | NOT RUN |
 | M25 | Pada tema Hardware, sambungkan VPN dan amati kartu PEMAKAIAN DATA. | Baris STATUS hilang; dua chip UNDUH/UNGGAH menampilkan persentase nyata dari sesi; VU ladder dan LCD mengikuti laju; baris Puncak satu baris. | NOT RUN |
 | M26 | Amati chip tema di kanan atas pada 360dp. | Frame visual ringkas (tinggi <=36dp, padding rapat, teks 10sp, border 1dp) dan tidak terpotong; area sentuh tetap >=48dp (ketuk tepat di luar frame masih membuka dialog). | NOT RUN |
 | M27 | Sambungkan VPN pada ketiga tema lalu amati telemetri. | Tidak ada teks Rata-rata/Rata² di mana pun; hanya kecepatan saat ini (DOWNLOAD/UPLOAD) dan Puncak. | NOT RUN |
 | M28 | Pada tema Hardware dan Obsidian, amati panel/tombol/chip. | Kedalaman ekstrusi terlihat (bukan bayangan tipis); teks tidak tertutup bayangan; layout dan palet tetap seperti 1.0.39. | NOT RUN |
-| M29 | Pada tema Front Depth, amati kartu LIVE TELEMETRY dan PEMAKAIAN DATA. | Slab bertumpuk tanpa kemiringan layar; ekstrusi bawah/kanan, bevel, dan cast shadow terlihat; teks tidak tertutup bayangan; dua chip UNDUH/UNGGAH satu baris. | NOT RUN |
+| M29 | Pada tema Front Depth, amati kartu LIVE TELEMETRY dan PEMAKAIAN DATA. | Slab bertumpuk tanpa kemiringan layar; ekstrusi bawah/kanan, bevel, dan cast shadow terlihat; teks tidak tertutup bayangan; orb besar tidak ada (dot status di kartu); grafik garis + kecepatan + Puncak tampil; dua chip UNDUH/UNGGAH satu baris tanpa STATUS. | NOT RUN |
 
 ## Batas verifikasi
 

@@ -141,22 +141,25 @@ object ThemeController {
     }
 
     /**
-     * Menyalakan blok yang khas tema pada dashboard: grafik garis + baris ARUS
-     * DATA/STATUS untuk Obsidian, VU ladder/LCD + dua chip ARUS DATA untuk Hardware.
-     * Celah bawah tema Hardware disetel 9dp sesuai varian C2.
+     * Menyalakan blok yang khas tema: grafik garis + baris ARUS DATA/STATUS untuk
+     * Obsidian, VU ladder/LCD + dua chip ARUS DATA untuk Hardware, dan grafik +
+     * dua chip UNDUH/UNGGAH tanpa orb/STATUS untuk Front Depth. Celah bawah tema
+     * Hardware disetel 9dp sesuai varian C2.
      */
     fun applyDashboard(root: View, palette: ThemePalette) {
-        val console = palette.usesConsoleTelemetry
         fun show(id: Int, visible: Boolean) {
             root.findViewById<View>(id)?.visibility = if (visible) View.VISIBLE else View.GONE
         }
-        show(R.id.trafficGraph, palette.usesGraph)
-        show(R.id.speedsRow, palette.usesGraph)
-        show(R.id.liveBar, palette.usesGraph)
+        val graph = palette.usesGraph || palette.isFrontDepth
+        val arus = palette.isHardware || palette.isFrontDepth
+        show(R.id.statusIcon, !palette.isFrontDepth)
+        show(R.id.trafficGraph, graph)
+        show(R.id.speedsRow, graph)
+        show(R.id.liveBar, graph)
         show(R.id.ledgerMeta, palette.usesGraph)
-        show(R.id.telemetryConsole, console)
+        show(R.id.telemetryConsole, palette.isHardware)
         show(R.id.liveWindow, palette.isHardware)
-        show(R.id.arusRow, console)
+        show(R.id.arusRow, arus)
 
         root.findViewById<TextView>(R.id.themeChip)?.let { chip ->
             chip.text = chipLabel(chip.context, palette.theme)

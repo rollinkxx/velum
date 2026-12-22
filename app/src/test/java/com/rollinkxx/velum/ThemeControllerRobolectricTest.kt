@@ -88,11 +88,14 @@ class ThemeControllerRobolectricTest {
         assertEquals(View.GONE, obsidianRoot.findViewById<View>(R.id.telemetryConsole).visibility)
 
         val frontDepthRoot = inflate(AppTheme.FRONT_DEPTH)
-        assertEquals(View.VISIBLE, frontDepthRoot.findViewById<View>(R.id.telemetryConsole).visibility)
+        assertEquals(View.GONE, frontDepthRoot.findViewById<View>(R.id.telemetryConsole).visibility)
         assertEquals(View.VISIBLE, frontDepthRoot.findViewById<View>(R.id.arusRow).visibility)
         assertEquals(View.GONE, frontDepthRoot.findViewById<View>(R.id.ledgerMeta).visibility)
-        assertEquals(View.GONE, frontDepthRoot.findViewById<View>(R.id.trafficGraph).visibility)
-        assertEquals(View.GONE, frontDepthRoot.findViewById<View>(R.id.speedsRow).visibility)
+        assertEquals(View.VISIBLE, frontDepthRoot.findViewById<View>(R.id.trafficGraph).visibility)
+        assertEquals(View.VISIBLE, frontDepthRoot.findViewById<View>(R.id.speedsRow).visibility)
+        assertEquals(View.GONE, frontDepthRoot.findViewById<View>(R.id.statusIcon).visibility)
+        assertEquals(View.VISIBLE, hardwareRoot.findViewById<View>(R.id.statusIcon).visibility)
+        assertEquals(View.VISIBLE, obsidianRoot.findViewById<View>(R.id.statusIcon).visibility)
     }
 
     private fun inflate(theme: AppTheme): View {

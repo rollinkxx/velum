@@ -1,7 +1,7 @@
 # Changelog
 ## 1.0.40 — 2026-12-22
 ### Added
-- Tema ketiga **Front Depth (C)**: slab kertas bertumpuk tanpa kemiringan layar, kedalaman dari ekstrusi 13dp bawah + 7dp kanan, bevel terang, ambient occlusion, cast shadow, dan z-depth. Palet kertas `#EFE8DC`/`#F7F2E9`, surface putih, tinta `#1B2449`, aksen `#2F4CEB`, unggah `#C2410C`, sinyal `#1F9055`; judul/isi sans-serif dan angka monospace. Telemetri memakai VU ladder + LCD + satu baris Puncak; kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH tanpa STATUS.
+- Tema ketiga **Front Depth (C)**: slab kertas bertumpuk tanpa kemiringan layar, kedalaman dari ekstrusi 13dp bawah + 7dp kanan, bevel terang, ambient occlusion, cast shadow, dan z-depth. Palet kertas `#EFE8DC`/`#F7F2E9`, surface putih, tinta `#1B2449`, aksen `#2F4CEB`, unggah `#C2410C`, sinyal `#1F9055`; judul/isi sans-serif dan angka monospace. Telemetri memakai grafik garis + baris kecepatan + Puncak; orb besar disembunyikan (status memakai dot), dan kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH tanpa STATUS.
 - Pemilih tema kini tiga pilihan: "Obsidian Protocol", "Hardware Console 3D", "Front Depth (C)". Pilihan disimpan di `Prefs.K_THEME` dan Activity dibuat ulang tanpa memutus tunnel.
 ### Changed
 - **Hardware Console 3D revisi**: kedalaman ala C pada panel, tombol, chip, LED/LCD, dan knob (ekstrusi 13dp/7dp, bevel, AO, cast shadow, elevation 10dp/7dp). Palet, tipografi, layout, dan kartu C2 tidak berubah.

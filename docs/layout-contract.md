@@ -176,8 +176,10 @@ berikut menambahkan invarian baru.
   surfaceAlt `#FCF3E4`, text `#1B2449`, muted `#5D5A6E`, line `#D8CDBA`,
   accent/down `#2F4CEB`, up `#C2410C`, signal `#1F9055`. Judul/isi sans-serif,
   angka monospace.
-- R3. Telemetri: VU ladder + LCD + satu baris Puncak; `trafficGraph`,
-  `speedsRow`, dan `liveBar` GONE.
+- R3. Telemetri: grafik garis + baris kecepatan/Puncak + bar live
+  (`trafficGraph`, `speedsRow`, `liveBar` VISIBLE); VU ladder/LCD
+  (`telemetryConsole`) GONE. Orb besar (`statusIcon`) GONE; status memakai
+  `statusDot`.
 - R4. Kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH (`arusRow`) satu
   baris, lebar sama, tanpa baris STATUS (`ledgerMeta` GONE); min height 104dp.
 - R5. Baseline 360x800 font 1.0: `actionRow` `0dp + weight=1`,

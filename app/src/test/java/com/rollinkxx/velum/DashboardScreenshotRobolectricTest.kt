@@ -105,6 +105,7 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->
             val graph = view as PrismTrafficView
+            graph.applyPalette(palette)
             graph.clearSamples()
             if (up) {
                 repeat(12) { index ->

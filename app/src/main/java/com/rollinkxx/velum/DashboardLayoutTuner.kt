@@ -13,11 +13,12 @@ import android.widget.Space
  * Di luar itu dipakai mode kompak: kartu wrap_content dan ScrollView yang
  * menggulir agar teks besar tidak terpotong.
  *
- * Tema console (Hardware Console 3D dan Front Depth) memakai aturan berbeda:
+ * Tema memakai aturan berbeda:
  * - Obsidian Protocol: liveCard 288dp, grafik `0dp + weight=1` (pola v1.0.35).
- * - Hardware/Front Depth: kelebihan tinggi diserap baris aksi supaya celah
- *   bawah kartu PEMAKAIAN DATA tetap ~9dp. Grafik garis tidak dipakai (VU
- *   ladder + LCD).
+ * - Hardware: VU ladder + LCD; kelebihan tinggi diserap baris aksi supaya
+ *   celah bawah kartu PEMAKAIAN DATA tetap ~9dp.
+ * - Front Depth: grafik garis 60dp + dua chip UNDUH/UNGGAH; kelebihan tinggi
+ *   juga diserap baris aksi.
  */
 internal object DashboardLayoutTuner {
 
@@ -61,8 +62,9 @@ internal object DashboardLayoutTuner {
         liveCard.layoutParams = liveParams
 
         val graphParams = graph.layoutParams as LinearLayout.LayoutParams
-        graphParams.height = if (baseline) 0 else (COMPACT_GRAPH_HEIGHT_DP * density + 0.5f).toInt()
-        graphParams.weight = if (baseline && !consoleBaseline) 1f else 0f
+        val stretchGraph = baseline && theme == AppTheme.OBSIDIAN
+        graphParams.height = if (stretchGraph) 0 else (COMPACT_GRAPH_HEIGHT_DP * density + 0.5f).toInt()
+        graphParams.weight = if (stretchGraph) 1f else 0f
         graph.layoutParams = graphParams
 
         actionRow?.let { row ->

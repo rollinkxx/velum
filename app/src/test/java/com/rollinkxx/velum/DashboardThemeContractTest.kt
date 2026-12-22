@@ -119,6 +119,10 @@ class DashboardThemeContractTest {
         val meta = root.findViewById<View>(R.id.ledgerMeta)
         val arus = root.findViewById<View>(R.id.arusRow)
         val graph = root.findViewById<View>(R.id.trafficGraph)
+        val speeds = root.findViewById<View>(R.id.speedsRow)
+        val liveBar = root.findViewById<View>(R.id.liveBar)
+        val orb = root.findViewById<View>(R.id.statusIcon)
+        val console = root.findViewById<View>(R.id.telemetryConsole)
         val ledger = root.findViewById<View>(R.id.totalCard)
         val down = root.findViewById<View>(R.id.arusDownChip)
         val up = root.findViewById<View>(R.id.arusUpChip)
@@ -127,7 +131,12 @@ class DashboardThemeContractTest {
         assertEquals(View.VISIBLE, arus.visibility)
         assertEquals(View.VISIBLE, down.visibility)
         assertEquals(View.VISIBLE, up.visibility)
-        assertEquals("C tidak memakai grafik garis", View.GONE, graph.visibility)
+        assertEquals("C memakai grafik garis", View.VISIBLE, graph.visibility)
+        assertTrue("grafik C harus punya tinggi", graph.height > 0)
+        assertEquals("C memakai baris kecepatan + Puncak", View.VISIBLE, speeds.visibility)
+        assertEquals("C memakai bar live", View.VISIBLE, liveBar.visibility)
+        assertEquals("C tidak memakai orb besar", View.GONE, orb.visibility)
+        assertEquals("C tidak memakai VU ladder/LCD", View.GONE, console.visibility)
         assertTrue(
             "kartu PEMAKAIAN DATA C minimal 104dp, dapat ${(ledger.minimumHeight / density).toInt()}dp",
             ledger.minimumHeight >= (104 * density).toInt() - 1

@@ -146,6 +146,10 @@ class MainActivityLayoutTest {
                     )
                     assertEquals(View.GONE, aktivitas.findViewById<View>(R.id.ledgerMeta).visibility)
                     assertEquals(View.VISIBLE, aktivitas.findViewById<View>(R.id.arusRow).visibility)
+                    assertEquals(View.GONE, aktivitas.findViewById<View>(R.id.statusIcon).visibility)
+                    val grafik = aktivitas.findViewById<View>(R.id.trafficGraph)
+                    assertEquals(View.VISIBLE, grafik.visibility)
+                    assertTrue("grafik C harus terlihat", grafik.height > 0)
                 }
             }
         } finally {
