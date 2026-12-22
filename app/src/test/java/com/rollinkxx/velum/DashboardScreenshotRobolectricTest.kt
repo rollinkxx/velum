@@ -28,6 +28,9 @@ class DashboardScreenshotRobolectricTest {
     @Test
     fun captureHardwareStates() = captureStates(AppTheme.HARDWARE, "hardware")
 
+    @Test
+    fun captureFrontDepthStates() = captureStates(AppTheme.FRONT_DEPTH, "front-depth")
+
     private fun captureStates(theme: AppTheme, suffix: String) {
         val context = ThemeTestSupport.context(theme)
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
@@ -102,6 +105,7 @@ class DashboardScreenshotRobolectricTest {
         root.findViewById<TextView>(R.id.liveCardTitle).text = cardTitle
         root.findViewById<View>(R.id.trafficGraph)?.let { view ->
             val graph = view as PrismTrafficView
+            graph.applyPalette(palette)
             graph.clearSamples()
             if (up) {
                 repeat(12) { index ->
@@ -122,15 +126,9 @@ class DashboardScreenshotRobolectricTest {
                 context.getString(R.string.ui_peak_value, VelumFormat.formatRate(stats.peakDownload))
             root.findViewById<TextView>(R.id.txPeak).text =
                 context.getString(R.string.ui_peak_value, VelumFormat.formatRate(stats.peakUpload))
-            root.findViewById<TextView>(R.id.rxAverage).text =
-                context.getString(R.string.ui_average_value, VelumFormat.formatRate(stats.averageDownload))
-            root.findViewById<TextView>(R.id.txAverage).text =
-                context.getString(R.string.ui_average_value, VelumFormat.formatRate(stats.averageUpload))
         } else {
             root.findViewById<TextView>(R.id.rxPeak).setText(R.string.ui_peak_placeholder)
             root.findViewById<TextView>(R.id.txPeak).setText(R.string.ui_peak_placeholder)
-            root.findViewById<TextView>(R.id.rxAverage).setText(R.string.ui_average_placeholder)
-            root.findViewById<TextView>(R.id.txAverage).setText(R.string.ui_average_placeholder)
         }
         root.findViewById<TextView>(R.id.totalRxValue)?.text = rxTotal
         root.findViewById<TextView>(R.id.totalTxValue)?.text = txTotal

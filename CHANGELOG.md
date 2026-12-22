@@ -1,4 +1,27 @@
 # Changelog
+## 1.0.40 — 2026-12-22
+### Added
+- Tema ketiga **Front Depth (C)**: slab kertas bertumpuk tanpa kemiringan layar, kedalaman dari ekstrusi 13dp bawah + 7dp kanan, bevel terang, ambient occlusion, cast shadow, dan z-depth. Palet kertas `#EFE8DC`/`#F7F2E9`, surface putih, tinta `#1B2449`, aksen `#2F4CEB`, unggah `#C2410C`, sinyal `#1F9055`; judul/isi sans-serif dan angka monospace. Telemetri memakai grafik garis + baris kecepatan + Puncak; orb besar disembunyikan (status memakai dot), dan kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH tanpa STATUS.
+- Pemilih tema kini tiga pilihan: "Obsidian Protocol", "Hardware Console 3D", "Front Depth (C)". Pilihan disimpan di `Prefs.K_THEME` dan Activity dibuat ulang tanpa memutus tunnel.
+### Changed
+- **Hardware Console 3D revisi**: kedalaman ala C pada panel, tombol, chip, LED/LCD, dan knob (ekstrusi 13dp/7dp, bevel, AO, cast shadow, elevation 10dp/7dp). Palet, tipografi, layout, dan kartu C2 tidak berubah.
+- **Obsidian Protocol revisi**: kedalaman ala C dengan ekstrusi 14dp/8dp pada panel, tombol, chip, orb, grafik, dan kartu. Palet, tipografi, layout, serta kartu ARUS DATA + STATUS tidak berubah.
+- Chip nama tema di kanan atas dipadatkan: frame visual tinggi 34dp (<=36dp), padding 7dp/3dp, teks 10sp, border 1dp, corner 6dp. Touch target tetap >=48dp lewat wrapper transparan `themeChipHit` yang meneruskan klik ke chip.
+- Bilah sistem Front Depth memakai ikon gelap (tema terang); Hardware/Obsidian tetap ikon terang.
+### Removed
+- Metrik **Rata-rata** dihapus dari semua tema: view `rxAverage`/`txAverage`, perhitungan `averageDownload`/`averageUpload` di `PrismTrafficView.Stats`, dan string `ui_average_placeholder`/`ui_average_value`. Telemetri hanya menampilkan kecepatan saat ini dan Puncak.
+### Tests
+- Unit `AppThemeTest`: default HARDWARE, persistensi tiga tema, nilai tak dikenal, `clear()`/`clearAll()`, kunci stabil, urutan dialog tiga tema.
+- Robolectric `ThemeControllerRobolectricTest`: palet tiga tema (termasuk Front Depth), visibilitas blok khas tema, label chip, dialog tiga pilihan, pilih Front Depth lalu kembali ke Hardware, wrapper 48dp meneruskan klik.
+- Robolectric `DashboardThemeContractTest`: tiga tema pada 360x800/640 font 1.0/1.3; chip visual <=36dp + touch target >=48dp + teks 10sp; Front Depth tanpa STATUS, dua chip satu baris, baseline `actionRow` 0dp+weight=1; tidak ada resource/teks "Rata-rata".
+- `DashboardScreenshotRobolectricTest` menghasilkan `front-depth-*.png` di samping `hardware-*.png`/`obsidian-*.png`; `ThemeDialogScreenshotRobolectricTest` menghasilkan dialog ketiga tema; keduanya diunggah sebagai artifact `ui-screenshots`.
+- Instrumented: `ThemeSwitchInstrumentedTest` berpindah Hardware -> Obsidian -> Front Depth -> Hardware tanpa crash; `MainActivityLayoutTest` memeriksa Front Depth 360x800 tidak menggulir pada emulator.
+### Docs
+- `docs/layout-contract.md`: invarian per tema untuk Obsidian, Hardware, dan Front Depth, termasuk chip padat.
+- `docs/audits/findings.md`: `UI-THEME-002` (frame chip terlalu besar) dan pembaruan `UI-THEME-001`.
+- `docs/uji-perangkat.md`: baris uji tiga tema, ukuran chip, dan tidak ada Rata-rata.
+- Tidak ada dependensi baru; tetap Android Views/XML + AppCompat. Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, network security policy, atau default split tunnel (tetap OFF).
+
 ## 1.0.39 — 2026-12-21
 ### Added
 - Sistem dua tema aplikasi. **Hardware Console 3D** menjadi tema default (instalasi baru dan instalasi lama yang belum pernah memilih tema); **Obsidian Protocol** mempertahankan tampilan 1.0.38 tanpa perubahan visual.

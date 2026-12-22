@@ -3,26 +3,26 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/hw_edge_dark" />
-            <corners android:radius="8dp" />
+            <corners android:radius="10dp" />
         </shape>
     </item>
-    <item android:bottom="2dp">
+    <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="#262B31"
-                android:endColor="#1A1E22" />
+            <gradient android:angle="270" android:startColor="#3B4249" android:endColor="@color/hw_edge_dark" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+    <item android:right="3dp" android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="315" android:startColor="#2A3036" android:centerColor="#1D2227" android:endColor="#15191D" />
             <stroke android:width="1dp" android:color="@color/hw_edge_light" />
-            <corners android:radius="8dp" />
+            <corners android:radius="9dp" />
         </shape>
     </item>
-    <item android:left="1dp" android:right="1dp" android:bottom="2dp">
+    <item android:left="1dp" android:top="1dp" android:right="4dp" android:bottom="7dp">
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="#16FFFFFF"
-                android:endColor="#00000000" />
-            <corners android:radius="8dp" />
+            <gradient android:angle="270" android:startColor="#20000000" android:endColor="#00000000" />
+            <corners android:radius="9dp" />
         </shape>
     </item>
 </layer-list>

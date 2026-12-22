@@ -120,4 +120,40 @@ class MainActivityLayoutTest {
             }
         }
     }
+
+    @Test
+    fun frontDepthBaselineTidakMenggulirDi360x800() {
+        val prefs = Prefs.of(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original = prefs.theme
+        try {
+            prefs.theme = AppTheme.FRONT_DEPTH
+            ActivityScenario.launch(MainActivity::class.java).use { skenario ->
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                skenario.onActivity { aktivitas ->
+                    val akar = aktivitas.findViewById<ScrollView>(R.id.root)
+                    val density = aktivitas.resources.displayMetrics.density
+                    val lebar = (360 * density).toInt()
+                    val tinggi = (800 * density).toInt()
+                    akar.measure(
+                        View.MeasureSpec.makeMeasureSpec(lebar, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(tinggi, View.MeasureSpec.EXACTLY)
+                    )
+                    akar.layout(0, 0, lebar, tinggi)
+                    val konten = akar.getChildAt(0)
+                    assertTrue(
+                        "C 360x800 font 1.0 tidak boleh menggulir: konten=${konten.height} root=${akar.height}",
+                        konten.height <= akar.height + 1
+                    )
+                    assertEquals(View.GONE, aktivitas.findViewById<View>(R.id.ledgerMeta).visibility)
+                    assertEquals(View.VISIBLE, aktivitas.findViewById<View>(R.id.arusRow).visibility)
+                    assertEquals(View.GONE, aktivitas.findViewById<View>(R.id.statusIcon).visibility)
+                    val grafik = aktivitas.findViewById<View>(R.id.trafficGraph)
+                    assertEquals(View.VISIBLE, grafik.visibility)
+                    assertTrue("grafik C harus terlihat", grafik.height > 0)
+                }
+            }
+        } finally {
+            prefs.theme = original
+        }
+    }
 }

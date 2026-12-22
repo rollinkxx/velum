@@ -10,9 +10,7 @@ internal data class VelumTrafficReading(
     val rxBytesPerSecond: Long,
     val txBytesPerSecond: Long,
     val peakRxBytesPerSecond: Long = 0L,
-    val peakTxBytesPerSecond: Long = 0L,
-    val averageRxBytesPerSecond: Long = 0L,
-    val averageTxBytesPerSecond: Long = 0L
+    val peakTxBytesPerSecond: Long = 0L
 )
 
 internal class VelumTrafficAccumulator {
@@ -24,8 +22,6 @@ internal class VelumTrafficAccumulator {
     private var totalTx = 0L
     private var peakRx = 0L
     private var peakTx = 0L
-    private var activeRxMs = 0L
-    private var activeTxMs = 0L
 
     fun begin(rxBytes: Long, txBytes: Long, nowMs: Long) {
         active = true
@@ -33,8 +29,6 @@ internal class VelumTrafficAccumulator {
         totalTx = 0L
         peakRx = 0L
         peakTx = 0L
-        activeRxMs = 0L
-        activeTxMs = 0L
         lastRx = rxBytes.takeIf { it >= 0L } ?: -1L
         lastTx = txBytes.takeIf { it >= 0L } ?: -1L
         lastAtMs = nowMs
@@ -73,17 +67,13 @@ internal class VelumTrafficAccumulator {
         val txRate = if (suppressRate) 0L else statsTxRate
         peakRx = maxOf(peakRx, statsRxRate)
         peakTx = maxOf(peakTx, statsTxRate)
-        if (rxDelta > 0L) activeRxMs = saturatingAdd(activeRxMs, elapsed)
-        if (txDelta > 0L) activeTxMs = saturatingAdd(activeTxMs, elapsed)
         return VelumTrafficReading(
             totalRx,
             totalTx,
             rxRate,
             txRate,
             peakRx,
-            peakTx,
-            activeAverage(totalRx, activeRxMs),
-            activeAverage(totalTx, activeTxMs)
+            peakTx
         )
     }
 
@@ -93,9 +83,7 @@ internal class VelumTrafficAccumulator {
         0L,
         0L,
         peakRx,
-        peakTx,
-        activeAverage(totalRx, activeRxMs),
-        activeAverage(totalTx, activeTxMs)
+        peakTx
     )
 
     fun end() {
@@ -106,9 +94,6 @@ internal class VelumTrafficAccumulator {
         (bytes.toDouble() * 1_000.0 / elapsedMs.toDouble())
             .coerceAtMost(Long.MAX_VALUE.toDouble())
             .toLong()
-
-    private fun activeAverage(bytes: Long, activeMs: Long): Long =
-        if (activeMs > 0L) bytesPerSecond(bytes, activeMs) else 0L
 
     private fun saturatingAdd(left: Long, right: Long): Long =
         if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right

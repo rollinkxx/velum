@@ -20,8 +20,8 @@ Sebelum membuat tag/rilis:
 
 ```sh
 tools/verify_release_identity.sh --require-main-head
-tools/verify_release_identity.sh --tag v1.0.39
-git tag -a v1.0.39 -m "Velum 1.0.39"
+tools/verify_release_identity.sh --tag v1.0.40
+git tag -a v1.0.40 -m "Velum 1.0.40"
 ```
 
 Aturannya:
@@ -170,7 +170,7 @@ Setelah tag `vX.Y.Z` dibuat dan job `assembleRelease (bertanda tangan)` di main
 hijau untuk commit tag itu, jalankan:
 
 ```sh
-gh workflow run publish-release -f tag=v1.0.39
+gh workflow run publish-release -f tag=v1.0.40
 ```
 
 Bila tag belum ada, workflow membuat tag beranotasi di ujung `main` setelah
@@ -198,8 +198,8 @@ mengubah atau melewati pemeriksaan rilis.
 ### Cara manual
 
 ```sh
-gh release create v1.0.39 *.apk \
-  --title "Velum 1.0.39" \
+gh release create v1.0.40 *.apk \
+  --title "Velum 1.0.40" \
   --notes "Catatan rilis: salin dari CHANGELOG bagian rilis terkait.
 
 Velum kompatibel dengan jaringan Cloudflare WARP®. Aplikasi tidak resmi; tidak

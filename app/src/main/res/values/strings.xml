@@ -220,9 +220,7 @@
     <string name="ui_latency_value">%1$s ms</string>
     <string name="ui_latency_unknown">—</string>
     <string name="ui_peak_placeholder">Puncak —</string>
-    <string name="ui_average_placeholder">Rata-rata —</string>
     <string name="ui_peak_value">Puncak %1$s</string>
-    <string name="ui_average_value">Rata-rata %1$s</string>
     <string name="ui_window_60s">60 dtk</string>
     <string name="ui_ledger_share_label">ARUS DATA</string>
     <string name="ui_ledger_status_label">STATUS</string>
@@ -233,9 +231,11 @@
     <string name="cd_theme_chip">Ganti tema</string>
     <string name="ui_theme_tag_obsidian" translatable="false">OBSIDIAN</string>
     <string name="ui_theme_tag_hardware" translatable="false">HARDWARE 3D</string>
+    <string name="ui_theme_tag_front_depth" translatable="false">FRONT DEPTH</string>
     <string name="theme_dialog_title">Tema aplikasi</string>
     <string name="theme_name_obsidian" translatable="false">Obsidian Protocol</string>
     <string name="theme_name_hardware" translatable="false">Hardware Console 3D</string>
+    <string name="theme_name_front_depth" translatable="false">Front Depth (C)</string>
     <string name="theme_saved_failed">Pilihan tema tidak dapat disimpan.</string>
 
     <!-- Kartu PEMAKAIAN DATA varian C2 (tema Hardware Console 3D). -->

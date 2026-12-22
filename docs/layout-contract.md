@@ -148,3 +148,61 @@ memakai aturan tambahan:
 - Temuan residual dicatat di `docs/audits/findings.md` dan tidak memicu rilis
   baru tanpa perubahan kontrak.
 - Perubahan kontrak harus disetujui maintainer dan disertai alasan terukur.
+
+## Invarian per tema (1.0.40)
+
+1.0.40 menambah tema ketiga **Front Depth (C)** dan kedalaman ekstrusi pada
+kedua tema lama. Kontrak Obsidian dan Hardware di atas tetap berlaku; aturan
+berikut menambahkan invarian baru.
+
+### Chip tema (semua tema)
+
+- C1. Frame visual chip (`themeChip`) tinggi <=36dp (implementasi 34dp),
+  padding horizontal 7dp, vertikal 3dp, teks 10sp, border 1dp, corner 6dp.
+- C2. Touch target tetap >=48dp melalui wrapper transparan `themeChipHit`
+  (tinggi 48dp, minWidth 48dp) yang meneruskan klik ke chip.
+- C3. Label chip mengikuti tema aktif: `OBSIDIAN`, `HARDWARE 3D`,
+  `FRONT DEPTH`. Dialog berisi tiga pilihan dengan urutan tetap
+  Obsidian, Hardware, Front Depth dan tanda pilihan pada tema aktif.
+- C4. Chip tidak boleh terpotong/terlipat pada 360dp dan font 1.3.
+
+### Front Depth (C)
+
+- R1. Layout slab bertumpuk tanpa kemiringan layar. Kedalaman berasal dari
+  ekstrusi 13dp bawah + 7dp kanan, bevel terang, ambient occlusion, cast
+  shadow, dan z-depth; teks tidak boleh tertutup bayangan ekstrusi
+  (`liveCard`/`totalCard` memakai padding bawah 15dp).
+- R2. Palet kertas: bg `#EFE8DC`, bgAlt `#F7F2E9`, surface `#FFFFFF`,
+  surfaceAlt `#FCF3E4`, text `#1B2449`, muted `#5D5A6E`, line `#D8CDBA`,
+  accent/down `#2F4CEB`, up `#C2410C`, signal `#1F9055`. Judul/isi sans-serif,
+  angka monospace.
+- R3. Telemetri: grafik garis + baris kecepatan/Puncak + bar live
+  (`trafficGraph`, `speedsRow`, `liveBar` VISIBLE); VU ladder/LCD
+  (`telemetryConsole`) GONE. Orb besar (`statusIcon`) GONE; status memakai
+  `statusDot`.
+- R4. Kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH (`arusRow`) satu
+  baris, lebar sama, tanpa baris STATUS (`ledgerMeta` GONE); min height 104dp.
+- R5. Baseline 360x800 font 1.0: `actionRow` `0dp + weight=1`,
+  `cardStack`/`liveCard` `wrap_content`; kelebihan tinggi diserap area power.
+  Bukti piksel "tidak menggulir" dijalankan di emulator
+  (`MainActivityLayoutTest.frontDepthBaselineTidakMenggulirDi360x800`), bukan
+  Robolectric (metrik font Robolectric ~2x perangkat).
+- R6. Pada 360x640 atau font 1.3, `ScrollView` boleh menggulir; kontrol tidak
+  boleh terpotong.
+
+### Kedalaman Hardware dan Obsidian
+
+- D1. Hardware: ekstrusi 13dp bawah + 7dp kanan pada panel/tombol/chip/LED/
+  LCD/knob, elevation kartu 10dp/7dp. Palet, tipografi, layout, dan kartu C2
+  tidak berubah.
+- D2. Obsidian: ekstrusi 14dp bawah + 8dp kanan pada panel/tombol/chip/orb/
+  grafik/kartu. Palet, tipografi, layout, serta kartu ARUS DATA + STATUS tidak
+  berubah.
+- D3. Efek kedalaman tidak boleh menutup teks; padding konten kartu minimal
+  sama dengan inset ekstrusi drawable.
+
+### Rata-rata dihapus
+
+- A1. Tidak ada view `rxAverage`/`txAverage`, string `ui_average_value`/
+  `ui_average_placeholder`, atau teks "Rata-rata"/"Rata²" pada tema mana pun.
+  Telemetri hanya menampilkan kecepatan saat ini dan Puncak.

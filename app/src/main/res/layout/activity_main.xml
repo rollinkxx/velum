@@ -18,7 +18,9 @@
                 </LinearLayout>
 
                 <!-- Chip tema: menampilkan tema aktif dan membuka dialog pemilih tema. -->
-                <TextView ns0:id="@+id/themeChip" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumChip" ns0:clickable="true" ns0:contentDescription="@string/cd_theme_chip" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:minHeight="48dp" ns0:minWidth="48dp" ns0:paddingStart="9dp" ns0:paddingTop="5dp" ns0:paddingEnd="9dp" ns0:paddingBottom="5dp" ns0:text="@string/ui_theme_tag_hardware" ns0:textAppearance="?attr/velumTextTag" />
+<FrameLayout ns0:id="@+id/themeChipHit" ns0:layout_width="wrap_content" ns0:layout_height="48dp" ns0:clickable="true" ns0:focusable="false" ns0:importantForAccessibility="yes" ns0:contentDescription="@string/cd_theme_chip" ns0:minWidth="48dp">
+                    <TextView ns0:id="@+id/themeChip" ns0:layout_width="wrap_content" ns0:layout_height="36dp" ns0:layout_gravity="center" ns0:background="?attr/velumThemeChip" ns0:clickable="true" ns0:contentDescription="@string/cd_theme_chip" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="7dp" ns0:paddingTop="3dp" ns0:paddingEnd="7dp" ns0:paddingBottom="3dp" ns0:text="@string/ui_theme_tag_hardware" ns0:textAppearance="?attr/velumTextTag" ns0:textSize="10sp" />
+                </FrameLayout>
             </LinearLayout>
 
             <com.rollinkxx.velum.PremiumOrbView ns0:id="@+id/statusIcon" ns0:layout_width="80dp" ns0:layout_height="80dp" ns0:layout_gravity="center_horizontal" ns0:layout_marginTop="2dp" ns0:contentDescription="@string/ui_orb_aria" ns0:importantForAccessibility="yes" />
@@ -56,7 +58,7 @@
 
             <LinearLayout ns0:id="@+id/cardStack" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:clipChildren="false" ns0:orientation="vertical">
 
-                <LinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:background="?attr/velumPanel" ns0:clipChildren="false" ns0:elevation="4dp" ns0:minHeight="?attr/velumLiveMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp">
+                <LinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:background="?attr/velumPanel" ns0:clipChildren="false" ns0:elevation="10dp" ns0:minHeight="?attr/velumLiveMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp">
 
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:minHeight="22dp" ns0:orientation="horizontal">
 
@@ -112,7 +114,7 @@
                             <TextView ns0:id="@+id/rxSpeed" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="1dp" ns0:ellipsize="end" ns0:singleLine="true" ns0:text="@string/value_none" ns0:textAppearance="?attr/velumTextSpeed" ns0:textColor="?attr/velumDown" />
 
                             <TextView ns0:id="@+id/rxPeak" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/ui_peak_placeholder" ns0:textAppearance="?attr/velumTextPeak" />
-                        <TextView ns0:id="@+id/rxAverage" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/ui_average_placeholder" ns0:textAppearance="?attr/velumTextPeak" /></LinearLayout>
+                    </LinearLayout>
 
                         <View ns0:id="@+id/speedsDivider" ns0:layout_width="1dp" ns0:layout_height="46dp" ns0:layout_marginStart="10dp" ns0:layout_marginEnd="10dp" ns0:background="?attr/velumLine" />
 
@@ -123,7 +125,7 @@
                             <TextView ns0:id="@+id/txSpeed" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="1dp" ns0:ellipsize="end" ns0:singleLine="true" ns0:text="@string/value_none" ns0:textAppearance="?attr/velumTextSpeed" ns0:textColor="?attr/velumUp" />
 
                             <TextView ns0:id="@+id/txPeak" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/ui_peak_placeholder" ns0:textAppearance="?attr/velumTextPeak" />
-                        <TextView ns0:id="@+id/txAverage" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:text="@string/ui_average_placeholder" ns0:textAppearance="?attr/velumTextPeak" /></LinearLayout>
+                    </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout ns0:id="@+id/liveBar" ns0:layout_width="match_parent" ns0:layout_height="3dp" ns0:layout_marginTop="2dp" ns0:background="?attr/velumBarTrack" ns0:orientation="horizontal" ns0:weightSum="100">
@@ -134,7 +136,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout ns0:id="@+id/totalCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:background="?attr/velumPanelAlt" ns0:elevation="3dp" ns0:gravity="center_vertical" ns0:minHeight="?attr/velumLedgerMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="4dp" ns0:paddingEnd="12dp" ns0:paddingBottom="4dp">
+                <LinearLayout ns0:id="@+id/totalCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:background="?attr/velumPanelAlt" ns0:elevation="7dp" ns0:gravity="center_vertical" ns0:minHeight="?attr/velumLedgerMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="4dp" ns0:paddingEnd="12dp" ns0:paddingBottom="4dp">
 
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:orientation="horizontal">
 

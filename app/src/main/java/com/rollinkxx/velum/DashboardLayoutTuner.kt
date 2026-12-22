@@ -13,12 +13,24 @@ import android.widget.Space
  * Di luar itu dipakai mode kompak: kartu wrap_content dan ScrollView yang
  * menggulir agar teks besar tidak terpotong.
  *
- * Dua tema memakai aturan berbeda:
+ * Tema memakai aturan berbeda:
  * - Obsidian Protocol: liveCard 288dp, grafik `0dp + weight=1` (pola v1.0.35).
- * - Hardware Console 3D: liveCard `0dp + weight=1` (panel telemetri menyerap
- *   sisa tinggi) supaya celah bawah kartu PEMAKAIAN DATA tetap ~9dp, sesuai
- *   varian C2. Grafik garis tidak dipakai pada tema ini (VU ladder + LCD).
+ * - Hardware: VU ladder + LCD; kelebihan tinggi diserap baris aksi supaya
+ *   celah bawah kartu PEMAKAIAN DATA tetap ~9dp.
+ * - Front Depth: grafik garis 60dp + dua chip UNDUH/UNGGAH; kelebihan tinggi
+ *   juga diserap baris aksi.
  */
+internal data class DashboardLayoutPlan(
+    val cardHeight: Int,
+    val cardWeight: Float,
+    val liveHeight: Int,
+    val graphHeight: Int,
+    val graphWeight: Float,
+    val actionHeight: Int,
+    val actionWeight: Float,
+    val spaceWeight: Float
+)
+
 internal object DashboardLayoutTuner {
 
     // 780dp memberi margin agar konten baseline (fixed top ~390dp + kartu 376dp)
@@ -28,46 +40,64 @@ internal object DashboardLayoutTuner {
     private const val TALL_LIVE_HEIGHT_DP = 288
     private const val COMPACT_GRAPH_HEIGHT_DP = 60
 
+    /**
+     * Perencanaan murni (tanpa View) supaya invarian tiap tema bisa diuji di JVM.
+     * Grafik Obsidian mengisi sisa liveCard; grafik Front Depth tetap 60dp karena
+     * liveCard-nya wrap_content, sedangkan Hardware tidak memakai grafik garis.
+     */
+    fun plan(theme: AppTheme, screenHeightDp: Int, fontScale: Float, density: Float): DashboardLayoutPlan {
+        val baseline = screenHeightDp >= TALL_SCREEN_DP && fontScale <= MAX_BASELINE_FONT_SCALE
+        val consoleBaseline = baseline && (theme == AppTheme.HARDWARE || theme == AppTheme.FRONT_DEPTH)
+        val stretchGraph = baseline && theme == AppTheme.OBSIDIAN
+        return DashboardLayoutPlan(
+            cardHeight = if (baseline && !consoleBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
+            cardWeight = if (baseline && !consoleBaseline) 1f else 0f,
+            liveHeight = if (baseline && !consoleBaseline) {
+                (TALL_LIVE_HEIGHT_DP * density + 0.5f).toInt()
+            } else {
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            },
+            graphHeight = if (stretchGraph) 0 else (COMPACT_GRAPH_HEIGHT_DP * density + 0.5f).toInt(),
+            graphWeight = if (stretchGraph) 1f else 0f,
+            actionHeight = if (consoleBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
+            actionWeight = if (consoleBaseline) 1f else 0f,
+            spaceWeight = if (baseline) 0f else 1f
+        )
+    }
+
     fun apply(root: View, theme: AppTheme = AppTheme.OBSIDIAN) {
         val content = root.findViewById<ViewGroup>(R.id.content) ?: return
         val cardStack = root.findViewById<View>(R.id.cardStack) ?: return
         val liveCard = root.findViewById<View>(R.id.liveCard) ?: return
         val graph = root.findViewById<View>(R.id.trafficGraph) ?: return
         val actionRow = root.findViewById<View>(R.id.actionRow)
-
-        val config = root.resources.configuration
         val density = root.resources.displayMetrics.density
-        val baseline = config.screenHeightDp >= TALL_SCREEN_DP &&
-            config.fontScale <= MAX_BASELINE_FONT_SCALE
-
-        // Varian C2 menaruh kelebihan tinggi pada area power, bukan di panel
-        // telemetri, supaya kartu PEMAKAIAN DATA tetap rapat (celah ~9dp).
-        val hardwareBaseline = theme == AppTheme.HARDWARE && baseline
+        val plan = plan(
+            theme,
+            root.resources.configuration.screenHeightDp,
+            root.resources.configuration.fontScale,
+            density
+        )
 
         val cardParams = cardStack.layoutParams as LinearLayout.LayoutParams
-        cardParams.height = if (baseline && !hardwareBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-        cardParams.weight = if (baseline && !hardwareBaseline) 1f else 0f
+        cardParams.height = plan.cardHeight
+        cardParams.weight = plan.cardWeight
         cardStack.layoutParams = cardParams
 
         val liveParams = liveCard.layoutParams as LinearLayout.LayoutParams
-        if (baseline && !hardwareBaseline) {
-            liveParams.height = (TALL_LIVE_HEIGHT_DP * density + 0.5f).toInt()
-            liveParams.weight = 0f
-        } else {
-            liveParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
-            liveParams.weight = 0f
-        }
+        liveParams.height = plan.liveHeight
+        liveParams.weight = 0f
         liveCard.layoutParams = liveParams
 
         val graphParams = graph.layoutParams as LinearLayout.LayoutParams
-        graphParams.height = if (baseline) 0 else (COMPACT_GRAPH_HEIGHT_DP * density + 0.5f).toInt()
-        graphParams.weight = if (baseline && !hardwareBaseline) 1f else 0f
+        graphParams.height = plan.graphHeight
+        graphParams.weight = plan.graphWeight
         graph.layoutParams = graphParams
 
         actionRow?.let { row ->
             val params = row.layoutParams as? LinearLayout.LayoutParams ?: return@let
-            params.height = if (hardwareBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-            params.weight = if (hardwareBaseline) 1f else 0f
+            params.height = plan.actionHeight
+            params.weight = plan.actionWeight
             row.layoutParams = params
         }
 
@@ -76,7 +106,7 @@ internal object DashboardLayoutTuner {
             if (child is Space) {
                 val params = child.layoutParams as? LinearLayout.LayoutParams ?: continue
                 if (params.height == 0) {
-                    params.weight = if (baseline) 0f else 1f
+                    params.weight = plan.spaceWeight
                     child.layoutParams = params
                 }
             }

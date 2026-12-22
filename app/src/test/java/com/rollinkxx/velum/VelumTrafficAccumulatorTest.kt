@@ -21,7 +21,7 @@ class VelumTrafficAccumulatorTest {
 
 
     @Test
-    fun sessionPeakAndAverageUseWholeSession() {
+    fun sessionPeakUsesWholeSession() {
         val counter = VelumTrafficAccumulator()
         counter.begin(0L, 0L, 0L)
         counter.sample(1_000L, 2_000L, 1_000L)
@@ -29,8 +29,6 @@ class VelumTrafficAccumulatorTest {
 
         assertEquals(1_000L, reading.peakRxBytesPerSecond)
         assertEquals(2_000L, reading.peakTxBytesPerSecond)
-        assertEquals(1_000L, reading.averageRxBytesPerSecond)
-        assertEquals(1_333L, reading.averageTxBytesPerSecond)
     }
 
     @Test
@@ -43,11 +41,10 @@ class VelumTrafficAccumulatorTest {
         assertEquals(4_000L, reading.peakRxBytesPerSecond)
         assertEquals(4_000L, reading.peakTxBytesPerSecond)
         assertEquals(100L, reading.rxBytesPerSecond)
-        assertEquals(2_050L, reading.averageRxBytesPerSecond)
     }
 
     @Test
-    fun newSessionResetsSessionPeakAndAverage() {
+    fun newSessionResetsSessionPeak() {
         val counter = VelumTrafficAccumulator()
         counter.begin(0L, 0L, 0L)
         counter.sample(9_000L, 9_000L, 1_000L)
@@ -56,13 +53,11 @@ class VelumTrafficAccumulatorTest {
 
         assertEquals(100L, reading.peakRxBytesPerSecond)
         assertEquals(100L, reading.peakTxBytesPerSecond)
-        assertEquals(100L, reading.averageRxBytesPerSecond)
-        assertEquals(100L, reading.averageTxBytesPerSecond)
     }
 
 
     @Test
-    fun idleIntervalsDoNotDiluteActiveAverage() {
+    fun idleIntervalsKeepPeak() {
         val counter = VelumTrafficAccumulator()
         counter.begin(0L, 0L, 0L)
         counter.sample(1_000L, 2_000L, 1_000L)
@@ -70,8 +65,8 @@ class VelumTrafficAccumulatorTest {
 
         assertEquals(0L, reading.rxBytesPerSecond)
         assertEquals(0L, reading.txBytesPerSecond)
-        assertEquals(1_000L, reading.averageRxBytesPerSecond)
-        assertEquals(2_000L, reading.averageTxBytesPerSecond)
+        assertEquals(1_000L, reading.peakRxBytesPerSecond)
+        assertEquals(2_000L, reading.peakTxBytesPerSecond)
     }
 
     @Test
@@ -161,7 +156,7 @@ class VelumTrafficAccumulatorTest {
 
 
     @Test
-    fun suppressedGapKeepsAverageAtOrBelowPeak() {
+    fun suppressedGapKeepsPeak() {
         val counter = VelumTrafficAccumulator()
         counter.begin(0L, 0L, 0L)
         counter.sample(1_000L, 1_000L, 1_000L)
@@ -172,12 +167,10 @@ class VelumTrafficAccumulatorTest {
         assertEquals(0L, reading.txBytesPerSecond)
         assertEquals(10_000L, reading.peakRxBytesPerSecond)
         assertEquals(10_000L, reading.peakTxBytesPerSecond)
-        assertTrue(reading.averageRxBytesPerSecond <= reading.peakRxBytesPerSecond)
-        assertTrue(reading.averageTxBytesPerSecond <= reading.peakTxBytesPerSecond)
     }
 
     @Test
-    fun suppressedOnlyTransferProducesConsistentAverage() {
+    fun suppressedOnlyTransferIsCountedInPeak() {
         val counter = VelumTrafficAccumulator()
         counter.begin(0L, 0L, 0L)
 
@@ -185,8 +178,6 @@ class VelumTrafficAccumulatorTest {
 
         assertEquals(50_000L, reading.rxTotalBytes)
         assertEquals(5_000L, reading.peakRxBytesPerSecond)
-        assertEquals(5_000L, reading.averageRxBytesPerSecond)
-        assertTrue(reading.averageRxBytesPerSecond <= reading.peakRxBytesPerSecond)
     }
 
     @Test
