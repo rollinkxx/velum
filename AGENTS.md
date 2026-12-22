@@ -44,12 +44,18 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.42` (`versionCode=77`); implementasi UI-THEME-004 sudah di `main`, rilis `v1.0.42` belum terbit.
-- Latest public release: `v1.0.41` (commit `16581675af44800091ea7d2503be32d20bac0040`,
-  tag `v1.0.41`, publish run `51098597419`). Gate rilis pada SHA tag: build
-  `51096892585`, infra `51096893628`, VPN integration `51096892743`, provenance AAR
-  `51096892476`, device matrix `51096892654`, CodeQL `51096892808`, dokumen
-  `51098504829`. Merge PR #203 (layout v1.0.41) dan #204 (stabilisasi instrumented).
+- Current source version: `1.0.42` (`versionCode=77`), dirilis sebagai `v1.0.42`.
+- Latest public release: `v1.0.42` (commit `d1267ff774e41b5ae74dd562ca345e7440726fb4`,
+  tag `v1.0.42`, publish run `51120530852`). Gate rilis pada SHA tag: build
+  `51118874649`, infra `51118874261`, VPN integration `51118873705`, provenance AAR
+  `51118873777`, device matrix `51118873961`, CodeQL `51118873687`, dokumen
+  `51118873689`. Merge PR #206 (tiga lapis bayangan + urutan tombol) dan #207
+  (bukti gate). Gate PR #206 pada `882be04`: build `51114117317`, infra
+  `51114119511`, VPN `51114117324`, AAR `51114116778`, device matrix `51114117312`,
+  CodeQL `51114117562`, coverage `51114117390`, instrumented `51114117337`,
+  dokumen `51114119027`. APK ketiga ABI cocok dengan `SHA256SUMS.txt`, signer
+  `651e09a6…`, 6 pin + pin chain live PASS. Rilis sebelumnya `v1.0.41` memakai commit
+  `16581675af44800091ea7d2503be32d20bac0040` (publish run `51098597419`).
   Gate PR #203: build `51091190924` + `51091145449`, infra `51091191728`, VPN
   `51091190710`, device matrix `51091191193` + `51091145094`, CodeQL `51091190550`,
   coverage `51091191036`, instrumented `51091190539`, dokumen `51091190796` +
