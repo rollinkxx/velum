@@ -28,8 +28,9 @@
   `AA-01`, `AA-02`, `AA-03`, `MNT-DEAD-003`, `MNT-RESET-001`, dan `POT-BOOT-001`
   dinyatakan selesai/superseded dengan bukti CI. `UI-THEME-001` (tidak ada sistem
   tema/pemilih tema) ditutup di `v1.0.39` dan diperluas ke tiga tema di `v1.0.40`;
-  `UI-THEME-002` (frame chip tema terlalu besar) ditutup di `v1.0.40`. Verifikasi
-  perangkat fisik/OEM untuk ganti tema tetap **NOT RUN**.
+  `UI-THEME-002` (frame chip tema terlalu besar) ditutup di `v1.0.40`;
+  `UI-THEME-003` (spasi kosong + teks tidak center) ditutup di `v1.0.41`. Verifikasi
+  perangkat fisik/OEM untuk ganti tema, celah, dan pusat teks tetap **NOT RUN**.
 - Audit forensik sebelumnya: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
   (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
   `v1.0.32`, `v1.0.33`, dan `v1.0.34`). Temuan terbuka: `F-17` (ingress hardcoded,
@@ -43,16 +44,17 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.40` (`versionCode=75`), dirilis sebagai `v1.0.40`.
-- Latest public release: `v1.0.40` (commit `05ab42f3594ca5025492ce06e540ae675631dcbd`,
-  tag `v1.0.40`, publish run `51082708353`). Gate rilis pada SHA tag: build
-  `51080990209`, infra `51080990880`, VPN integration `51080990086`, provenance AAR
-  `51080990059`, device matrix `51080989997`, CodeQL `51080990187`, dokumen
-  `51080990270`. Merge PR #201 (gate PR: build `51079254622`, infra `51079255066`,
-  VPN `51079254384`, device matrix `51079254342`, CodeQL `51079254513`, coverage
-  `51079254462`, instrumented `51079254433`, dokumen `51079254699`). APK checksum
-  arm64 cocok dengan `SHA256SUMS.txt`, signer `651e09a6…`, 6 pin terpasang + pin
-  chain live PASS. Rilis sebelumnya `v1.0.39` memakai commit
+- Current source version: `1.0.41` (`versionCode=76`), dirilis sebagai `v1.0.41`.
+- Latest public release: `v1.0.41` (commit `16581675af44800091ea7d2503be32d20bac0040`,
+  tag `v1.0.41`, publish run `51098597419`). Gate rilis pada SHA tag: build
+  `51096892585`, infra `51096893628`, VPN integration `51096892743`, provenance AAR
+  `51096892476`, device matrix `51096892654`, CodeQL `51096892808`, dokumen
+  `51098504829`. Merge PR #203 (layout v1.0.41) dan #204 (stabilisasi instrumented).
+  Gate PR #203: build `51091190924` + `51091145449`, infra `51091191728`, VPN
+  `51091190710`, device matrix `51091191193` + `51091145094`, CodeQL `51091190550`,
+  coverage `51091191036`, instrumented `51091190539`, dokumen `51091190796` +
+  `51091144918`. APK checksum ketiga ABI cocok dengan `SHA256SUMS.txt`, signer
+  `651e09a6…`, 6 pin terpasang + pin chain live PASS. Rilis sebelumnya `v1.0.39` memakai commit
   `2872b4ee19c2ffbf2eb985614a0b9cfa5b67d8b6` (publish run `50797864551`); `v1.0.38` memakai commit
   `063b90a8359412b2da281b218ba6dfade241a6b4` (publish run `50670752986`); `v1.0.37` memakai commit
   `386bd31c817cb8b1202b89e6347158bd29241bd9`; `v1.0.36` memakai
@@ -81,6 +83,16 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
+- UI v1.0.41: perbaikan spasi kosong dan pusat teks. Mode baseline memberi
+  `cardStack` dan `liveCard` `0dp + weight=1` pada ketiga tema; baris aksi tetap
+  `wrap_content` (tanpa weight) sehingga tombol Putuskan kompak. Hardware mengisi
+  `telemetryConsole` + VU ladder, Front Depth/Obsidian mengisi grafik. Kontrol
+  ber-ekstrusi mendapat `paddingEnd`/`paddingBottom` sebesar ekstrusi lewat atribut
+  `velumActionInset*`/`velumQuickInset*`/`velumResetInset*`/`velumArusInset*` agar
+  teks center terhadap muka objek. Celah antar blok utama <=12dp pada 360x800
+  font 1.0; screenshot ketiga tema di 360x800@1.0, 360x640@1.0, dan 360x800@1.3
+  ada di artifact `ui-screenshots`. Ganti tema pada perangkat fisik/OEM tetap
+  **NOT RUN**.
 - UI v1.0.40: tiga tema + kedalaman ala C. `Front Depth (C)` baru: slab kertas
   bertumpuk tanpa kemiringan, palet `#EFE8DC`/`#F7F2E9`, tinta `#1B2449`, aksen
   `#2F4CEB`, ekstrusi 13dp bawah + 7dp kanan, bevel/AO/cast shadow; orb besar

@@ -10,6 +10,7 @@
 - `DashboardThemeContractTest`: celah antar blok utama (`actionRow` -> `cardStack` -> `quickActions` -> `reset`) <=12dp pada 360x800 font 1.0; tombol/baris aksi <=52dp; padding kompensasi ekstrusi diuji per tema; gravity center untuk status/message/pill/label/footer.
 - `DashboardLayoutContractTest` memakai kontrak baseline v1.0.40/1.0.41 (kartu mengisi, aksi kompak) untuk 12 kombinasi ukuran/font.
 - `DashboardScreenshotRobolectricTest` menghasilkan screenshot ketiga tema pada 360x800@1.0, 360x640@1.0, dan 360x800@1.3 (artifact `ui-screenshots`).
+- `ThemeSwitchInstrumentedTest` distabilkan: chip diklik di main thread dan opsi dialog dipilih di root dialog, menghindari `RootViewWithoutFocusException` setelah Activity dibuat ulang (PR #204).
 ### Docs
 - `docs/layout-contract.md`: invarian 1.0.41 (S1-S8), termasuk alokasi tinggi kartu, kompensasi center, dan ambang celah.
 - `docs/audits/findings.md`: `UI-THEME-003` (spasi kosong + teks tidak center).
