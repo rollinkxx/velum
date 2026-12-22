@@ -27,8 +27,9 @@
   `AUD-VERIFY-001` (verifikasi visual perangkat).
   `AA-01`, `AA-02`, `AA-03`, `MNT-DEAD-003`, `MNT-RESET-001`, dan `POT-BOOT-001`
   dinyatakan selesai/superseded dengan bukti CI. `UI-THEME-001` (tidak ada sistem
-  tema/pemilih tema) ditutup di `v1.0.39`; verifikasi perangkat fisik/OEM untuk
-  ganti tema tetap **NOT RUN**.
+  tema/pemilih tema) ditutup di `v1.0.39` dan diperluas ke tiga tema di `v1.0.40`;
+  `UI-THEME-002` (frame chip tema terlalu besar) ditutup di `v1.0.40`. Verifikasi
+  perangkat fisik/OEM untuk ganti tema tetap **NOT RUN**.
 - Audit forensik sebelumnya: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
   (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
   `v1.0.32`, `v1.0.33`, dan `v1.0.34`). Temuan terbuka: `F-17` (ingress hardcoded,
@@ -42,15 +43,17 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.39` (`versionCode=74`), dirilis sebagai `v1.0.39`.
-- Latest public release: `v1.0.39` (commit `2872b4ee19c2ffbf2eb985614a0b9cfa5b67d8b6`,
-  tag `v1.0.39`, publish run `50797864551`). Gate rilis pada SHA tag: build
-  `50796046968`, infra `50796048587`, VPN integration `50796046972`, provenance AAR
-  `50796047109`, device matrix `50796046860`, CodeQL `50796046988`, dokumen
-  `50796047191`. Merge PR #197 (gate PR: build `50794773660`, infra `50794774722`,
-  VPN `50794773595`, device matrix `50794749385` + `50794773651`, CodeQL `50794773724`,
-  coverage `50794773635`, instrumented `50794773633`, dokumen `50794749280` +
-  `50794773722`). Rilis sebelumnya `v1.0.38` memakai commit
+- Current source version: `1.0.40` (`versionCode=75`), dirilis sebagai `v1.0.40`.
+- Latest public release: `v1.0.40` (commit `05ab42f3594ca5025492ce06e540ae675631dcbd`,
+  tag `v1.0.40`, publish run `51082708353`). Gate rilis pada SHA tag: build
+  `51080990209`, infra `51080990880`, VPN integration `51080990086`, provenance AAR
+  `51080990059`, device matrix `51080989997`, CodeQL `51080990187`, dokumen
+  `51080990270`. Merge PR #201 (gate PR: build `51079254622`, infra `51079255066`,
+  VPN `51079254384`, device matrix `51079254342`, CodeQL `51079254513`, coverage
+  `51079254462`, instrumented `51079254433`, dokumen `51079254699`). APK checksum
+  arm64 cocok dengan `SHA256SUMS.txt`, signer `651e09a6…`, 6 pin terpasang + pin
+  chain live PASS. Rilis sebelumnya `v1.0.39` memakai commit
+  `2872b4ee19c2ffbf2eb985614a0b9cfa5b67d8b6` (publish run `50797864551`); `v1.0.38` memakai commit
   `063b90a8359412b2da281b218ba6dfade241a6b4` (publish run `50670752986`); `v1.0.37` memakai commit
   `386bd31c817cb8b1202b89e6347158bd29241bd9`; `v1.0.36` memakai
   commit `700114df771e0804155940c49500eec527e00ae8`; `v1.0.35` memakai
@@ -78,6 +81,18 @@
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
+- UI v1.0.40: tiga tema + kedalaman ala C. `Front Depth (C)` baru: slab kertas
+  bertumpuk tanpa kemiringan, palet `#EFE8DC`/`#F7F2E9`, tinta `#1B2449`, aksen
+  `#2F4CEB`, ekstrusi 13dp bawah + 7dp kanan, bevel/AO/cast shadow; orb besar
+  disembunyikan (status dot), telemetri memakai grafik garis + kecepatan + Puncak,
+  kartu PEMAKAIAN DATA dua chip UNDUH/UNGGAH tanpa STATUS. `Hardware Console 3D`
+  dan `Obsidian Protocol` mendapat kedalaman ekstrusi 13dp/7dp dan 14dp/8dp tanpa
+  mengubah palet/layout. Chip tema diringkas: tinggi visual 34dp, padding 7dp/3dp,
+  teks 10sp, border 1dp, corner 6dp, touch target 48dp lewat wrapper `themeChipHit`;
+  dialog tiga pilihan (Obsidian Protocol, Hardware Console 3D, Front Depth (C)).
+  Metrik Rata-rata dihapus dari semua tema (view, `PrismTrafficView.Stats`, string);
+  telemetri hanya kecepatan saat ini + Puncak. Screenshot tiga tema + dialog ada di
+  artifact `ui-screenshots`.
 - UI v1.0.39: sistem dua tema. `Hardware Console 3D` (default untuk instalasi baru
   dan instalasi lama tanpa pilihan) mengikuti varian C2
   `design/hardware-console-adjustments/variant-c2-seimbang.html`: panel plastik gelap
@@ -196,9 +211,11 @@
 - `POT-BOOT-001` (historis): `BootReceiver` tidak lagi terdaftar di manifest sejak
   v1.0.0, jadi temuan ini tidak berlaku pada runtime saat ini. Lihat laporan
   2026-12-16 F-16 sebelum mendaftarkannya kembali.
-- `UI-THEME-001` ditutup di `v1.0.39`: dua tema, default Hardware Console 3D,
-  pemilih tema di chip kanan atas. Bukti CI ada di ledger (`docs/audits/findings.md`);
-  ganti tema pada perangkat fisik/OEM tetap **NOT RUN** (instrumented di Actions).
+- `UI-THEME-001` ditutup di `v1.0.39` dan diperluas di `v1.0.40`: tiga tema
+  (default Hardware Console 3D), pemilih di chip kanan atas. `UI-THEME-002`
+  ditutup di `v1.0.40`: chip visual 34dp dengan touch target 48dp. Bukti CI ada di
+  ledger (`docs/audits/findings.md`); ganti tema pada perangkat fisik/OEM tetap
+  **NOT RUN** (instrumented di Actions).
 - `AUD-EXCL-002` ditutup di `v1.0.38`: kegagalan restart split tunnel kini
   menampilkan pesan dan menyelaraskan state; restart berjalan di `VelumAsync.worker`
   dan dilewati bila pengecualian efektif tidak berubah. Bukti CI ada di ledger;
