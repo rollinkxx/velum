@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Menegakkan docs/layout-contract.md dengan baseline visual v1.0.32.
+ * Menegakkan docs/layout-contract.md dengan baseline visual v1.0.40.
  *
  * Invariant distribusi ruang diperiksa lewat layoutParams, bukan tinggi terukur,
  * karena metrik font Robolectric berbeda dari perangkat nyata. Pemeriksaan
@@ -120,7 +120,7 @@ class DashboardLayoutContractTest {
 
         val density = context.resources.displayMetrics.density
         assertTrue(
-            "Kontrak layout gagal (baseline v1.0.32):\n${result.metrics.row(density)}\n${result.failures.joinToString("\n")}",
+            "Kontrak layout gagal (baseline v1.0.40):\n${result.metrics.row(density)}\n${result.failures.joinToString("\n")}",
             result.failures.isEmpty()
         )
     }
@@ -173,16 +173,20 @@ class DashboardLayoutContractTest {
         val cardLp = cardStack.layoutParams as LinearLayout.LayoutParams
         val liveLp = live.layoutParams as LinearLayout.LayoutParams
         val graphLp = graph.layoutParams as LinearLayout.LayoutParams
+        val actionLp = root.findViewById<View>(R.id.actionRow).layoutParams as LinearLayout.LayoutParams
 
         if (baseline) {
             if (cardLp.height != 0 || cardLp.weight != 1f) {
                 failures += "cardStack harus 0dp + weight=1"
             }
-            if (abs(liveLp.height - 288 * density) > 2f) {
-                failures += "liveCard harus 288dp, dapat ${(liveLp.height / density).toInt()}dp"
+            if (liveLp.height != 0 || liveLp.weight != 1f) {
+                failures += "liveCard harus 0dp + weight=1, dapat h=${(liveLp.height / density).toInt()}dp w=${liveLp.weight}"
             }
             if (graphLp.height != 0 || graphLp.weight != 1f) {
                 failures += "trafficGraph harus 0dp + weight=1"
+            }
+            if (actionLp.height != ViewGroup.LayoutParams.WRAP_CONTENT || actionLp.weight != 0f) {
+                failures += "actionRow harus wrap_content tanpa weight"
             }
             for (i in 0 until content.childCount) {
                 val child = content.getChildAt(i)

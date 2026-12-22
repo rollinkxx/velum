@@ -1,4 +1,20 @@
 # Changelog
+## 1.0.41 — 2026-12-22
+### Fixed
+- Spasi kosong besar di ketiga tema hilang: mode baseline kini memberi `cardStack` **dan** `liveCard` `0dp + weight=1`, sehingga kartu mengisi sisa layar. Baris aksi tidak lagi memakai `actionWeight=1`; tombol Putuskan tetap `wrap_content` + minHeight 44dp dan tidak mengambang di area kosong.
+- Hardware mengisi `liveCard` dengan memperbesar VU ladder (`rxLadder`/`txLadder` `0dp + weight=1`) dan mempertahankan LCD/Puncak; Front Depth dan Obsidian mengisi kartu lewat grafik garis `0dp + weight=1`.
+- Teks pada tombol/chip ber-ekstrusi kembali center secara visual: `paddingEnd` ditambah sebesar ekstrusi kanan dan `paddingBottom` sebesar ekstrusi bawah. Atribut baru `velumActionInset*`, `velumQuickInset*`, `velumResetInset*`, dan `velumArusInset*` (5/9, 4/8, 4/6, 4/6 Obsidian; 7/13, 6/8, 5/6, 2/3 console/C) diterapkan oleh `ThemeController.applyExtrusionInsets`.
+- `statePill`, `message`, baris status, dan footer tetap `gravity=center`; label kartu tetap mengikuti desain kiri/kanan.
+### Tests
+- `DashboardLayoutPlanTest`/`DashboardLayoutTunerTest`: baseline semua tema memakai kartu `0dp+weight=1`, `liveCard` `0dp+weight=1`, aksi `wrap_content` tanpa weight; Hardware memakai console/ladder `0dp+weight=1`; Front Depth/Obsidian grafik `0dp+weight=1`; mode kompak tetap tinggi alami.
+- `DashboardThemeContractTest`: celah antar blok utama (`actionRow` -> `cardStack` -> `quickActions` -> `reset`) <=12dp pada 360x800 font 1.0; tombol/baris aksi <=52dp; padding kompensasi ekstrusi diuji per tema; gravity center untuk status/message/pill/label/footer.
+- `DashboardLayoutContractTest` memakai kontrak baseline v1.0.40/1.0.41 (kartu mengisi, aksi kompak) untuk 12 kombinasi ukuran/font.
+- `DashboardScreenshotRobolectricTest` menghasilkan screenshot ketiga tema pada 360x800@1.0, 360x640@1.0, dan 360x800@1.3 (artifact `ui-screenshots`).
+### Docs
+- `docs/layout-contract.md`: invarian 1.0.41 (S1-S8), termasuk alokasi tinggi kartu, kompensasi center, dan ambang celah.
+- `docs/audits/findings.md`: `UI-THEME-003` (spasi kosong + teks tidak center).
+- `docs/uji-perangkat.md`: baris M30-M32.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
 ## 1.0.40 — 2026-12-22
 ### Added
 - Tema ketiga **Front Depth (C)**: slab kertas bertumpuk tanpa kemiringan layar, kedalaman dari ekstrusi 13dp bawah + 7dp kanan, bevel terang, ambient occlusion, cast shadow, dan z-depth. Palet kertas `#EFE8DC`/`#F7F2E9`, surface putih, tinta `#1B2449`, aksen `#2F4CEB`, unggah `#C2410C`, sinyal `#1F9055`; judul/isi sans-serif dan angka monospace. Telemetri memakai grafik garis + baris kecepatan + Puncak; orb besar disembunyikan (status memakai dot), dan kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH tanpa STATUS.

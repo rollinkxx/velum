@@ -107,6 +107,9 @@ class DashboardThemeContractTest {
                 "celah bawah kartu ~9dp (varian C2), dapat ${(gap / density).toInt()}dp",
                 abs(gap - (9 * density)) <= (6 * density)
             )
+            verifyBaselineFill(root, measured.content, AppTheme.HARDWARE)
+            verifyActionCompact(root, density)
+            verifyNoLargeGaps(root, measured.content, density)
         }
     }
 
@@ -150,25 +153,70 @@ class DashboardThemeContractTest {
         assertTrue("kontrol terpotong: $clipped", clipped.isEmpty())
 
         if (!expectScroll) {
-            // Robolectric memakai metrik font ~2x perangkat, jadi tinggi piksel
-            // tidak bisa dipakai membuktikan "tidak menggulir". Yang diuji adalah
-            // mekanisme baseline: kelebihan tinggi diserap actionRow dan kartu
-            // memakai wrap_content. Bukti piksel dijalankan di emulator/perangkat.
-            val actionRow = root.findViewById<View>(R.id.actionRow)
-            val actionParams = actionRow.layoutParams as LinearLayout.LayoutParams
-            assertEquals("actionRow baseline harus 0dp + weight=1", 0, actionParams.height)
-            assertEquals(1f, actionParams.weight, 0.0f)
-            val cardParams = root.findViewById<View>(R.id.cardStack).layoutParams as LinearLayout.LayoutParams
-            assertEquals(
-                "cardStack C baseline harus wrap_content",
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                cardParams.height
-            )
-            val liveParams = root.findViewById<View>(R.id.liveCard).layoutParams as LinearLayout.LayoutParams
-            assertEquals(
-                "liveCard C baseline harus wrap_content",
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                liveParams.height
+            verifyBaselineFill(root, content, AppTheme.FRONT_DEPTH)
+            verifyActionCompact(root, density)
+            verifyNoLargeGaps(root, content, density)
+        }
+    }
+
+    /** Baseline: kartu mengisi layar, aksi tetap kompak, grafik/console mengisi kartu. */
+    private fun verifyBaselineFill(root: View, content: ViewGroup, theme: AppTheme) {
+        val actionParams = root.findViewById<View>(R.id.actionRow).layoutParams as LinearLayout.LayoutParams
+        assertEquals("actionRow $theme harus wrap_content", ViewGroup.LayoutParams.WRAP_CONTENT, actionParams.height)
+        assertEquals("actionRow $theme tidak boleh weight", 0f, actionParams.weight, 0.0f)
+        val cardParams = root.findViewById<View>(R.id.cardStack).layoutParams as LinearLayout.LayoutParams
+        assertEquals("cardStack $theme harus 0dp", 0, cardParams.height)
+        assertEquals("cardStack $theme harus weight=1", 1f, cardParams.weight, 0.0f)
+        val liveParams = root.findViewById<View>(R.id.liveCard).layoutParams as LinearLayout.LayoutParams
+        assertEquals("liveCard $theme harus 0dp", 0, liveParams.height)
+        assertEquals("liveCard $theme harus weight=1", 1f, liveParams.weight, 0.0f)
+        val graphParams = root.findViewById<View>(R.id.trafficGraph).layoutParams as LinearLayout.LayoutParams
+        when (theme) {
+            AppTheme.HARDWARE -> {
+                assertEquals("grafik Hardware 60dp", 60 * root.resources.displayMetrics.density, graphParams.height.toFloat(), 1f)
+                val console = root.findViewById<View>(R.id.telemetryConsole)
+                    .layoutParams as LinearLayout.LayoutParams
+                assertEquals("console Hardware 0dp", 0, console.height)
+                assertEquals("console Hardware weight=1", 1f, console.weight, 0.0f)
+            }
+            else -> {
+                assertEquals("grafik $theme 0dp", 0, graphParams.height)
+                assertEquals("grafik $theme weight=1", 1f, graphParams.weight, 0.0f)
+            }
+        }
+        assertTrue("kartu harus terlihat", content.height > 0)
+    }
+
+    private fun verifyActionCompact(root: View, density: Float) {
+        val row = root.findViewById<View>(R.id.actionRow)
+        val button = root.findViewById<View>(R.id.action)
+        assertTrue(
+            "baris aksi harus kompak <=52dp, dapat ${(row.height / density)}dp",
+            row.height <= (52 * density).toInt()
+        )
+        assertTrue(
+            "tombol Putuskan harus kompak <=52dp, dapat ${(button.height / density)}dp",
+            button.height <= (52 * density).toInt()
+        )
+    }
+
+    /** Tidak ada celah >12dp antar blok utama pada 360x800 font 1.0. */
+    private fun verifyNoLargeGaps(root: View, content: ViewGroup, density: Float) {
+        val blocks = listOf(
+            R.id.actionRow to "actionRow",
+            R.id.cardStack to "cardStack",
+            R.id.quickActions to "quickActions",
+            R.id.reset to "reset"
+        )
+        for (index in 0 until blocks.size - 1) {
+            val (firstId, firstName) = blocks[index]
+            val (secondId, secondName) = blocks[index + 1]
+            val first = root.findViewById<View>(firstId)
+            val second = root.findViewById<View>(secondId)
+            val gap = topWithin(second, content) - (topWithin(first, content) + first.height)
+            assertTrue(
+                "celah $firstName->$secondName harus <=12dp, dapat ${(gap / density).toInt()}dp",
+                gap <= (12 * density).toInt() + 1
             )
         }
     }
@@ -248,6 +296,82 @@ class DashboardThemeContractTest {
             "kontrol terpotong: ${clippedControls(root, measured.content)}",
             clippedControls(root, measured.content).isEmpty()
         )
+        if (heightDp >= 780 && fontScale <= 1.15f) {
+            verifyBaselineFill(root, measured.content, AppTheme.OBSIDIAN)
+            verifyActionCompact(root, density)
+            verifyNoLargeGaps(root, measured.content, density)
+        }
+    }
+
+    @Test
+    fun extrudedControlsCompensateDepthInsets() {
+        for (theme in AppTheme.entries) {
+            val context = ThemeTestSupport.context(theme)
+            val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+            val before = listOf(R.id.action, R.id.testAction, R.id.settingsAction, R.id.reset)
+                .associateWith { id ->
+                    val view = root.findViewById<View>(id)
+                    view.paddingRight to view.paddingBottom
+                }
+            val arusBefore = listOf(R.id.arusDownChip, R.id.arusUpChip).associateWith { id ->
+                val view = root.findViewById<View>(id)
+                view.paddingRight to view.paddingBottom
+            }
+            ThemeController.applyDashboard(root, ThemePalette.of(context))
+
+            val actionInset = inset(context, R.attr.velumActionInsetRight, R.attr.velumActionInsetBottom)
+            val action = root.findViewById<View>(R.id.action)
+            assertEquals("action paddingEnd $theme", before.getValue(R.id.action).first + actionInset.first, action.paddingRight)
+            assertEquals("action paddingBottom $theme", before.getValue(R.id.action).second + actionInset.second, action.paddingBottom)
+
+            val quickInset = inset(context, R.attr.velumQuickInsetRight, R.attr.velumQuickInsetBottom)
+            for (id in listOf(R.id.testAction, R.id.settingsAction)) {
+                val view = root.findViewById<View>(id)
+                assertEquals("quick $id paddingEnd $theme", before.getValue(id).first + quickInset.first, view.paddingRight)
+                assertEquals("quick $id paddingBottom $theme", before.getValue(id).second + quickInset.second, view.paddingBottom)
+            }
+
+            val resetInset = inset(context, R.attr.velumResetInsetRight, R.attr.velumResetInsetBottom)
+            val reset = root.findViewById<View>(R.id.reset)
+            assertEquals("reset paddingEnd $theme", before.getValue(R.id.reset).first + resetInset.first, reset.paddingRight)
+            assertEquals("reset paddingBottom $theme", before.getValue(R.id.reset).second + resetInset.second, reset.paddingBottom)
+
+            val arusInset = inset(context, R.attr.velumArusInsetRight, R.attr.velumArusInsetBottom)
+            for (id in listOf(R.id.arusDownChip, R.id.arusUpChip)) {
+                val view = root.findViewById<View>(id)
+                assertEquals("arus $id paddingEnd $theme", arusBefore.getValue(id).first + arusInset.first, view.paddingRight)
+                assertEquals("arus $id paddingBottom $theme", arusBefore.getValue(id).second + arusInset.second, view.paddingBottom)
+            }
+        }
+    }
+
+    @Test
+    fun centeredLabelsKeepCenterGravity() {
+        for (theme in AppTheme.entries) {
+            val context = ThemeTestSupport.context(theme)
+            val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+            ThemeController.applyDashboard(root, ThemePalette.of(context))
+            val center = android.view.Gravity.CENTER
+            for (id in listOf(R.id.action, R.id.testAction, R.id.settingsAction, R.id.reset)) {
+                val view = root.findViewById<TextView>(id)
+                assertTrue("$id harus center", view.gravity and center == center)
+            }
+            assertEquals(center, root.findViewById<TextView>(R.id.message).gravity)
+            assertEquals(center, root.findViewById<TextView>(R.id.statePill).gravity)
+            val statusRow = root.findViewById<View>(R.id.status).parent as ViewGroup
+            assertEquals("status harus center", center, (statusRow as LinearLayout).gravity)
+            val footer = root.findViewById<View>(R.id.version).parent as LinearLayout
+            assertEquals("footer harus center", center, footer.gravity)
+        }
+    }
+
+    private fun inset(context: android.content.Context, rightAttr: Int, bottomAttr: Int): Pair<Int, Int> {
+        fun resolve(attr: Int): Int {
+            val value = android.util.TypedValue()
+            context.theme.resolveAttribute(attr, value, true)
+            return android.util.TypedValue.complexToDimensionPixelSize(value.data, context.resources.displayMetrics)
+        }
+        return resolve(rightAttr) to resolve(bottomAttr)
     }
 
     private fun measure(theme: AppTheme, heightDp: Int, fontScale: Float): Measured {

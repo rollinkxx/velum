@@ -23,20 +23,42 @@ import org.robolectric.annotation.GraphicsMode
 class DashboardScreenshotRobolectricTest {
 
     @Test
-    fun captureThreeStates() = captureStates(AppTheme.OBSIDIAN, "obsidian")
+    fun captureThreeStates() = captureAll(AppTheme.OBSIDIAN, "obsidian")
 
     @Test
-    fun captureHardwareStates() = captureStates(AppTheme.HARDWARE, "hardware")
+    fun captureHardwareStates() = captureAll(AppTheme.HARDWARE, "hardware")
 
     @Test
-    fun captureFrontDepthStates() = captureStates(AppTheme.FRONT_DEPTH, "front-depth")
+    fun captureFrontDepthStates() = captureAll(AppTheme.FRONT_DEPTH, "front-depth")
 
-    private fun captureStates(theme: AppTheme, suffix: String) {
+    private fun captureAll(theme: AppTheme, suffix: String) {
+        captureStates(theme, "$suffix-", 360, 800, 1.0f)
+        captureStates(theme, "$suffix-360x640-f1.0-", 360, 640, 1.0f)
+        captureStates(theme, "$suffix-360x800-f1.3-", 360, 800, 1.3f)
+    }
+
+    private fun captureStates(
+        theme: AppTheme,
+        suffix: String,
+        widthDp: Int,
+        heightDp: Int,
+        fontScale: Float
+    ) {
         val context = ThemeTestSupport.context(theme)
+        val res = context.resources
+        val original = android.content.res.Configuration(res.configuration)
+        val originalScaled = res.displayMetrics.scaledDensity
+        val config = android.content.res.Configuration(original).apply {
+            this.fontScale = fontScale
+            this.screenWidthDp = widthDp
+            this.screenHeightDp = heightDp
+        }
+        res.updateConfiguration(config, res.displayMetrics)
+        res.displayMetrics.scaledDensity = res.displayMetrics.density * fontScale
         val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
         ThemeController.applyDashboard(root, ThemePalette.of(context))
-        val width = (360 * context.resources.displayMetrics.density).toInt()
-        val height = (800 * context.resources.displayMetrics.density).toInt()
+        val width = (widthDp * context.resources.displayMetrics.density).toInt()
+        val height = (heightDp * context.resources.displayMetrics.density).toInt()
         root.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
@@ -44,7 +66,7 @@ class DashboardScreenshotRobolectricTest {
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
         val out = File("build/outputs/ui-screenshots").apply { mkdirs() }
-        val prefix = "$suffix-"
+        val prefix = suffix
         render(root, out, prefix + "disconnected", ConnectionUiState.IDLE, false, "Tidak terlindungi", R.color.danger,
             "00:00", "otomatis", "Aktifkan Velum untuk melindungi koneksi Anda.", "SIAP DIAKTIFKAN", R.drawable.bg_pill_gold,
             "Belum ada telemetri", "—", "—", "—", "—", "—", "Aktifkan Velum",
@@ -57,6 +79,8 @@ class DashboardScreenshotRobolectricTest {
             "08:14:42", "162.159.192.1:2408", "Koneksi aman dan terenkripsi", "TERLINDUNGI",
             R.drawable.bg_pill_green, "LIVE TELEMETRY", "2,4 MB/s", "384 KB/s", "128,6 MB", "104,2 MB", "24,4 MB",
             "Putuskan", R.drawable.bg_power_button_connected, 70f, 30f)
+        res.updateConfiguration(original, res.displayMetrics)
+        res.displayMetrics.scaledDensity = originalScaled
     }
 
     private fun render(
