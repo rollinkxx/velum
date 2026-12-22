@@ -18,10 +18,11 @@ class AppThemeTest {
     }
 
     @Test
-    fun themePersistsAcrossPrefsInstances() {
-        prefs.theme = AppTheme.OBSIDIAN
-        val reopened = Prefs.forTest(storage)
-        assertEquals(AppTheme.OBSIDIAN, reopened.theme)
+    fun everyThemePersistsAcrossPrefsInstances() {
+        for (theme in AppTheme.entries) {
+            prefs.theme = theme
+            assertEquals(theme, Prefs.forTest(storage).theme)
+        }
     }
 
     @Test
@@ -32,9 +33,9 @@ class AppThemeTest {
 
     @Test
     fun clearKeepsThemeChoice() {
-        prefs.theme = AppTheme.OBSIDIAN
+        prefs.theme = AppTheme.FRONT_DEPTH
         prefs.clear()
-        assertEquals("daftar ulang tidak boleh mengubah tema", AppTheme.OBSIDIAN, prefs.theme)
+        assertEquals("daftar ulang tidak boleh mengubah tema", AppTheme.FRONT_DEPTH, prefs.theme)
     }
 
     @Test
@@ -48,15 +49,20 @@ class AppThemeTest {
     fun keysAreDistinctStableIdentifiers() {
         assertEquals("obsidian", AppTheme.OBSIDIAN.key)
         assertEquals("hardware", AppTheme.HARDWARE.key)
+        assertEquals("front_depth", AppTheme.FRONT_DEPTH.key)
         assertNotEquals(AppTheme.OBSIDIAN.key, AppTheme.HARDWARE.key)
-        assertEquals(AppTheme.OBSIDIAN, AppTheme.fromKey("obsidian"))
-        assertEquals(AppTheme.HARDWARE, AppTheme.fromKey("hardware"))
+        assertNotEquals(AppTheme.HARDWARE.key, AppTheme.FRONT_DEPTH.key)
+        for (theme in AppTheme.entries) {
+            assertEquals(theme, AppTheme.fromKey(theme.key))
+        }
     }
 
     @Test
     fun dialogOrderIsStable() {
-        assertTrue(AppTheme.entries.size == 2)
+        assertEquals(3, AppTheme.entries.size)
         assertEquals(AppTheme.OBSIDIAN, AppTheme.entries[0])
         assertEquals(AppTheme.HARDWARE, AppTheme.entries[1])
+        assertEquals(AppTheme.FRONT_DEPTH, AppTheme.entries[2])
+        assertTrue(AppTheme.entries.map { it.key }.toSet().size == 3)
     }
 }

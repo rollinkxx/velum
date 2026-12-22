@@ -38,14 +38,16 @@ object ThemeController {
     fun styleRes(theme: AppTheme): Int = when (theme) {
         AppTheme.OBSIDIAN -> R.style.Theme_Velum_Obsidian
         AppTheme.HARDWARE -> R.style.Theme_Velum_Hardware
+        AppTheme.FRONT_DEPTH -> R.style.Theme_Velum_FrontDepth
     }
 
     fun dialogStyleRes(theme: AppTheme): Int = when (theme) {
         AppTheme.OBSIDIAN -> R.style.Theme_Velum_Dialog
         AppTheme.HARDWARE -> R.style.Theme_Velum_Dialog_Hardware
+        AppTheme.FRONT_DEPTH -> R.style.Theme_Velum_Dialog_FrontDepth
     }
 
-    /** Bilah sistem transparan dengan ikon terang (kedua tema gelap). */
+    /** Bilah sistem transparan; ikon gelap pada tema terang Front Depth. */
     fun applySystemBars(activity: Activity) {
         WindowCompat.setDecorFitsSystemWindows(activity.window, false)
         @Suppress("DEPRECATION")
@@ -56,9 +58,10 @@ object ThemeController {
             activity.window.isStatusBarContrastEnforced = false
             activity.window.isNavigationBarContrastEnforced = false
         }
+        val light = activeTheme(activity) == AppTheme.FRONT_DEPTH
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
         }
     }
 
@@ -70,6 +73,7 @@ object ThemeController {
     fun bindThemeChip(
         activity: AppCompatActivity,
         chip: TextView,
+        hitTarget: View? = null,
         onBeforeRecreate: (AppTheme) -> Unit = {}
     ) {
         val active = activeTheme(activity)
@@ -77,12 +81,18 @@ object ThemeController {
         chip.setOnClickListener {
             showThemeDialog(activity, chip, onBeforeRecreate)
         }
+        // Frame visual chip <=36dp; wrapper transparan 48dp menjaga touch target.
+        hitTarget?.apply {
+            isClickable = true
+            setOnClickListener { chip.performClick() }
+        }
     }
 
     fun chipLabel(context: Context, theme: AppTheme): String = context.getString(
         when (theme) {
             AppTheme.OBSIDIAN -> R.string.ui_theme_tag_obsidian
             AppTheme.HARDWARE -> R.string.ui_theme_tag_hardware
+            AppTheme.FRONT_DEPTH -> R.string.ui_theme_tag_front_depth
         }
     )
 
@@ -118,6 +128,7 @@ object ThemeController {
         when (theme) {
             AppTheme.OBSIDIAN -> R.string.theme_name_obsidian
             AppTheme.HARDWARE -> R.string.theme_name_hardware
+            AppTheme.FRONT_DEPTH -> R.string.theme_name_front_depth
         }
     )
 
@@ -135,17 +146,17 @@ object ThemeController {
      * Celah bawah tema Hardware disetel 9dp sesuai varian C2.
      */
     fun applyDashboard(root: View, palette: ThemePalette) {
-        val hardware = palette.isHardware
+        val console = palette.usesConsoleTelemetry
         fun show(id: Int, visible: Boolean) {
             root.findViewById<View>(id)?.visibility = if (visible) View.VISIBLE else View.GONE
         }
-        show(R.id.trafficGraph, !hardware)
-        show(R.id.speedsRow, !hardware)
-        show(R.id.liveBar, !hardware)
-        show(R.id.ledgerMeta, !hardware)
-        show(R.id.telemetryConsole, hardware)
-        show(R.id.liveWindow, hardware)
-        show(R.id.arusRow, hardware)
+        show(R.id.trafficGraph, palette.usesGraph)
+        show(R.id.speedsRow, palette.usesGraph)
+        show(R.id.liveBar, palette.usesGraph)
+        show(R.id.ledgerMeta, palette.usesGraph)
+        show(R.id.telemetryConsole, console)
+        show(R.id.liveWindow, palette.isHardware)
+        show(R.id.arusRow, console)
 
         root.findViewById<TextView>(R.id.themeChip)?.let { chip ->
             chip.text = chipLabel(chip.context, palette.theme)
@@ -153,12 +164,26 @@ object ThemeController {
 
         root.findViewById<View>(R.id.quickActions)?.let { quick ->
             val params = quick.layoutParams as? ViewGroup.MarginLayoutParams ?: return@let
-            params.topMargin = if (hardware) {
-                root.resources.getDimensionPixelSize(R.dimen.console_quick_gap)
-            } else {
-                (4 * root.resources.displayMetrics.density).roundToInt()
+            val density = root.resources.displayMetrics.density
+            params.topMargin = when {
+                palette.isHardware -> root.resources.getDimensionPixelSize(R.dimen.console_quick_gap)
+                palette.isFrontDepth -> (8 * density).roundToInt()
+                else -> (4 * density).roundToInt()
             }
             quick.layoutParams = params
+        }
+
+        if (palette.isFrontDepth) {
+            // Slab C mengekstrusi 13dp ke bawah; teks diberi jarak agar tidak
+            // tertutup bayangan ekstrusi.
+            val bottom = palette.depthDown + (2 * root.resources.displayMetrics.density).roundToInt()
+            val padH = root.resources.getDimensionPixelSize(R.dimen.console_pad_h)
+            root.findViewById<View>(R.id.liveCard)?.let {
+                it.setPadding(padH, it.paddingTop, padH, bottom)
+            }
+            root.findViewById<View>(R.id.totalCard)?.let {
+                it.setPadding(padH, it.paddingTop, padH, bottom)
+            }
         }
 
         root.findViewById<PremiumOrbView>(R.id.statusIcon)?.applyPalette(palette)

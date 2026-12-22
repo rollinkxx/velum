@@ -37,4 +37,5 @@
     <dimen name="console_quick_height">54dp</dimen>
     <dimen name="console_reset_height">50dp</dimen>
     <dimen name="console_quick_gap">9dp</dimen>
+    <dimen name="console_pad_h">12dp</dimen>
 </resources>

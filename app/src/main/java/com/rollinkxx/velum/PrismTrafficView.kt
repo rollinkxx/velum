@@ -19,8 +19,6 @@ import androidx.core.content.ContextCompat
 internal data class TrafficWindowStats(
     val peakDownload: Long,
     val peakUpload: Long,
-    val averageDownload: Long,
-    val averageUpload: Long,
     val sampleCount: Int
 )
 
@@ -112,29 +110,19 @@ class PrismTrafficView @JvmOverloads constructor(
     }
 
     internal fun stats(): TrafficWindowStats {
-        if (samples.isEmpty()) return TrafficWindowStats(0L, 0L, 0L, 0L, 0)
+        if (samples.isEmpty()) return TrafficWindowStats(0L, 0L, 0)
         var peakDown = 0L
         var peakUp = 0L
-        var sumDown = 0L
-        var sumUp = 0L
         samples.forEach {
             peakDown = maxOf(peakDown, it.download)
             peakUp = maxOf(peakUp, it.upload)
-            sumDown = saturatingAdd(sumDown, it.download)
-            sumUp = saturatingAdd(sumUp, it.upload)
         }
-        val count = samples.size
         return TrafficWindowStats(
             peakDownload = peakDown,
             peakUpload = peakUp,
-            averageDownload = sumDown / count,
-            averageUpload = sumUp / count,
-            sampleCount = count
+            sampleCount = samples.size
         )
     }
-
-    private fun saturatingAdd(left: Long, right: Long): Long =
-        if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right
 
     fun setActive(value: Boolean) {
         active = value

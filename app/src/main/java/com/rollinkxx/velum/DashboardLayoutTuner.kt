@@ -13,11 +13,11 @@ import android.widget.Space
  * Di luar itu dipakai mode kompak: kartu wrap_content dan ScrollView yang
  * menggulir agar teks besar tidak terpotong.
  *
- * Dua tema memakai aturan berbeda:
+ * Tema console (Hardware Console 3D dan Front Depth) memakai aturan berbeda:
  * - Obsidian Protocol: liveCard 288dp, grafik `0dp + weight=1` (pola v1.0.35).
- * - Hardware Console 3D: liveCard `0dp + weight=1` (panel telemetri menyerap
- *   sisa tinggi) supaya celah bawah kartu PEMAKAIAN DATA tetap ~9dp, sesuai
- *   varian C2. Grafik garis tidak dipakai pada tema ini (VU ladder + LCD).
+ * - Hardware/Front Depth: kelebihan tinggi diserap baris aksi supaya celah
+ *   bawah kartu PEMAKAIAN DATA tetap ~9dp. Grafik garis tidak dipakai (VU
+ *   ladder + LCD).
  */
 internal object DashboardLayoutTuner {
 
@@ -40,17 +40,18 @@ internal object DashboardLayoutTuner {
         val baseline = config.screenHeightDp >= TALL_SCREEN_DP &&
             config.fontScale <= MAX_BASELINE_FONT_SCALE
 
-        // Varian C2 menaruh kelebihan tinggi pada area power, bukan di panel
+        // Tema console menaruh kelebihan tinggi pada area power, bukan di panel
         // telemetri, supaya kartu PEMAKAIAN DATA tetap rapat (celah ~9dp).
-        val hardwareBaseline = theme == AppTheme.HARDWARE && baseline
+        val consoleTheme = theme == AppTheme.HARDWARE || theme == AppTheme.FRONT_DEPTH
+        val consoleBaseline = consoleTheme && baseline
 
         val cardParams = cardStack.layoutParams as LinearLayout.LayoutParams
-        cardParams.height = if (baseline && !hardwareBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-        cardParams.weight = if (baseline && !hardwareBaseline) 1f else 0f
+        cardParams.height = if (baseline && !consoleBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+        cardParams.weight = if (baseline && !consoleBaseline) 1f else 0f
         cardStack.layoutParams = cardParams
 
         val liveParams = liveCard.layoutParams as LinearLayout.LayoutParams
-        if (baseline && !hardwareBaseline) {
+        if (baseline && !consoleBaseline) {
             liveParams.height = (TALL_LIVE_HEIGHT_DP * density + 0.5f).toInt()
             liveParams.weight = 0f
         } else {
@@ -61,13 +62,13 @@ internal object DashboardLayoutTuner {
 
         val graphParams = graph.layoutParams as LinearLayout.LayoutParams
         graphParams.height = if (baseline) 0 else (COMPACT_GRAPH_HEIGHT_DP * density + 0.5f).toInt()
-        graphParams.weight = if (baseline && !hardwareBaseline) 1f else 0f
+        graphParams.weight = if (baseline && !consoleBaseline) 1f else 0f
         graph.layoutParams = graphParams
 
         actionRow?.let { row ->
             val params = row.layoutParams as? LinearLayout.LayoutParams ?: return@let
-            params.height = if (hardwareBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-            params.weight = if (hardwareBaseline) 1f else 0f
+            params.height = if (consoleBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+            params.weight = if (consoleBaseline) 1f else 0f
             row.layoutParams = params
         }
 

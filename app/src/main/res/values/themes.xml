@@ -54,6 +54,9 @@
         <item name="velumButtonDisconnecting">@drawable/bg_power_button_disconnecting</item>
         <item name="velumPillGold">@drawable/bg_pill_gold</item>
         <item name="velumPillGreen">@drawable/bg_pill_green</item>
+        <item name="velumThemeChip">@drawable/bg_theme_chip_obsidian</item>
+        <item name="velumDepthDown">14dp</item>
+        <item name="velumDepthRight">8dp</item>
 
         <item name="velumLiveMin">@dimen/prism_live_height</item>
         <item name="velumLedgerMin">@dimen/prism_ledger_height</item>
@@ -134,6 +137,9 @@
         <item name="velumButtonDisconnecting">@drawable/bg_console_button_disconnecting</item>
         <item name="velumPillGold">@drawable/bg_console_pill_gold</item>
         <item name="velumPillGreen">@drawable/bg_console_pill_green</item>
+        <item name="velumThemeChip">@drawable/bg_theme_chip_hardware</item>
+        <item name="velumDepthDown">13dp</item>
+        <item name="velumDepthRight">7dp</item>
 
         <item name="velumLiveMin">@dimen/console_live_height</item>
         <item name="velumLedgerMin">@dimen/console_ledger_height</item>
@@ -168,6 +174,76 @@
         <item name="velumTextSection">@style/Velum.Text.Section.Hardware</item>
         <item name="velumTextBody">@style/Velum.Text.Body.Hardware</item>
         <item name="velumTextWarn">@style/Velum.Text.Warn.Hardware</item>
+    </style>
+
+    <!-- C. Front Depth: kertas terang, slab bertumpuk dengan ekstrusi 13dp/7dp. -->
+    <style name="Theme.Velum.FrontDepth" parent="Theme.Velum">
+        <item name="colorPrimary">@color/fd_accent</item>
+        <item name="colorAccent">@color/fd_accent</item>
+        <item name="android:windowBackground">@drawable/bg_front_depth_root</item>
+        <item name="android:statusBarColor">@color/fd_bg</item>
+        <item name="android:navigationBarColor">@color/fd_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+        <item name="velumText">@color/fd_text</item>
+        <item name="velumMuted">@color/fd_muted</item>
+        <item name="velumLine">@color/fd_line</item>
+        <item name="velumAccent">@color/fd_accent</item>
+        <item name="velumAccentHi">@color/fd_accent_hi</item>
+        <item name="velumOnAccent">@color/fd_ink</item>
+        <item name="velumSignal">@color/fd_signal</item>
+        <item name="velumDown">@color/fd_down</item>
+        <item name="velumUp">@color/fd_up</item>
+        <item name="velumDanger">@color/fd_danger</item>
+        <item name="velumWarn">@color/fd_warn</item>
+        <item name="velumSurface">@color/fd_surface</item>
+        <item name="velumSurfaceAlt">@color/fd_surface_alt</item>
+
+        <item name="velumRootBg">@drawable/bg_front_depth_root</item>
+        <item name="velumPanel">@drawable/bg_front_depth_panel</item>
+        <item name="velumPanelAlt">@drawable/bg_front_depth_panel_alt</item>
+        <item name="velumChip">@drawable/bg_front_depth_chip</item>
+        <item name="velumOrb">@drawable/bg_front_depth_orb</item>
+        <item name="velumQuick">@drawable/bg_front_depth_quick</item>
+        <item name="velumReset">@drawable/bg_front_depth_reset</item>
+        <item name="velumLcd">@drawable/bg_front_depth_lcd</item>
+        <item name="velumArus">@drawable/bg_front_depth_arus</item>
+        <item name="velumBarTrack">@drawable/bg_front_depth_bar_track</item>
+        <item name="velumBarDown">@drawable/bg_front_depth_bar_down</item>
+        <item name="velumBarUp">@drawable/bg_front_depth_bar_up</item>
+        <item name="velumButtonOff">@drawable/bg_front_depth_button</item>
+        <item name="velumButtonConnected">@drawable/bg_front_depth_button_connected</item>
+        <item name="velumButtonConnecting">@drawable/bg_front_depth_button_connecting</item>
+        <item name="velumButtonDisconnecting">@drawable/bg_front_depth_button_disconnecting</item>
+        <item name="velumPillGold">@drawable/bg_front_depth_pill_gold</item>
+        <item name="velumPillGreen">@drawable/bg_front_depth_pill_green</item>
+        <item name="velumThemeChip">@drawable/bg_theme_chip_front_depth</item>
+        <item name="velumDepthDown">13dp</item>
+        <item name="velumDepthRight">7dp</item>
+
+        <item name="velumLiveMin">@dimen/console_live_height</item>
+        <item name="velumLedgerMin">@dimen/console_ledger_height</item>
+        <item name="velumQuickMin">@dimen/console_quick_height</item>
+        <item name="velumResetMin">@dimen/console_reset_height</item>
+
+        <item name="velumTextBrand">@style/Velum.Text.Brand.FrontDepth</item>
+        <item name="velumTextKicker">@style/Velum.Text.Kicker.FrontDepth</item>
+        <item name="velumTextTag">@style/Velum.Text.Tag.FrontDepth</item>
+        <item name="velumTextStatus">@style/Velum.Text.Status.FrontDepth</item>
+        <item name="velumTextCardTitle">@style/Velum.Text.CardTitle.FrontDepth</item>
+        <item name="velumTextSpeed">@style/Velum.Text.Speed.FrontDepth</item>
+        <item name="velumTextAction">@style/Velum.Text.Action.FrontDepth</item>
+        <item name="velumTextSection">@style/Velum.Text.Section.FrontDepth</item>
+    </style>
+
+    <!-- Dialog Front Depth: terang agar kontras teks tetap tinggi. -->
+    <style name="Theme.Velum.Dialog.FrontDepth" parent="Theme.Velum.Dialog">
+        <item name="colorAccent">@color/fd_accent</item>
+        <item name="android:textColorPrimary">@color/fd_text</item>
+        <item name="android:textColorSecondary">@color/fd_muted</item>
+        <item name="android:windowBackground">@drawable/bg_front_depth_panel_alt</item>
+        <item name="android:backgroundDimAmount">0.38</item>
+        <item name="android:colorBackground">@color/fd_surface</item>
     </style>
 
     <!-- Dialog tetap gelap pada kedua tema supaya kontras teks/pilihan terjaga. -->

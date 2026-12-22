@@ -1,11 +1,14 @@
-# Uji Perangkat Velum 1.0.39
+# Uji Perangkat Velum 1.0.40
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.39 memakai dua tema: **Hardware Console 3D** (default, panel plastik gelap dengan
-aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2) dan
-**Obsidian Protocol** (tampilan 1.0.38 dengan orb kaca dan grafik garis). Tema dipilih
-lewat chip nama tema di kanan atas dashboard; pilihan tersimpan setelah restart.
-Kedua tema memakai dashboard portrait dengan `ScrollView` adaptif:
+UI 1.0.40 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
+dengan aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2,
+kedalaman ekstrusi 13dp/7dp), **Obsidian Protocol** (orb kaca, grafik garis, kartu
+ARUS DATA + STATUS, kedalaman 14dp/8dp), dan **Front Depth (C)** (slab kertas
+bertumpuk tanpa kemiringan, ekstrusi 13dp/7dp, VU ladder + LCD, dua chip UNDUH/
+UNGGAH tanpa STATUS). Tema dipilih lewat chip nama tema di kanan atas dashboard;
+pilihan tersimpan setelah restart. Metrik Rata-rata tidak ada di semua tema.
+Ketiga tema memakai dashboard portrait dengan `ScrollView` adaptif:
 saat konten muat tampilan tetap, dan pada font besar atau layar pendek konten dapat
 digulir tanpa terpotong. Isinya: orb status kaca 3D, status, endpoint/durasi, tombol
 aksi utama, grafik telemetri live, session ledger, serta quick action Uji koneksi dan
@@ -16,8 +19,8 @@ menghormati pengaturan reduced-motion.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.39-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.39 dan cocok dengan checksum
+  gunakan Velum-1.0.40-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.40 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -44,12 +47,16 @@ menghormati pengaturan reduced-motion.
 | M14 | Amati sakelar "Izinkan aplikasi melewati VPN" saat pertama kali dibuka. | Sakelar OFF. Bila perangkat pernah punya daftar pengecualian lama, catatan karantina tampil dan daftar itu belum diterapkan. | NOT RUN |
 | M15 | Nyalakan sakelar, buka "Kelola aplikasi", pilih satu aplikasi ber-launcher, simpan, lalu sambungkan VPN. | Aplikasi terpilih melewati tunnel (memakai IP publik langsung) dan status Pengaturan menampilkan jumlah aplikasi yang dikecualikan; peringatan tetap terlihat. | NOT RUN |
 | M16 | Matikan sakelar lalu sambungkan ulang VPN. | Tidak ada aplikasi yang dikecualikan; daftar tersimpan tetap ada dan status menjadi "Nonaktif · N aplikasi tersimpan". | NOT RUN |
-| M20 | Buka Velum pada instalasi baru atau data lama tanpa pilihan tema. | Chip kanan atas bertuliskan HARDWARE 3D dan dashboard tampil dengan tema Hardware Console 3D (panel plastik gelap, aksen amber, VU ladder + LCD). | NOT RUN |
-| M21 | Ketuk chip nama tema di kanan atas. | Dialog "Tema aplikasi" terbuka dengan dua pilihan (Obsidian Protocol, Hardware Console 3D); tema aktif bertanda pilihan; TalkBack mengumumkan "Ganti tema". | NOT RUN |
-| M22 | Pilih Obsidian Protocol, lalu amati dashboard. | Layar langsung berganti ke tampilan Obsidian (orb kaca, grafik garis, baris ARUS DATA + STATUS) tanpa crash dan tanpa memutus tunnel. | NOT RUN |
-| M23 | Kembali ke Hardware Console 3D, lalu tutup dan buka lagi aplikasi (force stop). | Pilihan tema tersimpan: dashboard tetap memakai Hardware Console 3D setelah restart. | NOT RUN |
-| M24 | Setel ukuran font sistem 1.3x pada kedua tema. | Kedua tema tidak terpotong; dua chip ARUS DATA tetap satu baris dan tidak meluber; kartu PEMAKAIAN DATA tetap rapi. | NOT RUN |
+| M20 | Buka Velum pada instalasi baru atau data lama tanpa pilihan tema. | Chip kanan atas bertuliskan HARDWARE 3D dan dashboard tampil dengan tema Hardware Console 3D (panel plastik gelap, aksen amber, VU ladder + LCD, kedalaman ekstrusi terlihat). | NOT RUN |
+| M21 | Ketuk chip nama tema di kanan atas. | Dialog "Tema aplikasi" terbuka dengan tiga pilihan (Obsidian Protocol, Hardware Console 3D, Front Depth (C)); tema aktif bertanda pilihan; TalkBack mengumumkan "Ganti tema". | NOT RUN |
+| M22 | Pilih Obsidian Protocol, lalu amati dashboard. | Layar langsung berganti ke tampilan Obsidian (orb kaca, grafik garis, baris ARUS DATA + STATUS, panel berkedalaman) tanpa crash dan tanpa memutus tunnel. | NOT RUN |
+| M23 | Pilih Front Depth (C), lalu tutup dan buka lagi aplikasi (force stop). | Front Depth tampil (kertas terang, slab bertumpuk, dua chip UNDUH/UNGGAH tanpa STATUS); pilihan tersimpan setelah restart. | NOT RUN |
+| M24 | Setel ukuran font sistem 1.3x pada ketiga tema. | Ketiga tema tidak terpotong; dua chip ARUS DATA tetap satu baris dan tidak meluber; chip tema tidak terlipat; kartu PEMAKAIAN DATA tetap rapi. | NOT RUN |
 | M25 | Pada tema Hardware, sambungkan VPN dan amati kartu PEMAKAIAN DATA. | Baris STATUS hilang; dua chip UNDUH/UNGGAH menampilkan persentase nyata dari sesi; VU ladder dan LCD mengikuti laju; baris Puncak satu baris. | NOT RUN |
+| M26 | Amati chip tema di kanan atas pada 360dp. | Frame visual ringkas (tinggi <=36dp, padding rapat, teks 10sp, border 1dp) dan tidak terpotong; area sentuh tetap >=48dp (ketuk tepat di luar frame masih membuka dialog). | NOT RUN |
+| M27 | Sambungkan VPN pada ketiga tema lalu amati telemetri. | Tidak ada teks Rata-rata/Rata² di mana pun; hanya kecepatan saat ini (DOWNLOAD/UPLOAD) dan Puncak. | NOT RUN |
+| M28 | Pada tema Hardware dan Obsidian, amati panel/tombol/chip. | Kedalaman ekstrusi terlihat (bukan bayangan tipis); teks tidak tertutup bayangan; layout dan palet tetap seperti 1.0.39. | NOT RUN |
+| M29 | Pada tema Front Depth, amati kartu LIVE TELEMETRY dan PEMAKAIAN DATA. | Slab bertumpuk tanpa kemiringan layar; ekstrusi bawah/kanan, bevel, dan cast shadow terlihat; teks tidak tertutup bayangan; dua chip UNDUH/UNGGAH satu baris. | NOT RUN |
 
 ## Batas verifikasi
 

@@ -50,6 +50,18 @@ class ThemeSwitchInstrumentedTest {
                 }
 
                 onView(withId(R.id.themeChip)).perform(click())
+                onView(withText(R.string.theme_name_front_depth)).perform(click())
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                scenario.onActivity { activity ->
+                    assertEquals(AppTheme.FRONT_DEPTH, prefs.theme)
+                    assertEquals("FRONT DEPTH", activity.findViewById<TextView>(R.id.themeChip).text.toString())
+                    assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.arusRow).visibility)
+                    assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.telemetryConsole).visibility)
+                    assertEquals(View.GONE, activity.findViewById<View>(R.id.ledgerMeta).visibility)
+                    assertEquals(View.GONE, activity.findViewById<View>(R.id.trafficGraph).visibility)
+                }
+
+                onView(withId(R.id.themeChip)).perform(click())
                 onView(withText(R.string.theme_name_hardware)).perform(click())
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 scenario.onActivity { activity ->

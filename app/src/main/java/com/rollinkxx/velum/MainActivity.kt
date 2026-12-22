@@ -41,8 +41,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var txSpeedView: TextView
     private lateinit var rxPeakView: TextView
     private lateinit var txPeakView: TextView
-    private lateinit var rxAverageView: TextView
-    private lateinit var txAverageView: TextView
     private lateinit var totalTransferView: TextView
     private var totalRxValueView: TextView? = null
     private var totalTxValueView: TextView? = null
@@ -50,6 +48,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var liveBarDown: View
     private lateinit var liveBarUp: View
     private lateinit var themeChipView: TextView
+    private lateinit var themeChipHitView: android.view.View
     private lateinit var rxLcdView: TextView
     private lateinit var txLcdView: TextView
     private lateinit var rxLadderView: LedLadderView
@@ -118,8 +117,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView = findViewById(R.id.txSpeed)
         rxPeakView = findViewById(R.id.rxPeak)
         txPeakView = findViewById(R.id.txPeak)
-        rxAverageView = findViewById(R.id.rxAverage)
-        txAverageView = findViewById(R.id.txAverage)
         totalTransferView = findViewById(R.id.totalTransfer)
         totalRxValueView = findViewById(R.id.totalRxValue)
         totalTxValueView = findViewById(R.id.totalTxValue)
@@ -131,6 +128,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         versionView = findViewById(R.id.version)
         deviceView = findViewById(R.id.device)
         themeChipView = findViewById(R.id.themeChip)
+        themeChipHitView = findViewById(R.id.themeChipHit)
         rxLcdView = findViewById(R.id.rxLcd)
         txLcdView = findViewById(R.id.txLcd)
         rxLadderView = findViewById(R.id.rxLadder)
@@ -165,7 +163,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             if (!storageFailed && ::controller.isInitialized) controller.runTest()
         }
         findViewById<View>(R.id.settingsAction)?.setOnClickListener { openSettings() }
-        ThemeController.bindThemeChip(this, themeChipView)
+        ThemeController.bindThemeChip(this, themeChipView, themeChipHitView)
         refreshStaticInfo()
         controller.applyCurrentState()
         restoreMessage()
@@ -586,19 +584,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         if (stats.sampleCount > 0) {
             rxPeakView.text = getString(R.string.ui_peak_value, formatRate(reading.peakRxBytesPerSecond))
             txPeakView.text = getString(R.string.ui_peak_value, formatRate(reading.peakTxBytesPerSecond))
-            rxAverageView.text = getString(
-                R.string.ui_average_value,
-                formatRate(reading.averageRxBytesPerSecond)
-            )
-            txAverageView.text = getString(
-                R.string.ui_average_value,
-                formatRate(reading.averageTxBytesPerSecond)
-            )
         } else {
             rxPeakView.setText(R.string.ui_peak_placeholder)
             txPeakView.setText(R.string.ui_peak_placeholder)
-            rxAverageView.setText(R.string.ui_average_placeholder)
-            txAverageView.setText(R.string.ui_average_placeholder)
         }
     }
 
@@ -639,8 +627,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView.setText(R.string.value_none)
         rxPeakView.setText(R.string.ui_peak_placeholder)
         txPeakView.setText(R.string.ui_peak_placeholder)
-        rxAverageView.setText(R.string.ui_average_placeholder)
-        txAverageView.setText(R.string.ui_average_placeholder)
         totalTransferView.setText(R.string.value_none)
         totalRxValueView?.setText(R.string.value_none)
         totalTxValueView?.setText(R.string.value_none)

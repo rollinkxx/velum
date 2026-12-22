@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
-/** Bukti visual dialog pemilih tema pada kedua tema (artifact `ui-screenshots`). */
+/** Bukti visual dialog pemilih tema pada ketiga tema (artifact `ui-screenshots`). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,6 +39,9 @@ class ThemeDialogScreenshotRobolectricTest {
 
     @Test
     fun captureHardwareDialog() = capture(AppTheme.HARDWARE)
+
+    @Test
+    fun captureFrontDepthDialog() = capture(AppTheme.FRONT_DEPTH)
 
     private fun capture(theme: AppTheme) {
         val prefs = Prefs.forTest(FakeSharedPreferences())

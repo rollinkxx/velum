@@ -5,14 +5,18 @@ import android.content.Context
 import android.util.TypedValue
 
 /**
- * Tema aplikasi. Dua tema didukung: [OBSIDIAN] (tampilan 1.0.38 yang dipertahankan)
- * dan [HARDWARE] (Hardware Console 3D dengan kartu PEMAKAIAN DATA varian C2).
+ * Tema aplikasi:
+ * - [OBSIDIAN] — Obsidian Protocol dengan grafik garis dan kedalaman panel.
+ * - [HARDWARE] — Hardware Console 3D dengan kartu PEMAKAIAN DATA varian C2.
+ * - [FRONT_DEPTH] — C. Front Depth: slab kertas bertumpuk tanpa kemiringan.
  *
  * [DEFAULT] dipakai instalasi baru dan instalasi lama yang belum pernah memilih tema.
+ * Urutan enum juga menjadi urutan dialog pemilih tema.
  */
 enum class AppTheme(val key: String) {
     OBSIDIAN("obsidian"),
-    HARDWARE("hardware");
+    HARDWARE("hardware"),
+    FRONT_DEPTH("front_depth");
 
     companion object {
         val DEFAULT = HARDWARE
@@ -53,9 +57,22 @@ class ThemePalette private constructor(
     val buttonOff: Int,
     val buttonConnected: Int,
     val buttonConnecting: Int,
-    val buttonDisconnecting: Int
+    val buttonDisconnecting: Int,
+    val depthDown: Int,
+    val depthRight: Int
 ) {
     val isHardware: Boolean get() = theme == AppTheme.HARDWARE
+    val isObsidian: Boolean get() = theme == AppTheme.OBSIDIAN
+    val isFrontDepth: Boolean get() = theme == AppTheme.FRONT_DEPTH
+
+    /** Tema Front Depth memakai latar terang; tema lain gelap. */
+    val isLight: Boolean get() = isFrontDepth
+
+    /** Grafik garis hanya dipakai Obsidian; tema console memakai VU ladder + LCD. */
+    val usesGraph: Boolean get() = isObsidian
+
+    /** Telemetri console (LCD + VU ladder + dua chip ARUS DATA) dipakai Hardware & C. */
+    val usesConsoleTelemetry: Boolean get() = !isObsidian
 
     /** Warna teks tombol utama; tema Hardware memakai teks terang di tombol plastik. */
     val actionText: Int get() = if (isHardware) text else onAccent
@@ -100,7 +117,9 @@ class ThemePalette private constructor(
             R.attr.velumButtonOff,
             R.attr.velumButtonConnected,
             R.attr.velumButtonConnecting,
-            R.attr.velumButtonDisconnecting
+            R.attr.velumButtonDisconnecting,
+            R.attr.velumDepthDown,
+            R.attr.velumDepthRight
         )
 
         // Atribut disusun dinamis (bukan array `R.styleable`), jadi pemeriksaan
@@ -113,12 +132,14 @@ class ThemePalette private constructor(
                 // Tema ditentukan oleh drawable akar yang benar-benar terpasang pada
                 // konteks ini, bukan oleh nilai Prefs, supaya wrapper tema di test
                 // tetap konsisten dengan tampilan.
-                val theme = if (rootBg == R.drawable.bg_console_root) {
-                    AppTheme.HARDWARE
-                } else {
-                    AppTheme.OBSIDIAN
+                val theme = when (rootBg) {
+                    R.drawable.bg_console_root -> AppTheme.HARDWARE
+                    R.drawable.bg_front_depth_root -> AppTheme.FRONT_DEPTH
+                    else -> AppTheme.OBSIDIAN
                 }
+                val density = context.resources.displayMetrics.density
                 fun color(index: Int, fallback: Int): Int = ta.getColor(index, context.getColor(fallback))
+                fun dp(value: Int): Int = (value * density).toInt()
                 return ThemePalette(
                     theme = theme,
                     text = color(0, R.color.prism_text),
@@ -146,7 +167,9 @@ class ThemePalette private constructor(
                     buttonOff = ta.getResourceId(22, R.drawable.bg_power_button_off),
                     buttonConnected = ta.getResourceId(23, R.drawable.bg_power_button_connected),
                     buttonConnecting = ta.getResourceId(24, R.drawable.bg_power_button_connecting),
-                    buttonDisconnecting = ta.getResourceId(25, R.drawable.bg_power_button_disconnecting)
+                    buttonDisconnecting = ta.getResourceId(25, R.drawable.bg_power_button_disconnecting),
+                    depthDown = ta.getDimensionPixelSize(26, dp(13)),
+                    depthRight = ta.getDimensionPixelSize(27, dp(7))
                 )
             } finally {
                 ta.recycle()

@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 class PrismTrafficStatsTest {
 
     @Test
-    fun statsReportPeakAndAverageFromRealSamples() {
+    fun statsReportPeakFromRealSamples() {
         val view = PrismTrafficView(RuntimeEnvironment.getApplication())
         view.addSample(100, 10, 1_000)
         view.addSample(300, 30, 2_000)
@@ -22,8 +22,6 @@ class PrismTrafficStatsTest {
         assertEquals(2, stats.sampleCount)
         assertEquals(300, stats.peakDownload)
         assertEquals(30, stats.peakUpload)
-        assertEquals(200, stats.averageDownload)
-        assertEquals(20, stats.averageUpload)
     }
 
     @Test
@@ -37,6 +35,5 @@ class PrismTrafficStatsTest {
 
         assertEquals(1, stats.sampleCount)
         assertEquals(50, stats.peakDownload)
-        assertEquals(5, stats.averageUpload)
     }
 }

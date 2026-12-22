@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -49,6 +50,22 @@ class DashboardThemeContractTest {
     @Config(qualifiers = "w360dp-h640dp")
     fun obsidianThemeAt360x640Font13() = verifyObsidian(640, 1.3f)
 
+    @Test
+    @Config(qualifiers = "w360dp-h800dp")
+    fun frontDepthThemeAt360x800Font10() = verifyFrontDepth(800, 1.0f, expectScroll = false)
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp")
+    fun frontDepthThemeAt360x800Font13() = verifyFrontDepth(800, 1.3f, expectScroll = true)
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun frontDepthThemeAt360x640Font10() = verifyFrontDepth(640, 1.0f, expectScroll = true)
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun frontDepthThemeAt360x640Font13() = verifyFrontDepth(640, 1.3f, expectScroll = true)
+
     private fun verifyHardware(heightDp: Int, fontScale: Float) {
         val measured = measure(AppTheme.HARDWARE, heightDp, fontScale)
         val root = measured.root
@@ -78,11 +95,7 @@ class DashboardThemeContractTest {
         assertEquals("dua chip harus satu baris", down.top, up.top)
         assertTrue("chip ARUS tidak boleh meluber", down.width > 0 && up.width > 0)
 
-        val chip = root.findViewById<TextView>(R.id.themeChip)
-        assertTrue(
-            "chip tema minimal 48dp",
-            chip.minimumHeight >= (48 * density).toInt() - 1
-        )
+        verifyCompactChip(root, fontScale)
 
         val clipped = clippedControls(root, measured.content)
         assertTrue("kontrol terpotong: $clipped", clipped.isEmpty())
@@ -95,6 +108,117 @@ class DashboardThemeContractTest {
                 abs(gap - (9 * density)) <= (6 * density)
             )
         }
+    }
+
+    private fun verifyFrontDepth(heightDp: Int, fontScale: Float, expectScroll: Boolean) {
+        val measured = measure(AppTheme.FRONT_DEPTH, heightDp, fontScale)
+        val root = measured.root
+        val content = measured.content
+        val density = root.resources.displayMetrics.density
+
+        val meta = root.findViewById<View>(R.id.ledgerMeta)
+        val arus = root.findViewById<View>(R.id.arusRow)
+        val graph = root.findViewById<View>(R.id.trafficGraph)
+        val ledger = root.findViewById<View>(R.id.totalCard)
+        val down = root.findViewById<View>(R.id.arusDownChip)
+        val up = root.findViewById<View>(R.id.arusUpChip)
+
+        assertEquals("C memakai dua chip ARUS DATA tanpa STATUS", View.GONE, meta.visibility)
+        assertEquals(View.VISIBLE, arus.visibility)
+        assertEquals(View.VISIBLE, down.visibility)
+        assertEquals(View.VISIBLE, up.visibility)
+        assertEquals("C tidak memakai grafik garis", View.GONE, graph.visibility)
+        assertTrue(
+            "kartu PEMAKAIAN DATA C minimal 104dp, dapat ${(ledger.minimumHeight / density).toInt()}dp",
+            ledger.minimumHeight >= (104 * density).toInt() - 1
+        )
+        assertEquals("dua chip C harus sama lebar", down.width, up.width)
+        assertEquals("dua chip C harus satu baris", down.top, up.top)
+        assertTrue("chip C tidak boleh meluber", down.width > 0 && up.width > 0)
+        verifyCompactChip(root, fontScale)
+
+        val clipped = clippedControls(root, content)
+        assertTrue("kontrol terpotong: $clipped", clipped.isEmpty())
+
+        if (!expectScroll) {
+            // Robolectric memakai metrik font ~2x perangkat, jadi tinggi piksel
+            // tidak bisa dipakai membuktikan "tidak menggulir". Yang diuji adalah
+            // mekanisme baseline: kelebihan tinggi diserap actionRow dan kartu
+            // memakai wrap_content. Bukti piksel dijalankan di emulator/perangkat.
+            val actionRow = root.findViewById<View>(R.id.actionRow)
+            val actionParams = actionRow.layoutParams as LinearLayout.LayoutParams
+            assertEquals("actionRow baseline harus 0dp + weight=1", 0, actionParams.height)
+            assertEquals(1f, actionParams.weight, 0.0f)
+            val cardParams = root.findViewById<View>(R.id.cardStack).layoutParams as LinearLayout.LayoutParams
+            assertEquals(
+                "cardStack C baseline harus wrap_content",
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                cardParams.height
+            )
+            val liveParams = root.findViewById<View>(R.id.liveCard).layoutParams as LinearLayout.LayoutParams
+            assertEquals(
+                "liveCard C baseline harus wrap_content",
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                liveParams.height
+            )
+        }
+    }
+
+    /**
+     * Chip tema: frame visual <=36dp, teks 10sp, padding 7/3, tetapi touch
+     * target wrapper tetap >=48dp.
+     */
+    private fun verifyCompactChip(root: View, fontScale: Float) {
+        val density = root.resources.displayMetrics.density
+        val chip = root.findViewById<TextView>(R.id.themeChip)
+        val hit = root.findViewById<View>(R.id.themeChipHit)
+        assertTrue(
+            "chip visual harus <=36dp, dapat ${(chip.height / density)}dp",
+            chip.height in 1..(36 * density).toInt()
+        )
+        assertEquals((7 * density).toInt(), chip.paddingLeft)
+        assertEquals((7 * density).toInt(), chip.paddingRight)
+        assertEquals((3 * density).toInt(), chip.paddingTop)
+        assertEquals((3 * density).toInt(), chip.paddingBottom)
+        assertEquals(
+            "teks chip 10sp",
+            (10 * density * fontScale),
+            chip.textSize,
+            0.5f
+        )
+        assertTrue("chip harus punya border/background", chip.background != null)
+        assertTrue(
+            "touch target wrapper >=48dp, dapat ${(hit.height / density)}dp",
+            hit.height >= (48 * density).toInt() - 1
+        )
+        assertTrue(
+            "touch target wrapper lebar >=48dp, dapat ${(hit.width / density)}dp",
+            hit.width >= (48 * density).toInt() - 1
+        )
+        assertEquals(View.VISIBLE, hit.visibility)
+    }
+
+    @Test
+    fun averageMetricIsGoneFromResourcesAndLayout() {
+        val context = ThemeTestSupport.context(AppTheme.HARDWARE)
+        val pkg = context.packageName
+        assertEquals(0, context.resources.getIdentifier("rxAverage", "id", pkg))
+        assertEquals(0, context.resources.getIdentifier("txAverage", "id", pkg))
+        assertEquals(0, context.resources.getIdentifier("ui_average_value", "string", pkg))
+        assertEquals(0, context.resources.getIdentifier("ui_average_placeholder", "string", pkg))
+        val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+        for (text in allTexts(root)) {
+            assertTrue("UI tidak boleh memuat Rata-rata: $text", !text.contains("Rata", ignoreCase = true))
+        }
+    }
+
+    private fun allTexts(view: View): List<String> {
+        val out = mutableListOf<String>()
+        if (view is TextView && view.text != null) out.add(view.text.toString())
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) out.addAll(allTexts(view.getChildAt(i)))
+        }
+        return out
     }
 
     private fun verifyObsidian(heightDp: Int, fontScale: Float) {

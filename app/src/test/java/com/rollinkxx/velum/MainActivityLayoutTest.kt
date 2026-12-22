@@ -48,8 +48,6 @@ class MainActivityLayoutTest {
         assertNotNull(root.findViewById<TextView>(R.id.txSpeed))
         assertNotNull(root.findViewById<TextView>(R.id.rxPeak))
         assertNotNull(root.findViewById<TextView>(R.id.txPeak))
-        assertNotNull(root.findViewById<TextView>(R.id.rxAverage))
-        assertNotNull(root.findViewById<TextView>(R.id.txAverage))
         assertNotNull(root.findViewById<TextView>(R.id.totalTransfer))
         assertNotNull(root.findViewById<View>(R.id.liveBarDown))
         assertNotNull(root.findViewById<View>(R.id.liveBarUp))

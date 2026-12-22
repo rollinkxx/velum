@@ -69,4 +69,26 @@
     <color name="hw_warn">#FFB020</color>
     <color name="hw_lcd_deep">#08150E</color>
     <color name="hw_lcd_edge">#0C2417</color>
+
+    <!-- C. Front Depth: kertas terang, slab bertumpuk, aksen biru-tinta. -->
+    <color name="fd_bg">#EFE8DC</color>
+    <color name="fd_bg_alt">#F7F2E9</color>
+    <color name="fd_surface">#FFFFFF</color>
+    <color name="fd_surface_alt">#FCF3E4</color>
+    <color name="fd_text">#1B2449</color>
+    <color name="fd_muted">#5D5A6E</color>
+    <color name="fd_line">#D8CDBA</color>
+    <color name="fd_accent">#2F4CEB</color>
+    <color name="fd_accent_hi">#1B2FA8</color>
+    <color name="fd_down">#2F4CEB</color>
+    <color name="fd_up">#C2410C</color>
+    <color name="fd_signal">#1F9055</color>
+    <color name="fd_danger">#B3261E</color>
+    <color name="fd_warn">#B45309</color>
+    <color name="fd_ink">#FFFFFF</color>
+    <color name="fd_extrusion">#C9BBA2</color>
+    <color name="fd_extrusion_dark">#AD9C7E</color>
+    <color name="fd_edge_light">#FFFFFF</color>
+    <color name="fd_cast_shadow">#33201633</color>
+    <color name="fd_chip_fill">#FBF5E9</color>
 </resources>

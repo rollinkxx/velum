@@ -39,12 +39,16 @@
     <attr name="velumButtonDisconnecting" format="reference" />
     <attr name="velumPillGold" format="reference" />
     <attr name="velumPillGreen" format="reference" />
+    <attr name="velumThemeChip" format="reference" />
 
     <!-- Dimensi kontrol -->
     <attr name="velumLiveMin" format="dimension" />
     <attr name="velumLedgerMin" format="dimension" />
     <attr name="velumQuickMin" format="dimension" />
     <attr name="velumResetMin" format="dimension" />
+    <!-- Kedalaman ekstrusi slab (bawah/kanan) untuk tema bertema depth. -->
+    <attr name="velumDepthDown" format="dimension" />
+    <attr name="velumDepthRight" format="dimension" />
 
     <!-- Tipografi per peran -->
     <attr name="velumTextBrand" format="reference" />
