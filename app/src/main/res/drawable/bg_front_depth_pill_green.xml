@@ -2,13 +2,19 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/fd_extrusion" />
+            <solid android:color="@color/fd_pill_green_side" />
             <corners android:radius="20dp" />
         </shape>
     </item>
     <item android:right="3dp" android:bottom="4dp">
         <shape android:shape="rectangle">
-            <gradient android:angle="315" android:startColor="#E8FBEE" android:endColor="#C9EBD5" />
+            <solid android:color="#B9F4CF" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="3dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#E8FBEE" android:endColor="#C9EBD5" />
             <stroke android:width="1dp" android:color="@color/fd_signal" />
             <corners android:radius="20dp" />
         </shape>

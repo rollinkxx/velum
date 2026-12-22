@@ -1,5 +1,6 @@
 package com.rollinkxx.velum
 
+import android.os.SystemClock
 import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -10,6 +11,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +41,7 @@ class ThemeSwitchInstrumentedTest {
                     assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.telemetryConsole).visibility)
                 }
 
-                pilihTema(scenario, R.string.theme_name_obsidian)
+                pilihTema(scenario, R.string.theme_name_obsidian, AppTheme.OBSIDIAN)
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 scenario.onActivity { activity ->
                     assertEquals(AppTheme.OBSIDIAN, prefs.theme)
@@ -49,7 +51,7 @@ class ThemeSwitchInstrumentedTest {
                     assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.trafficGraph).visibility)
                 }
 
-                pilihTema(scenario, R.string.theme_name_front_depth)
+                pilihTema(scenario, R.string.theme_name_front_depth, AppTheme.FRONT_DEPTH)
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 scenario.onActivity { activity ->
                     assertEquals(AppTheme.FRONT_DEPTH, prefs.theme)
@@ -63,7 +65,7 @@ class ThemeSwitchInstrumentedTest {
                     assertTrue("grafik C harus terlihat", grafik.height > 0)
                 }
 
-                pilihTema(scenario, R.string.theme_name_hardware)
+                pilihTema(scenario, R.string.theme_name_hardware, AppTheme.HARDWARE)
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync()
                 scenario.onActivity { activity ->
                     assertEquals(AppTheme.HARDWARE, prefs.theme)
@@ -81,13 +83,41 @@ class ThemeSwitchInstrumentedTest {
      * Espresso setelah Activity dibuat ulang; pilihan dialog tetap diklik lewat
      * Espresso di root dialog.
      */
-    private fun pilihTema(scenario: ActivityScenario<MainActivity>, label: Int) {
+    private fun pilihTema(
+        scenario: ActivityScenario<MainActivity>,
+        label: Int,
+        expected: AppTheme
+    ) {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        var before: MainActivity? = null
+        scenario.onActivity { before = it }
         scenario.onActivity { activity ->
             activity.findViewById<TextView>(R.id.themeChip).performClick()
         }
         onView(withText(label)).inRoot(isDialog()).perform(click())
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        scenario.onActivity { }
+
+        // recreate() berjalan asinkron; tunggu instance Activity baru sebelum
+        // dialog berikutnya dibuka agar dialog tidak menempel pada Activity lama.
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        var current: MainActivity? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                scenario.onActivity { current = it }
+            } catch (_: RuntimeException) {
+                current = null
+            }
+            if (current != null && current !== before) break
+            Thread.sleep(100)
+        }
+        assertNotNull("Activity tidak dibuat ulang setelah ganti tema", current)
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        scenario.onActivity { activity ->
+            assertEquals(expected, prefs().theme)
+            assertEquals(
+                ThemeController.chipLabel(activity, expected),
+                activity.findViewById<TextView>(R.id.themeChip).text.toString()
+            )
+        }
     }
 }

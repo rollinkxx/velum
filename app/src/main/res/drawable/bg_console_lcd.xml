@@ -2,20 +2,20 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/hw_edge_dark" />
-            <corners android:radius="5dp" />
+            <solid android:color="@color/hw_lcd_side" />
+            <corners android:radius="4dp" />
         </shape>
     </item>
     <item android:right="2dp" android:bottom="3dp">
         <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="@color/hw_lcd_edge" android:endColor="@color/hw_lcd_deep" />
-            <stroke android:width="1dp" android:color="#05100A" />
+            <solid android:color="#3E7A58" />
             <corners android:radius="4dp" />
         </shape>
     </item>
-    <item android:left="1dp" android:top="1dp" android:right="3dp" android:bottom="4dp">
+    <item android:left="1dp" android:top="1dp" android:right="2dp" android:bottom="3dp">
         <shape android:shape="rectangle">
-            <gradient android:angle="270" android:startColor="#40000000" android:endColor="#00000000" />
+            <gradient android:angle="270" android:startColor="@color/hw_lcd_edge" android:endColor="@color/hw_lcd_deep" />
+            <stroke android:width="1dp" android:color="#05100A" />
             <corners android:radius="4dp" />
         </shape>
     </item>

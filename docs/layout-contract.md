@@ -242,3 +242,33 @@ T5 dan R5 pada 1.0.40.
 `DashboardLayoutPlanTest`, `DashboardLayoutTunerTest`,
 `DashboardThemeContractTest`, `DashboardLayoutContractTest`, dan
 `DashboardScreenshotRobolectricTest` menegakkan S1-S8.
+
+## Invarian per tema (1.0.42)
+
+1.0.42 memindahkan tombol power dan mengganti bayangan ekstrusi dengan model
+tiga lapis. Aturan 1.0.41 tetap berlaku kecuali urutan blok pada S5.
+
+- P1. Urutan blok semua tema: `cardStack` (telemetri + PEMAKAIAN DATA) ->
+  `actionRow` (tombol Putuskan) -> `quickActions` (Uji koneksi/Pengaturan) ->
+  `reset` -> footer. Tombol power tidak boleh berada di atas kartu data.
+- P2. `actionRow` tetap `wrap_content` tanpa weight dan tombol `action` full
+  width, minHeight 44dp, teks center. `cardStack` menyerap sisa tinggi pada mode
+  baseline; quick actions tepat di bawah tombol power.
+- P3. Celah `cardStack` -> `actionRow` -> `quickActions` -> `reset` <=12dp pada
+  360x800 font 1.0; tidak menggulir dan tidak clipping.
+- P4. Setiap panel, tombol, chip, pill, LCD, dan orb memakai tiga lapis:
+  rim light 1dp di atas/kiri, sisi objek 2-13dp yang diturunkan dari warna muka
+  (darken 15-25%), dan cast shadow terpisah di belakang objek (offset
+  kanan-bawah 4-8dp, alpha 20-35%).
+- P5. Tidak ada slab netral di bawah tombol berwarna: sisi tombol hijau memakai
+  hijau tua, amber memakai amber tua, jade memakai jade tua, dan permukaan
+  netral memakai netral yang lebih gelap. Tombol power ber-ekstrusi tetap
+  memberi kompensasi center pada teks.
+- P6. Front Depth menghapus border tan pada tombol; kartu kertas boleh tetap
+  bertepi tan, tetapi wajib memiliki rim light dan cast shadow.
+- P7. Screenshot wajib mencakup ketiga tema pada 360x800@1.0, 360x640@1.0, dan
+  360x800@1.3; urutan tombol power di atas quick actions harus terlihat.
+
+`DashboardThemeContractTest.verifyPowerOrder` dan
+`powerActionFollowsDataCardBeforeQuickActionsForAllThemes` menegakkan P1-P3;
+`ThemeDepthDrawableTest` menegakkan P4-P5.
