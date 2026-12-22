@@ -128,9 +128,9 @@ memakai aturan tambahan:
   reset ~50dp.
 - T4. Pada 360x800, font 1.0: celah dari bawah `totalCard` ke atas
   `quickActions` ~9dp (toleransi 6dp di test Robolectric karena metrik font).
-- T5. Sisa tinggi mode baseline dialokasikan ke `actionRow` (area power), bukan
-  ke `liveCard`, sehingga kartu tetap rapat. `cardStack` dan `liveCard` memakai
-  `wrap_content` pada tema ini.
+- T5. (Digantikan aturan S1 pada 1.0.41.) Sisa tinggi mode baseline dialokasikan
+  ke `actionRow` (area power), bukan ke `liveCard`, sehingga kartu tetap rapat.
+  `cardStack` dan `liveCard` memakai `wrap_content` pada tema ini.
 - T6. LIVE TELEMETRY memakai VU ladder per arah + LCD angka + satu baris
   "Puncak"; `trafficGraph`, `speedsRow`, dan `liveBar` disembunyikan (GONE).
 - T7. Chip tema di kanan atas minimal 48dp, fokusable, dan menampilkan tema
@@ -182,8 +182,9 @@ berikut menambahkan invarian baru.
   `statusDot`.
 - R4. Kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH (`arusRow`) satu
   baris, lebar sama, tanpa baris STATUS (`ledgerMeta` GONE); min height 104dp.
-- R5. Baseline 360x800 font 1.0: `actionRow` `0dp + weight=1`,
-  `cardStack`/`liveCard` `wrap_content`; kelebihan tinggi diserap area power.
+- R5. (Digantikan aturan S1/S3 pada 1.0.41.) Baseline 360x800 font 1.0:
+  `actionRow` `0dp + weight=1`, `cardStack`/`liveCard` `wrap_content`; kelebihan
+  tinggi diserap area power.
   Bukti piksel "tidak menggulir" dijalankan di emulator
   (`MainActivityLayoutTest.frontDepthBaselineTidakMenggulirDi360x800`), bukan
   Robolectric (metrik font Robolectric ~2x perangkat).
@@ -206,3 +207,38 @@ berikut menambahkan invarian baru.
 - A1. Tidak ada view `rxAverage`/`txAverage`, string `ui_average_value`/
   `ui_average_placeholder`, atau teks "Rata-rata"/"Rata²" pada tema mana pun.
   Telemetri hanya menampilkan kecepatan saat ini dan Puncak.
+
+## Invarian per tema (1.0.41)
+
+1.0.41 menghapus spasi kosong dan mengoreksi pusat teks. Aturan berikut menggantikan
+T5 dan R5 pada 1.0.40.
+
+- S1. Mode baseline (layar >=780dp, font <=1.15): `cardStack` **dan** `liveCard`
+  memakai `0dp + weight=1`; tidak ada `Space` berbobot. Baris aksi selalu
+  `wrap_content` tanpa weight sehingga tombol Putuskan kompak (minHeight 44dp,
+  terukur <=52dp di Robolectric).
+- S2. Obsidian: grafik garis `0dp + weight=1` mengisi `liveCard`; karakter grafik
+  besar dipertahankan.
+- S3. Front Depth: grafik garis `0dp + weight=1` mengisi `liveCard`; baris
+  kecepatan/Puncak dan bar live tetap `wrap_content`.
+- S4. Hardware: `telemetryConsole` `0dp + weight=1`; `rxLadder`/`txLadder`
+  `0dp + weight=1` sehingga VU ladder membesar proporsional dan tidak ada celah
+  kosong di dalam kartu. LCD dan Puncak tetap `wrap_content`.
+- S5. Pada 360x800 font 1.0, celah antar blok utama
+  (`actionRow` -> `cardStack` -> `quickActions` -> `reset`) <=12dp, dan tidak ada
+  celah >12dp di dalam `liveCard`. Konten 800@1.0 tidak menggulir.
+- S6. Semua kontrol ber-ekstrusi memberi kompensasi center: `paddingEnd` ditambah
+  ekstrusi kanan dan `paddingBottom` ditambah ekstrusi bawah
+  (`velumActionInset*` 7/13 console & C, 5/9 Obsidian; `velumQuickInset*` 6/8,
+  4/8; `velumResetInset*` 5/6, 4/6; `velumArusInset*` 2/3 C, 2/4 Hardware,
+  4/6 Obsidian).
+- S7. Label tengah memakai `gravity=center` dan padding simetris setelah
+  kompensasi: status, message, pill TERLINDUNGI, tombol Putuskan, Uji koneksi,
+  Pengaturan, Setel ulang, dan footer. Label kartu (LIVE TELEMETRY,
+  DOWNLOAD/UPLOAD, PEMAKAIAN DATA, ARUS DATA) tetap mengikuti desain kiri/kanan.
+- S8. Mode kompak (640dp atau font 1.3) tetap memakai tinggi alami dan
+  `ScrollView`; kontrol tidak boleh terpotong.
+
+`DashboardLayoutPlanTest`, `DashboardLayoutTunerTest`,
+`DashboardThemeContractTest`, `DashboardLayoutContractTest`, dan
+`DashboardScreenshotRobolectricTest` menegakkan S1-S8.

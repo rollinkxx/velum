@@ -8,27 +8,25 @@ import android.widget.Space
 /**
  * Memilih distribusi tinggi dashboard sesuai docs/layout-contract.md.
  *
- * Mode baseline (layar >=780dp, font <=1.15) mengikuti struktur v1.0.32:
- * cardStack 0dp + weight=1 dan liveCard mengisi sisa kartu.
- * Di luar itu dipakai mode kompak: kartu wrap_content dan ScrollView yang
- * menggulir agar teks besar tidak terpotong.
+ * Mode baseline (layar >=780dp, font <=1.15) membuat kartu mengisi sisa layar:
+ * `cardStack` 0dp + weight=1, `liveCard` 0dp + weight=1, dan grafik (Obsidian,
+ * Front Depth) atau VU ladder (Hardware) menyerap kelebihan tinggi di dalam
+ * kartu. Baris aksi selalu wrap_content supaya tombol Putuskan tetap kompak.
  *
- * Tema memakai aturan berbeda:
- * - Obsidian Protocol: liveCard 288dp, grafik `0dp + weight=1` (pola v1.0.35).
- * - Hardware: VU ladder + LCD; kelebihan tinggi diserap baris aksi supaya
- *   celah bawah kartu PEMAKAIAN DATA tetap ~9dp.
- * - Front Depth: grafik garis 60dp + dua chip UNDUH/UNGGAH; kelebihan tinggi
- *   juga diserap baris aksi.
+ * Mode kompak memakai tinggi alami dan ScrollView agar teks besar tidak terpotong.
  */
 internal data class DashboardLayoutPlan(
     val cardHeight: Int,
     val cardWeight: Float,
     val liveHeight: Int,
+    val liveWeight: Float,
     val graphHeight: Int,
     val graphWeight: Float,
     val actionHeight: Int,
     val actionWeight: Float,
-    val spaceWeight: Float
+    val spaceWeight: Float,
+    val consoleHeight: Int,
+    val consoleWeight: Float
 )
 
 internal object DashboardLayoutTuner {
@@ -37,31 +35,30 @@ internal object DashboardLayoutTuner {
     // tidak terpotong pada layar 700-779dp; rentang itu memakai mode kompak.
     private const val TALL_SCREEN_DP = 780
     private const val MAX_BASELINE_FONT_SCALE = 1.15f
-    private const val TALL_LIVE_HEIGHT_DP = 288
     private const val COMPACT_GRAPH_HEIGHT_DP = 60
+    private const val LADDER_HEIGHT_DP = 10
 
     /**
      * Perencanaan murni (tanpa View) supaya invarian tiap tema bisa diuji di JVM.
-     * Grafik Obsidian mengisi sisa liveCard; grafik Front Depth tetap 60dp karena
-     * liveCard-nya wrap_content, sedangkan Hardware tidak memakai grafik garis.
+     * Semua tema baseline mengisi kartu; grafik mengisi sisa untuk Obsidian dan
+     * Front Depth, sedangkan Hardware mengisi VU ladder + LCD.
      */
     fun plan(theme: AppTheme, screenHeightDp: Int, fontScale: Float, density: Float): DashboardLayoutPlan {
         val baseline = screenHeightDp >= TALL_SCREEN_DP && fontScale <= MAX_BASELINE_FONT_SCALE
-        val consoleBaseline = baseline && (theme == AppTheme.HARDWARE || theme == AppTheme.FRONT_DEPTH)
-        val stretchGraph = baseline && theme == AppTheme.OBSIDIAN
+        val stretchGraph = baseline && theme != AppTheme.HARDWARE
+        val fillConsole = baseline && theme == AppTheme.HARDWARE
         return DashboardLayoutPlan(
-            cardHeight = if (baseline && !consoleBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
-            cardWeight = if (baseline && !consoleBaseline) 1f else 0f,
-            liveHeight = if (baseline && !consoleBaseline) {
-                (TALL_LIVE_HEIGHT_DP * density + 0.5f).toInt()
-            } else {
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            },
+            cardHeight = if (baseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
+            cardWeight = if (baseline) 1f else 0f,
+            liveHeight = if (baseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
+            liveWeight = if (baseline) 1f else 0f,
             graphHeight = if (stretchGraph) 0 else (COMPACT_GRAPH_HEIGHT_DP * density + 0.5f).toInt(),
             graphWeight = if (stretchGraph) 1f else 0f,
-            actionHeight = if (consoleBaseline) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
-            actionWeight = if (consoleBaseline) 1f else 0f,
-            spaceWeight = if (baseline) 0f else 1f
+            actionHeight = ViewGroup.LayoutParams.WRAP_CONTENT,
+            actionWeight = 0f,
+            spaceWeight = 0f,
+            consoleHeight = if (fillConsole) 0 else ViewGroup.LayoutParams.WRAP_CONTENT,
+            consoleWeight = if (fillConsole) 1f else 0f
         )
     }
 
@@ -71,6 +68,7 @@ internal object DashboardLayoutTuner {
         val liveCard = root.findViewById<View>(R.id.liveCard) ?: return
         val graph = root.findViewById<View>(R.id.trafficGraph) ?: return
         val actionRow = root.findViewById<View>(R.id.actionRow)
+        val console = root.findViewById<View>(R.id.telemetryConsole)
         val density = root.resources.displayMetrics.density
         val plan = plan(
             theme,
@@ -86,7 +84,7 @@ internal object DashboardLayoutTuner {
 
         val liveParams = liveCard.layoutParams as LinearLayout.LayoutParams
         liveParams.height = plan.liveHeight
-        liveParams.weight = 0f
+        liveParams.weight = plan.liveWeight
         liveCard.layoutParams = liveParams
 
         val graphParams = graph.layoutParams as LinearLayout.LayoutParams
@@ -99,6 +97,22 @@ internal object DashboardLayoutTuner {
             params.height = plan.actionHeight
             params.weight = plan.actionWeight
             row.layoutParams = params
+        }
+
+        console?.let { view ->
+            val params = view.layoutParams as? LinearLayout.LayoutParams ?: return@let
+            params.height = plan.consoleHeight
+            params.weight = plan.consoleWeight
+            view.layoutParams = params
+        }
+        val ladderHeight = if (plan.consoleWeight > 0f) 0 else (LADDER_HEIGHT_DP * density + 0.5f).toInt()
+        listOf(R.id.rxLadder, R.id.txLadder).forEach { id ->
+            root.findViewById<View>(id)?.let { ladder ->
+                val params = ladder.layoutParams as? LinearLayout.LayoutParams ?: return@let
+                params.height = ladderHeight
+                params.weight = plan.consoleWeight
+                ladder.layoutParams = params
+            }
         }
 
         for (index in 0 until content.childCount) {

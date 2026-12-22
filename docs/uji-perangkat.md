@@ -1,7 +1,7 @@
-# Uji Perangkat Velum 1.0.40
+# Uji Perangkat Velum 1.0.41
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.40 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
+UI 1.0.41 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
 dengan aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2,
 kedalaman ekstrusi 13dp/7dp), **Obsidian Protocol** (orb kaca, grafik garis, kartu
 ARUS DATA + STATUS, kedalaman 14dp/8dp), dan **Front Depth (C)** (slab kertas
@@ -19,8 +19,8 @@ menghormati pengaturan reduced-motion.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.40-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.40 dan cocok dengan checksum
+  gunakan Velum-1.0.41-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.41 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -57,6 +57,9 @@ menghormati pengaturan reduced-motion.
 | M27 | Sambungkan VPN pada ketiga tema lalu amati telemetri. | Tidak ada teks Rata-rata/Rata² di mana pun; hanya kecepatan saat ini (DOWNLOAD/UPLOAD) dan Puncak. | NOT RUN |
 | M28 | Pada tema Hardware dan Obsidian, amati panel/tombol/chip. | Kedalaman ekstrusi terlihat (bukan bayangan tipis); teks tidak tertutup bayangan; layout dan palet tetap seperti 1.0.39. | NOT RUN |
 | M29 | Pada tema Front Depth, amati kartu LIVE TELEMETRY dan PEMAKAIAN DATA. | Slab bertumpuk tanpa kemiringan layar; ekstrusi bawah/kanan, bevel, dan cast shadow terlihat; teks tidak tertutup bayangan; orb besar tidak ada (dot status di kartu); grafik garis + kecepatan + Puncak tampil; dua chip UNDUH/UNGGAH satu baris tanpa STATUS. | NOT RUN |
+| M30 | Buka dashboard ketiga tema pada 360x800 font 1.0. | Tidak ada celah >12dp antara baris aksi, kartu LIVE TELEMETRY, kartu PEMAKAIAN DATA, quick actions, dan reset; tombol Putuskan kompak (bukan area kosong); konten tidak menggulir. | NOT RUN |
+| M31 | Amati teks pada tombol/chip ber-ekstrusi di ketiga tema. | Label Putuskan, Uji koneksi, Pengaturan, Setel ulang, UNDUH/UNGGAH, status, message, pill TERLINDUNGI, dan footer tampak center secara visual terhadap muka objek (bukan bergeser ke kiri/atas). | NOT RUN |
+| M32 | Ulangi pada 360x640 font 1.0 dan 360x800 font 1.3. | Tidak ada kontrol/teks terpotong; layout boleh menggulir; chip dan dua chip ARUS tetap rapi. | NOT RUN |
 
 ## Batas verifikasi
 

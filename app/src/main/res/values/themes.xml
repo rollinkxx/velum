@@ -57,6 +57,14 @@
         <item name="velumThemeChip">@drawable/bg_theme_chip_obsidian</item>
         <item name="velumDepthDown">14dp</item>
         <item name="velumDepthRight">8dp</item>
+        <item name="velumActionInsetRight">5dp</item>
+        <item name="velumActionInsetBottom">9dp</item>
+        <item name="velumQuickInsetRight">4dp</item>
+        <item name="velumQuickInsetBottom">8dp</item>
+        <item name="velumResetInsetRight">4dp</item>
+        <item name="velumResetInsetBottom">6dp</item>
+        <item name="velumArusInsetRight">4dp</item>
+        <item name="velumArusInsetBottom">6dp</item>
 
         <item name="velumLiveMin">@dimen/prism_live_height</item>
         <item name="velumLedgerMin">@dimen/prism_ledger_height</item>
@@ -140,6 +148,14 @@
         <item name="velumThemeChip">@drawable/bg_theme_chip_hardware</item>
         <item name="velumDepthDown">13dp</item>
         <item name="velumDepthRight">7dp</item>
+        <item name="velumActionInsetRight">7dp</item>
+        <item name="velumActionInsetBottom">13dp</item>
+        <item name="velumQuickInsetRight">6dp</item>
+        <item name="velumQuickInsetBottom">8dp</item>
+        <item name="velumResetInsetRight">5dp</item>
+        <item name="velumResetInsetBottom">6dp</item>
+        <item name="velumArusInsetRight">2dp</item>
+        <item name="velumArusInsetBottom">3dp</item>
 
         <item name="velumLiveMin">@dimen/console_live_height</item>
         <item name="velumLedgerMin">@dimen/console_ledger_height</item>
@@ -220,6 +236,14 @@
         <item name="velumThemeChip">@drawable/bg_theme_chip_front_depth</item>
         <item name="velumDepthDown">13dp</item>
         <item name="velumDepthRight">7dp</item>
+        <item name="velumActionInsetRight">7dp</item>
+        <item name="velumActionInsetBottom">13dp</item>
+        <item name="velumQuickInsetRight">6dp</item>
+        <item name="velumQuickInsetBottom">8dp</item>
+        <item name="velumResetInsetRight">5dp</item>
+        <item name="velumResetInsetBottom">6dp</item>
+        <item name="velumArusInsetRight">2dp</item>
+        <item name="velumArusInsetBottom">3dp</item>
 
         <item name="velumLiveMin">@dimen/console_live_height</item>
         <item name="velumLedgerMin">@dimen/console_ledger_height</item>

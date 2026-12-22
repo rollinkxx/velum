@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -219,6 +220,46 @@ object ThemeController {
         root.findViewById<LedLadderView>(R.id.rxLadder)?.applyPalette(palette, down = true)
         root.findViewById<LedLadderView>(R.id.txLadder)?.applyPalette(palette, down = false)
 
+        applyExtrusionInsets(root)
         DashboardLayoutTuner.apply(root, palette.theme)
+    }
+
+    /**
+     * Teks di-center pada kotak view, sedangkan muka tombol terekstrusi ke kanan
+     * dan bawah. Padding sebesar ekstrusi membuat pusat teks berimpit dengan
+     * pusat muka yang terlihat.
+     */
+    internal fun applyExtrusionInsets(root: View) {
+        fun inset(ids: List<Int>, rightAttr: Int, bottomAttr: Int) {
+            val right = dimension(root, rightAttr)
+            val bottom = dimension(root, bottomAttr)
+            for (id in ids) {
+                val view = root.findViewById<View>(id) ?: continue
+                view.setPadding(
+                    view.paddingLeft,
+                    view.paddingTop,
+                    view.paddingRight + right,
+                    view.paddingBottom + bottom
+                )
+            }
+        }
+        inset(listOf(R.id.action), R.attr.velumActionInsetRight, R.attr.velumActionInsetBottom)
+        inset(
+            listOf(R.id.testAction, R.id.settingsAction),
+            R.attr.velumQuickInsetRight,
+            R.attr.velumQuickInsetBottom
+        )
+        inset(listOf(R.id.reset), R.attr.velumResetInsetRight, R.attr.velumResetInsetBottom)
+        inset(
+            listOf(R.id.arusDownChip, R.id.arusUpChip),
+            R.attr.velumArusInsetRight,
+            R.attr.velumArusInsetBottom
+        )
+    }
+
+    private fun dimension(root: View, attr: Int): Int {
+        val value = TypedValue()
+        if (!root.context.theme.resolveAttribute(attr, value, true)) return 0
+        return TypedValue.complexToDimensionPixelSize(value.data, root.resources.displayMetrics)
     }
 }
