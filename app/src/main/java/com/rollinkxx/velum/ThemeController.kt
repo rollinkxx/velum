@@ -140,6 +140,32 @@ object ThemeController {
         false
     }
 
+    /** Blok dashboard murni per tema; dipakai [applyDashboard] dan diuji di JVM. */
+    internal data class DashboardBlocks(
+        val statusIcon: Boolean,
+        val graph: Boolean,
+        val speeds: Boolean,
+        val liveBar: Boolean,
+        val ledgerMeta: Boolean,
+        val console: Boolean,
+        val liveWindow: Boolean,
+        val arus: Boolean
+    )
+
+    internal fun dashboardBlocks(theme: AppTheme): DashboardBlocks {
+        val graph = theme == AppTheme.OBSIDIAN || theme == AppTheme.FRONT_DEPTH
+        return DashboardBlocks(
+            statusIcon = theme != AppTheme.FRONT_DEPTH,
+            graph = graph,
+            speeds = graph,
+            liveBar = graph,
+            ledgerMeta = theme == AppTheme.OBSIDIAN,
+            console = theme == AppTheme.HARDWARE,
+            liveWindow = theme == AppTheme.HARDWARE,
+            arus = theme == AppTheme.HARDWARE || theme == AppTheme.FRONT_DEPTH
+        )
+    }
+
     /**
      * Menyalakan blok yang khas tema: grafik garis + baris ARUS DATA/STATUS untuk
      * Obsidian, VU ladder/LCD + dua chip ARUS DATA untuk Hardware, dan grafik +
@@ -150,16 +176,15 @@ object ThemeController {
         fun show(id: Int, visible: Boolean) {
             root.findViewById<View>(id)?.visibility = if (visible) View.VISIBLE else View.GONE
         }
-        val graph = palette.usesGraph || palette.isFrontDepth
-        val arus = palette.isHardware || palette.isFrontDepth
-        show(R.id.statusIcon, !palette.isFrontDepth)
-        show(R.id.trafficGraph, graph)
-        show(R.id.speedsRow, graph)
-        show(R.id.liveBar, graph)
-        show(R.id.ledgerMeta, palette.usesGraph)
-        show(R.id.telemetryConsole, palette.isHardware)
-        show(R.id.liveWindow, palette.isHardware)
-        show(R.id.arusRow, arus)
+        val blocks = dashboardBlocks(palette.theme)
+        show(R.id.statusIcon, blocks.statusIcon)
+        show(R.id.trafficGraph, blocks.graph)
+        show(R.id.speedsRow, blocks.speeds)
+        show(R.id.liveBar, blocks.liveBar)
+        show(R.id.ledgerMeta, blocks.ledgerMeta)
+        show(R.id.telemetryConsole, blocks.console)
+        show(R.id.liveWindow, blocks.liveWindow)
+        show(R.id.arusRow, blocks.arus)
 
         root.findViewById<TextView>(R.id.themeChip)?.let { chip ->
             chip.text = chipLabel(chip.context, palette.theme)
