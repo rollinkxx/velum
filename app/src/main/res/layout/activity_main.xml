@@ -183,6 +183,7 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Urutan blok v1.0.42: status -> telemetry -> data -> aksi -> quick -> reset. -->
             <LinearLayout ns0:id="@+id/actionRow" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:clipChildren="false" ns0:gravity="center_vertical" ns0:minHeight="44dp" ns0:orientation="horizontal">
 
                 <Button ns0:id="@+id/action" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginStart="0dp" ns0:background="?attr/velumButtonOff" ns0:contentDescription="@string/ui_power_connect" ns0:elevation="5dp" ns0:gravity="center" ns0:includeFontPadding="false" ns0:minHeight="44dp" ns0:outlineAmbientShadowColor="#33000000" ns0:outlineSpotShadowColor="#33000000" ns0:minWidth="0dp" ns0:paddingStart="12dp" ns0:paddingEnd="12dp" ns0:stateListAnimator="@null" ns0:text="@string/btn_connect" ns0:textAllCaps="false" ns0:textAppearance="?attr/velumTextAction" />

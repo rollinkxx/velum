@@ -44,7 +44,7 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.41` (`versionCode=76`), dirilis sebagai `v1.0.41`.
+- Current source version: `1.0.42` (`versionCode=77`); implementasi UI-THEME-004 sudah di `main`, rilis `v1.0.42` belum terbit.
 - Latest public release: `v1.0.41` (commit `16581675af44800091ea7d2503be32d20bac0040`,
   tag `v1.0.41`, publish run `51098597419`). Gate rilis pada SHA tag: build
   `51096892585`, infra `51096893628`, VPN integration `51096892743`, provenance AAR
