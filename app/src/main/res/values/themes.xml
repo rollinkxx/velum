@@ -55,6 +55,7 @@
         <item name="velumPillGold">@drawable/bg_pill_gold</item>
         <item name="velumPillGreen">@drawable/bg_pill_green</item>
         <item name="velumThemeChip">@drawable/bg_theme_chip_obsidian</item>
+        <item name="velumShadow">@color/shadow_obsidian</item>
         <item name="velumDepthDown">14dp</item>
         <item name="velumDepthRight">8dp</item>
         <item name="velumActionInsetRight">5dp</item>
@@ -146,6 +147,7 @@
         <item name="velumPillGold">@drawable/bg_console_pill_gold</item>
         <item name="velumPillGreen">@drawable/bg_console_pill_green</item>
         <item name="velumThemeChip">@drawable/bg_theme_chip_hardware</item>
+        <item name="velumShadow">@color/shadow_hardware</item>
         <item name="velumDepthDown">13dp</item>
         <item name="velumDepthRight">7dp</item>
         <item name="velumActionInsetRight">7dp</item>
@@ -234,6 +236,7 @@
         <item name="velumPillGold">@drawable/bg_front_depth_pill_gold</item>
         <item name="velumPillGreen">@drawable/bg_front_depth_pill_green</item>
         <item name="velumThemeChip">@drawable/bg_theme_chip_front_depth</item>
+        <item name="velumShadow">@color/shadow_front_depth</item>
         <item name="velumDepthDown">13dp</item>
         <item name="velumDepthRight">7dp</item>
         <item name="velumActionInsetRight">7dp</item>

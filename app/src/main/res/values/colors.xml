@@ -47,6 +47,9 @@
     <color name="prism_text">#F7F2E8</color>
     <color name="prism_muted">#8D9AA8</color>
     <color name="prism_ink">#080B0F</color>
+    <color name="shadow_obsidian">#04060A</color>
+    <color name="shadow_hardware">#050403</color>
+    <color name="shadow_front_depth">#2A2018</color>
     <!-- Hardware Console 3D: plastik gelap, amber, dan LED hijau. -->
     <color name="hw_bg">#0E1013</color>
     <color name="hw_bg_deep">#08090B</color>

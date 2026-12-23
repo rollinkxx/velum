@@ -1,7 +1,7 @@
-# Uji Perangkat Velum 1.0.42
+# Uji Perangkat Velum 1.0.43
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.42 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
+UI 1.0.43 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
 dengan aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2,
 kedalaman ekstrusi 13dp/7dp), **Obsidian Protocol** (orb kaca, grafik garis, kartu
 ARUS DATA + STATUS, kedalaman 14dp/8dp), dan **Front Depth (C)** (slab kertas
@@ -19,8 +19,8 @@ menghormati pengaturan reduced-motion.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.42-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.42 dan cocok dengan checksum
+  gunakan Velum-1.0.43-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.43 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -62,6 +62,7 @@ menghormati pengaturan reduced-motion.
 | M32 | Ulangi pada 360x640 font 1.0 dan 360x800 font 1.3. | Tidak ada kontrol/teks terpotong; layout boleh menggulir; chip dan dua chip ARUS tetap rapi. | NOT RUN |
 | M33 | Amati urutan tombol pada ketiga tema. | Tombol Putuskan berada tepat setelah kartu PEMAKAIAN DATA dan di atas Uji koneksi/Pengaturan; tidak mengambang; teks center; quick actions menempel di bawahnya. | NOT RUN |
 | M34 | Amati bayangan panel, tombol, chip, pill, LCD, dan orb. | Terlihat tiga lapis: rim light tipis atas/kiri, sisi objek berwarna turunan muka (hijau tua/amber tua/jade tua/netral gelap), dan cast shadow lembut terpisah; tidak ada slab netral di bawah tombol berwarna; teks tidak tertutup bayangan. | NOT RUN |
+| M35 | Amati offset bayangan kartu, tombol, chip, chip tema, dan orb pada ketiga tema. | Arah kanan-bawah jelas; kartu +24/+25dp, tombol +15/+23dp, chip +8/+12dp, chip tema/orb +4/+6dp; FRONT_DEPTH +2dp dan lebih gelap; blur tetap; teks/kontrol tidak tertutup bayangan; layout tidak bergeser. | NOT RUN |
 
 ## Batas verifikasi
 

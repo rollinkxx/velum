@@ -1,4 +1,19 @@
 # Changelog
+## 1.0.43 — 2026-12-22
+### Changed
+- Bayangan lembut kanan-bawah kini memakai bitmap blur yang dirender di canvas software lalu ditempel oleh `ShadowLinearLayout`, bukan elevation. Offset presisi dari **tepi luar sisi**: kartu +24/+25dp (sisi 13dp, blur 18dp, alpha 38% di tema gelap), tombol +15/+23dp (sisi 7/13dp, blur 18dp, alpha 38%), chip +8/+12dp (sisi 4/6dp, blur 12dp, alpha 35%), chip tema/orb +4/+6dp (blur 8dp, alpha 30%).
+- FRONT_DEPTH menambah +2dp pada offset kartu/tombol/chip, blur 20dp, alpha 45%; chip tema/orb tetap 4/6+2dp dengan blur 8dp/alpha 30%. Warna bayangan netral gelap per tema lewat `velumShadow`.
+- `clipChildren=false`/`clipToPadding=false` pada ScrollView dan host bayangan; bayangan kartu digambar sebelum anak, sedangkan chip/LCD di dalam kartu digambar oleh `liveCard` agar tidak tertutup muka kartu. Layout, ukuran kartu, teks, dan urutan blok tidak berubah.
+- Elevation platform pada target bayangan disetel 0 sebagai fallback nonaktif; drawable muka/sisi tidak diubah.
+### Tests
+- `SoftShadowTest` mengunci offset, blur, alpha, dan geometri dari tepi sisi untuk ketiga tema.
+- `DashboardThemeContractTest.softShadowHostsCoverAllThemesAndDisablePlatformFallback` memastikan host `ShadowLinearLayout` dan elevation 0 pada 14 target di semua tema.
+- `DashboardScreenshotRobolectricTest` tetap menghasilkan 27 screenshot: 3 tema x 360x800@1.0, 360x640@1.0, 360x800@1.3.
+### Docs
+- `docs/layout-contract.md`: invarian bayangan 1.0.43.
+- `docs/audits/findings.md`: `UI-THEME-005`.
+- `docs/uji-perangkat.md`: baris uji offset bayangan 1.0.43.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
 ## 1.0.42 — 2026-12-22
 ### Changed
 - Urutan dashboard semua tema: status -> telemetri -> PEMAKAIAN DATA -> tombol **Putuskan** -> Uji koneksi/Pengaturan -> Setel ulang -> footer. Tombol power kini berada tepat setelah kartu data, full width, minHeight 44dp, dan quick actions tepat di bawahnya.

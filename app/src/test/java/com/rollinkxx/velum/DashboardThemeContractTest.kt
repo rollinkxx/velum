@@ -325,6 +325,38 @@ class DashboardThemeContractTest {
     }
 
     @Test
+    fun softShadowHostsCoverAllThemesAndDisablePlatformFallback() {
+        val shadowTargets = listOf(
+            R.id.liveCard, R.id.totalCard, R.id.action, R.id.testAction,
+            R.id.settingsAction, R.id.reset, R.id.arusDownChip, R.id.arusUpChip,
+            R.id.rxLcdFrame, R.id.txLcdFrame, R.id.statePill, R.id.themeChip,
+            R.id.endpointChip, R.id.statusIcon
+        )
+        for (theme in AppTheme.entries) {
+            val context = ThemeTestSupport.context(theme)
+            val root = LayoutInflater.from(context).inflate(R.layout.activity_main, null)
+            assertTrue(
+                "content $theme harus ShadowLinearLayout",
+                root.findViewById<View>(R.id.content) is ShadowLinearLayout
+            )
+            assertTrue(
+                "liveCard $theme harus ShadowLinearLayout",
+                root.findViewById<View>(R.id.liveCard) is ShadowLinearLayout
+            )
+            ThemeController.applyDashboard(root, ThemePalette.of(context))
+            for (id in shadowTargets) {
+                val view = root.findViewById<View>(id) ?: continue
+                assertEquals(
+                    "bayangan platform untuk ${context.resources.getResourceEntryName(id)} ($theme) harus 0",
+                    0f,
+                    view.elevation,
+                    0.01f
+                )
+            }
+        }
+    }
+
+    @Test
     fun powerActionFollowsDataCardBeforeQuickActionsForAllThemes() {
         for (theme in AppTheme.entries) {
             val context = ThemeTestSupport.context(theme)

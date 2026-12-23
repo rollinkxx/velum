@@ -272,3 +272,29 @@ tiga lapis. Aturan 1.0.41 tetap berlaku kecuali urutan blok pada S5.
 `DashboardThemeContractTest.verifyPowerOrder` dan
 `powerActionFollowsDataCardBeforeQuickActionsForAllThemes` menegakkan P1-P3;
 `ThemeDepthDrawableTest` menegakkan P4-P5.
+
+## Invarian bayangan lembut (1.0.43)
+
+1.0.43 tidak mengubah posisi, ukuran, teks, atau urutan blok 1.0.42. Yang berubah
+hanya model bayangan di belakang objek: bitmap blur kanan-bawah dengan offset
+presisi dari tepi luar sisi. Aturan P1-P7 tetap berlaku.
+
+- S9. Bayangan digambar oleh `ShadowLinearLayout` di belakang anak-anaknya.
+  `ScrollView` dan host memakai `clipChildren=false`/`clipToPadding=false`.
+  Bayangan kartu digambar oleh `content`; chip/LCD di dalam kartu digambar oleh
+  `liveCard` agar tidak tertutup muka kartu.
+- S10. Offset dari tepi luar sisi: kartu +24/+25dp (sisi 13dp), tombol
+  +15/+23dp (sisi 7/13dp), chip +8/+12dp (sisi 4/6dp), chip tema/orb +4/+6dp.
+  Blur kartu/tombol 18dp (alpha 38%) di Obsidian/Hardware, blur chip 12dp
+  (alpha 35%), chip tema/orb blur 8dp (alpha 30%).
+- S11. FRONT_DEPTH menambah +2dp pada offset kartu/tombol/chip dan memakai blur
+  20dp alpha 45%; chip tema/orb tetap 4/6+2dp dengan blur 8dp alpha 30%.
+  Warna bayangan berasal dari `velumShadow` per tema.
+- S12. Elevation platform pada target bayangan adalah 0; drawable muka, sisi,
+  rim, dan warna objek tidak berubah. Offset tidak boleh kembali ke elevation.
+- S13. Screenshot 27 berkas (3 tema x 3 viewport) wajib memperlihatkan bayangan
+  lebih jelas dari 1.0.42, arah kanan-bawah, tetap blur, tanpa teks tertutup.
+
+`SoftShadowTest` menegakkan S10-S11;
+`DashboardThemeContractTest.softShadowHostsCoverAllThemesAndDisablePlatformFallback`
+menegakkan S9 dan S12; `DashboardScreenshotRobolectricTest` menghasilkan S13.

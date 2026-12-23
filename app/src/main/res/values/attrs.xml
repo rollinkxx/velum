@@ -49,6 +49,7 @@
     <!-- Kedalaman ekstrusi slab (bawah/kanan) untuk tema bertema depth. -->
     <attr name="velumDepthDown" format="dimension" />
     <attr name="velumDepthRight" format="dimension" />
+    <attr name="velumShadow" format="color" />
     <!-- Kompensasi center teks terhadap muka tombol yang terekstrusi. -->
     <attr name="velumActionInsetRight" format="dimension" />
     <attr name="velumActionInsetBottom" format="dimension" />
