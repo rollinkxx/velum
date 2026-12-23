@@ -59,7 +59,8 @@ class ThemePalette private constructor(
     val buttonConnecting: Int,
     val buttonDisconnecting: Int,
     val depthDown: Int,
-    val depthRight: Int
+    val depthRight: Int,
+    val shadow: Int
 ) {
     val isHardware: Boolean get() = theme == AppTheme.HARDWARE
     val isObsidian: Boolean get() = theme == AppTheme.OBSIDIAN
@@ -119,7 +120,8 @@ class ThemePalette private constructor(
             R.attr.velumButtonConnecting,
             R.attr.velumButtonDisconnecting,
             R.attr.velumDepthDown,
-            R.attr.velumDepthRight
+            R.attr.velumDepthRight,
+            R.attr.velumShadow
         )
 
         // Atribut disusun dinamis (bukan array `R.styleable`), jadi pemeriksaan
@@ -169,7 +171,8 @@ class ThemePalette private constructor(
                     buttonConnecting = ta.getResourceId(24, R.drawable.bg_power_button_connecting),
                     buttonDisconnecting = ta.getResourceId(25, R.drawable.bg_power_button_disconnecting),
                     depthDown = ta.getDimensionPixelSize(26, dp(13)),
-                    depthRight = ta.getDimensionPixelSize(27, dp(7))
+                    depthRight = ta.getDimensionPixelSize(27, dp(7)),
+                    shadow = color(28, R.color.prism_ink)
                 )
             } finally {
                 ta.recycle()

@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
-<ScrollView xmlns:ns0="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" ns0:id="@+id/root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:background="?attr/velumRootBg" ns0:fillViewport="true" ns0:overScrollMode="never" ns0:paddingStart="20dp" ns0:paddingTop="6dp" ns0:paddingEnd="20dp" ns0:paddingBottom="4dp" ns0:scrollbars="none">
+<ScrollView xmlns:ns0="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" ns0:id="@+id/root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:background="?attr/velumRootBg" ns0:clipChildren="false" ns0:clipToPadding="false" ns0:fillViewport="true" ns0:overScrollMode="never" ns0:paddingStart="20dp" ns0:paddingTop="6dp" ns0:paddingEnd="20dp" ns0:paddingBottom="4dp" ns0:scrollbars="none">
 
-    <LinearLayout ns0:id="@+id/content" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:clipChildren="false" ns0:orientation="vertical">
+    <com.rollinkxx.velum.ShadowLinearLayout ns0:id="@+id/content" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:clipChildren="false" ns0:orientation="vertical">
 
-            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:minHeight="42dp">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:clipChildren="false" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:minHeight="42dp">
 
                 <FrameLayout ns0:layout_width="36dp" ns0:layout_height="36dp" ns0:background="?attr/velumOrb" ns0:elevation="4dp" ns0:padding="7dp">
 
@@ -34,7 +34,7 @@
 
             <TextView ns0:id="@+id/message" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:accessibilityLiveRegion="polite" ns0:breakStrategy="simple" ns0:ellipsize="end" ns0:gravity="center" ns0:maxLines="3" ns0:minHeight="24dp" ns0:text="@string/ui_hint_off" ns0:textAppearance="?attr/velumTextMessage" />
 
-            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:background="?attr/velumChip" ns0:elevation="3dp" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:paddingStart="10dp" ns0:paddingTop="3dp" ns0:paddingEnd="10dp" ns0:paddingBottom="3dp">
+            <LinearLayout ns0:id="@+id/endpointChip" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="3dp" ns0:background="?attr/velumChip" ns0:elevation="3dp" ns0:gravity="center_vertical" ns0:orientation="horizontal" ns0:paddingStart="10dp" ns0:paddingTop="3dp" ns0:paddingEnd="10dp" ns0:paddingBottom="3dp">
 
                 <ImageView ns0:layout_width="14dp" ns0:layout_height="14dp" ns0:contentDescription="@null" ns0:importantForAccessibility="no" ns0:src="@drawable/ic_endpoint" />
 
@@ -53,7 +53,7 @@
 
             <LinearLayout ns0:id="@+id/cardStack" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="2dp" ns0:clipChildren="false" ns0:orientation="vertical">
 
-                <LinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:background="?attr/velumPanel" ns0:clipChildren="false" ns0:elevation="7dp" ns0:minHeight="?attr/velumLiveMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp">
+                <com.rollinkxx.velum.ShadowLinearLayout ns0:id="@+id/liveCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:background="?attr/velumPanel" ns0:clipChildren="false" ns0:elevation="7dp" ns0:minHeight="?attr/velumLiveMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="8dp" ns0:paddingEnd="12dp" ns0:paddingBottom="8dp">
 
                     <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:gravity="center_vertical" ns0:minHeight="22dp" ns0:orientation="horizontal">
 
@@ -75,7 +75,7 @@
 
                             <Space ns0:layout_width="0dp" ns0:layout_height="1dp" ns0:layout_weight="1" />
 
-                            <FrameLayout ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:elevation="2dp" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
+                            <FrameLayout ns0:id="@+id/rxLcdFrame" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:elevation="2dp" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
 
                                 <TextView ns0:id="@+id/rxLcd" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:fontFamily="monospace" ns0:singleLine="true" ns0:text="@string/value_none" ns0:textAppearance="?attr/velumTextSpeed" ns0:textColor="?attr/velumSignal" />
                             </FrameLayout>
@@ -89,7 +89,7 @@
 
                             <Space ns0:layout_width="0dp" ns0:layout_height="1dp" ns0:layout_weight="1" />
 
-                            <FrameLayout ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:elevation="2dp" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
+                            <FrameLayout ns0:id="@+id/txLcdFrame" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:background="?attr/velumLcd" ns0:elevation="2dp" ns0:paddingStart="8dp" ns0:paddingTop="2dp" ns0:paddingEnd="8dp" ns0:paddingBottom="2dp">
 
                                 <TextView ns0:id="@+id/txLcd" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:fontFamily="monospace" ns0:singleLine="true" ns0:text="@string/value_none" ns0:textAppearance="?attr/velumTextSpeed" ns0:textColor="?attr/velumSignal" />
                             </FrameLayout>
@@ -129,7 +129,7 @@
 
                         <View ns0:id="@+id/liveBarUp" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="0" ns0:background="?attr/velumBarUp" />
                     </LinearLayout>
-                </LinearLayout>
+                </com.rollinkxx.velum.ShadowLinearLayout>
 
                 <LinearLayout ns0:id="@+id/totalCard" ns0:layout_width="match_parent" ns0:layout_height="wrap_content" ns0:layout_marginTop="4dp" ns0:background="?attr/velumPanelAlt" ns0:elevation="6dp" ns0:gravity="center_vertical" ns0:minHeight="?attr/velumLedgerMin" ns0:orientation="vertical" ns0:paddingStart="12dp" ns0:paddingTop="4dp" ns0:paddingEnd="12dp" ns0:paddingBottom="4dp">
 
@@ -210,5 +210,5 @@
 
                 <TextView ns0:id="@+id/version" ns0:layout_width="wrap_content" ns0:layout_height="wrap_content" ns0:maxLines="1" ns0:textAppearance="?attr/velumTextFooter" />
             </LinearLayout>
-        </LinearLayout>
+        </com.rollinkxx.velum.ShadowLinearLayout>
     </ScrollView>

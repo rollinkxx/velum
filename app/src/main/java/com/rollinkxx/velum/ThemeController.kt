@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -23,6 +24,11 @@ import kotlin.math.roundToInt
  * dinamis (status/tombol/pill), dan pemilih tema di chip kanan atas.
  */
 object ThemeController {
+
+    /** Dialog terakhir; dipakai uji instrumentasi agar tidak bergantung pada injeksi input. */
+    @VisibleForTesting
+    @Volatile
+    internal var lastDialog: AlertDialog? = null
 
     /** Seam test: mengganti penyimpanan terenkripsi dengan FakeSharedPreferences. */
     internal var prefsOverride: Prefs? = null
@@ -110,7 +116,7 @@ object ThemeController {
         val active = activeTheme(activity)
         val themes = AppTheme.entries
         val labels = themes.map { nameOf(activity, it) }.toTypedArray()
-        AlertDialog.Builder(activity, dialogStyleRes(active))
+        val dialog = AlertDialog.Builder(activity, dialogStyleRes(active))
             .setTitle(R.string.theme_dialog_title)
             .setSingleChoiceItems(labels, themes.indexOf(active)) { dialog, which ->
                 dialog.dismiss()
@@ -122,7 +128,9 @@ object ThemeController {
                 activity.recreate()
             }
             .setNegativeButton(R.string.btn_cancel, null)
-            .show()
+            .create()
+        lastDialog = dialog
+        dialog.show()
     }
 
     private fun nameOf(context: Context, theme: AppTheme): String = context.getString(
@@ -221,6 +229,8 @@ object ThemeController {
         root.findViewById<LedLadderView>(R.id.txLadder)?.applyPalette(palette, down = false)
 
         applyExtrusionInsets(root)
+        root.findViewById<ShadowLinearLayout>(R.id.content)?.bindShadows(palette, ROOT_SHADOWS)
+        root.findViewById<ShadowLinearLayout>(R.id.liveCard)?.bindShadows(palette, LIVE_CARD_SHADOWS)
         DashboardLayoutTuner.apply(root, palette.theme)
     }
 
@@ -256,6 +266,28 @@ object ThemeController {
             R.attr.velumArusInsetBottom
         )
     }
+
+    /** Target bayangan di luar kartu; kartu sendiri menangani isi gelapnya. */
+    private val ROOT_SHADOWS = listOf(
+        R.id.liveCard to ShadowKind.CARD,
+        R.id.totalCard to ShadowKind.CARD,
+        R.id.action to ShadowKind.BUTTON,
+        R.id.testAction to ShadowKind.BUTTON,
+        R.id.settingsAction to ShadowKind.BUTTON,
+        R.id.reset to ShadowKind.BUTTON,
+        R.id.endpointChip to ShadowKind.CHIP,
+        R.id.statePill to ShadowKind.CHIP,
+        R.id.themeChip to ShadowKind.THEME_CHIP,
+        R.id.statusIcon to ShadowKind.ORB
+    )
+
+    /** Chip dan LCD berada di atas muka kartu, jadi bayangannya digambar oleh kartu. */
+    private val LIVE_CARD_SHADOWS = listOf(
+        R.id.arusDownChip to ShadowKind.CHIP,
+        R.id.arusUpChip to ShadowKind.CHIP,
+        R.id.rxLcdFrame to ShadowKind.CHIP,
+        R.id.txLcdFrame to ShadowKind.CHIP
+    )
 
     private fun dimension(root: View, attr: Int): Int {
         val value = TypedValue()
