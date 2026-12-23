@@ -29,8 +29,11 @@
   dinyatakan selesai/superseded dengan bukti CI. `UI-THEME-001` (tidak ada sistem
   tema/pemilih tema) ditutup di `v1.0.39` dan diperluas ke tiga tema di `v1.0.40`;
   `UI-THEME-002` (frame chip tema terlalu besar) ditutup di `v1.0.40`;
-  `UI-THEME-003` (spasi kosong + teks tidak center) ditutup di `v1.0.41`. Verifikasi
-  perangkat fisik/OEM untuk ganti tema, celah, dan pusat teks tetap **NOT RUN**.
+  `UI-THEME-003` (spasi kosong + teks tidak center) ditutup di `v1.0.41`;
+  `UI-THEME-005` (bayangan elevation tipis) ditutup di `v1.0.43`; `UI-THEME-006`
+  (opsi dialog Front Depth tidak terbaca) ditutup di `v1.0.44`. Verifikasi
+  perangkat fisik/OEM untuk ganti tema, celah, pusat teks, bayangan, dialog, dan
+  chip tetap **NOT RUN**.
 - Audit forensik sebelumnya: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
   (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
   `v1.0.32`, `v1.0.33`, dan `v1.0.34`). Temuan terbuka: `F-17` (ingress hardcoded,
@@ -44,23 +47,23 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.44` (`versionCode=79`); rilis `v1.0.44` disiapkan.
-- Latest public release: `v1.0.42` (commit `d1267ff774e41b5ae74dd562ca345e7440726fb4`,
-  tag `v1.0.42`, publish run `51120530852`). Gate rilis pada SHA tag: build
-  `51118874649`, infra `51118874261`, VPN integration `51118873705`, provenance AAR
-  `51118873777`, device matrix `51118873961`, CodeQL `51118873687`, dokumen
-  `51118873689`. Merge PR #206 (tiga lapis bayangan + urutan tombol) dan #207
-  (bukti gate). Gate PR #206 pada `882be04`: build `51114117317`, infra
-  `51114119511`, VPN `51114117324`, AAR `51114116778`, device matrix `51114117312`,
-  CodeQL `51114117562`, coverage `51114117390`, instrumented `51114117337`,
-  dokumen `51114119027`. APK ketiga ABI cocok dengan `SHA256SUMS.txt`, signer
-  `651e09a6…`, 6 pin + pin chain live PASS. Rilis sebelumnya `v1.0.41` memakai commit
-  `16581675af44800091ea7d2503be32d20bac0040` (publish run `51098597419`).
-  Gate PR #203: build `51091190924` + `51091145449`, infra `51091191728`, VPN
-  `51091190710`, device matrix `51091191193` + `51091145094`, CodeQL `51091190550`,
-  coverage `51091191036`, instrumented `51091190539`, dokumen `51091190796` +
-  `51091144918`. APK checksum ketiga ABI cocok dengan `SHA256SUMS.txt`, signer
-  `651e09a6…`, 6 pin terpasang + pin chain live PASS. Rilis sebelumnya `v1.0.39` memakai commit
+- Current source version: `1.0.44` (`versionCode=79`); dirilis sebagai `v1.0.44`.
+- Latest public release: `v1.0.44` (commit merge `063bdc939c1f2d7d5f8c56256b35591b5dc39e6b`,
+  tag `v1.0.44`, publish run `51245616357`). Gate rilis pada SHA tag: build
+  `51244685048`, infra `51244685758`, VPN integration `51244685098`, provenance AAR
+  `51244685046`, device matrix `51244685007`, CodeQL `51244684995`, dokumen
+  `51244685039`. Merge PR #210 (dialog Front Depth terbaca + chip tema 32dp).
+  Gate PR #210 pada `da04e27`: build `51242597803`, infra `51242598269`, VPN
+  `51242597857`, AAR `51243430842` (dispatch), device matrix `51242597791`,
+  CodeQL `51242597770`, coverage `51242597785`, instrumented `51242597767`,
+  dokumen `51242597759`. APK ketiga ABI cocok dengan `SHA256SUMS.txt`, signer
+  `651e09a6…`, 6 pin + pin chain live PASS. Rilis sebelumnya `v1.0.43` memakai commit
+  `a3b038ef2c8432250981bf8362f7de734214bf86` (publish run `51236553363`);
+  `v1.0.42` memakai commit `d1267ff774e41b5ae74dd562ca345e7440726fb4` (publish
+  run `51120530852`); `v1.0.41` memakai commit
+  `16581675af44800091ea7d2503be32d20bac0040` (publish run `51098597419`);
+  `v1.0.40` memakai commit `05ab42f3594ca5025492ce06e540ae675631dcbd`
+  (publish run `51082708353`); `v1.0.39` memakai commit
   `2872b4ee19c2ffbf2eb985614a0b9cfa5b67d8b6` (publish run `50797864551`); `v1.0.38` memakai commit
   `063b90a8359412b2da281b218ba6dfade241a6b4` (publish run `50670752986`); `v1.0.37` memakai commit
   `386bd31c817cb8b1202b89e6347158bd29241bd9`; `v1.0.36` memakai
