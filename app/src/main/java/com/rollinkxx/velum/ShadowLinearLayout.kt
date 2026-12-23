@@ -91,7 +91,7 @@ class ShadowLinearLayout @JvmOverloads constructor(
         )
         val corner = when (kind) {
             ShadowKind.CARD -> 16f
-            ShadowKind.BUTTON -> 12f
+            ShadowKind.BUTTON, ShadowKind.POWER -> 12f
             ShadowKind.CHIP, ShadowKind.THEME_CHIP -> 5f
             ShadowKind.ORB -> 0f
         } * density

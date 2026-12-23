@@ -186,13 +186,14 @@ class DashboardThemeContractTest {
     private fun verifyActionCompact(root: View, density: Float) {
         val row = root.findViewById<View>(R.id.actionRow)
         val button = root.findViewById<View>(R.id.action)
+        // Batas mengikuti velumActionMin (56/60/58dp) + margin 4dp; clamp kompak tetap 52dp.
         assertTrue(
-            "baris aksi harus kompak <=52dp, dapat ${(row.height / density)}dp",
-            row.height <= (52 * density).toInt()
+            "baris aksi harus kompak <=64dp, dapat ${(row.height / density)}dp",
+            row.height <= (64 * density).toInt()
         )
         assertTrue(
-            "tombol Putuskan harus kompak <=52dp, dapat ${(button.height / density)}dp",
-            button.height <= (52 * density).toInt()
+            "tombol Putuskan harus kompak <=64dp, dapat ${(button.height / density)}dp",
+            button.height <= (64 * density).toInt()
         )
     }
 

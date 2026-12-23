@@ -229,6 +229,7 @@ object ThemeController {
         root.findViewById<LedLadderView>(R.id.txLadder)?.applyPalette(palette, down = false)
 
         applyExtrusionInsets(root)
+        applyActionLabelPadding(root, palette)
         root.findViewById<ShadowLinearLayout>(R.id.content)?.bindShadows(palette, ROOT_SHADOWS)
         root.findViewById<ShadowLinearLayout>(R.id.liveCard)?.bindShadows(palette, LIVE_CARD_SHADOWS)
         DashboardLayoutTuner.apply(root, palette.theme)
@@ -267,11 +268,29 @@ object ThemeController {
         )
     }
 
+    /**
+     * Label tombol power V3-B tidak boleh menabrak detail drawable: bar LED
+     * Hardware di strip bawah (paddingBottom >=16dp) dan tab indeks Front Depth
+     * di tepi atas (paddingTop >=12dp). Nilai lain dibiarkan apa adanya.
+     */
+    private fun applyActionLabelPadding(root: View, palette: ThemePalette) {
+        val action = root.findViewById<View>(R.id.action) ?: return
+        val density = root.resources.displayMetrics.density
+        val minTop = if (palette.isFrontDepth) (12 * density).roundToInt() else action.paddingTop
+        val minBottom = if (palette.isHardware) (16 * density).roundToInt() else action.paddingBottom
+        action.setPadding(
+            action.paddingLeft,
+            maxOf(action.paddingTop, minTop),
+            action.paddingRight,
+            maxOf(action.paddingBottom, minBottom)
+        )
+    }
+
     /** Target bayangan di luar kartu; kartu sendiri menangani isi gelapnya. */
     private val ROOT_SHADOWS = listOf(
         R.id.liveCard to ShadowKind.CARD,
         R.id.totalCard to ShadowKind.CARD,
-        R.id.action to ShadowKind.BUTTON,
+        R.id.action to ShadowKind.POWER,
         R.id.testAction to ShadowKind.BUTTON,
         R.id.settingsAction to ShadowKind.BUTTON,
         R.id.reset to ShadowKind.BUTTON,

@@ -75,8 +75,19 @@ class ThemePalette private constructor(
     /** Telemetri console (LCD + VU ladder + dua chip ARUS DATA) dipakai Hardware & C. */
     val usesConsoleTelemetry: Boolean get() = !isObsidian
 
-    /** Warna teks tombol utama; tema Hardware memakai teks terang di tombol plastik. */
-    val actionText: Int get() = if (isHardware) text else onAccent
+    /** Warna teks tombol utama per state; face V3-B gelap (Obsidian/Hardware) atau kertas (Front Depth). */
+    fun actionText(context: Context, state: ConnectionUiState, tunnelUp: Boolean): Int {
+        val connected = state == ConnectionUiState.IDLE && tunnelUp
+        return when (theme) {
+            AppTheme.HARDWARE -> text
+            AppTheme.OBSIDIAN -> context.getColor(
+                if (connected) R.color.obsidian_action_connected_text else R.color.obsidian_action_off_text
+            )
+            AppTheme.FRONT_DEPTH -> context.getColor(
+                if (connected) R.color.fd_action_connected_text else R.color.fd_action_off_text
+            )
+        }
+    }
 
     fun buttonBackground(state: ConnectionUiState, tunnelUp: Boolean): Int = when (state) {
         ConnectionUiState.CONNECTING -> buttonConnecting

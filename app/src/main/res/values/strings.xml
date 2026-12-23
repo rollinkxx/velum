@@ -11,7 +11,7 @@
     <string name="msg_connect_cancelled">Koneksi dibatalkan.</string>
     <string name="status_registering">Mendaftarkan perangkat…</string>
     <string name="status_probing">Mencari endpoint tercepat…</string>
-    <string name="btn_connect">Aktifkan Velum</string>
+    <string name="btn_connect">Aktifkan</string>
     <string name="btn_disconnect">Putuskan</string>
     <string name="btn_test">Uji koneksi</string>
     <string name="btn_reset">Setel ulang</string>

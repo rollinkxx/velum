@@ -3,7 +3,7 @@ package com.rollinkxx.velum
 import kotlin.math.roundToInt
 
 /** Kelas objek yang memakai bayangan lembut kanan-bawah. */
-enum class ShadowKind { CARD, BUTTON, CHIP, THEME_CHIP, ORB }
+enum class ShadowKind { CARD, BUTTON, POWER, CHIP, THEME_CHIP, ORB }
 
 /**
  * Spesifikasi bayangan dalam dp. Sisi keras tetap digambar oleh drawable muka;
@@ -53,6 +53,7 @@ object SoftShadow {
         val base = when (kind) {
             ShadowKind.CARD -> ShadowSpec(13f, 13f, 24f, 25f, 18f, 40)
             ShadowKind.BUTTON -> ShadowSpec(7f, 13f, 15f, 23f, 16f, 40)
+            ShadowKind.POWER -> ShadowSpec(9f, powerSideBottom(theme), 15f, 23f, 16f, 40)
             ShadowKind.CHIP -> ShadowSpec(4f, 6f, 8f, 12f, 12f, 35)
             ShadowKind.THEME_CHIP -> ShadowSpec(2f, 4f, 4f, 6f, 8f, 30)
             ShadowKind.ORB -> ShadowSpec(0f, 0f, 4f, 6f, 8f, 30)
@@ -62,12 +63,19 @@ object SoftShadow {
             kind == ShadowKind.ORB || kind == ShadowKind.THEME_CHIP -> {
                 if (theme == AppTheme.FRONT_DEPTH) base.copy(dx = base.dx + 2f, dy = base.dy + 2f) else base
             }
-            dark && (kind == ShadowKind.CARD || kind == ShadowKind.BUTTON) ->
+            dark && (kind == ShadowKind.CARD || kind == ShadowKind.BUTTON || kind == ShadowKind.POWER) ->
                 base.copy(blur = 18f, alphaPercent = 38)
             theme == AppTheme.FRONT_DEPTH ->
                 base.copy(dx = base.dx + 2f, dy = base.dy + 2f, blur = 20f, alphaPercent = 45)
             else -> base
         }
+    }
+
+    /** Ekstrusi bawah tombol power V3-B: Obsidian 14, Hardware 16, Front Depth 15. */
+    private fun powerSideBottom(theme: AppTheme): Float = when (theme) {
+        AppTheme.OBSIDIAN -> 14f
+        AppTheme.HARDWARE -> 16f
+        AppTheme.FRONT_DEPTH -> 15f
     }
 
     fun box(
