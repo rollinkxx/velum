@@ -157,14 +157,17 @@ berikut menambahkan invarian baru.
 
 ### Chip tema (semua tema)
 
-- C1. Frame visual chip (`themeChip`) tinggi <=36dp (implementasi 34dp),
-  padding horizontal 7dp, vertikal 3dp, teks 10sp, border 1dp, corner 6dp.
+- C1. Frame visual chip (`themeChip`) tinggi <=32dp (implementasi 32dp),
+  padding horizontal 5dp, vertikal 2dp, teks 10sp, border 1dp, corner 5dp.
 - C2. Touch target tetap >=48dp melalui wrapper transparan `themeChipHit`
   (tinggi 48dp, minWidth 48dp) yang meneruskan klik ke chip.
 - C3. Label chip mengikuti tema aktif: `OBSIDIAN`, `HARDWARE 3D`,
   `FRONT DEPTH`. Dialog berisi tiga pilihan dengan urutan tetap
   Obsidian, Hardware, Front Depth dan tanda pilihan pada tema aktif.
-- C4. Chip tidak boleh terpotong/terlipat pada 360dp dan font 1.3.
+- C4. Chip tidak boleh terpotong/terlipat pada 360dp dan font 1.3; label
+  wajib satu baris tanpa ellipsis.
+- C5. Teks opsi dialog tema memakai warna teks tema (`fd_text`, `hw_text`,
+  `prism_text`) dan harus kontras >=4.5:1 terhadap panel dialog.
 
 ### Front Depth (C)
 

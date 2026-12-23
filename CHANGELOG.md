@@ -1,4 +1,15 @@
 # Changelog
+## 1.0.44 — 2026-12-22
+### Fixed
+- Dialog pemilih tema pada Front Depth tidak lagi menampilkan opsi putih di panel krem. Tiga style dialog kini menetapkan `android:textColorAlertDialogListItem` dan `textColorAlertDialogListItem` ke `fd_text`/`hw_text`/`prism_text`; warna judul, tombol, background, dan radio accent tidak berubah.
+- Chip nama tema dikecilkan dari tinggi 36dp/padding 7/3 menjadi 32dp/padding 5/2 (teks 10sp, border 1dp, corner 5dp). Touch target tetap 48dp melalui `themeChipHit`, dan label tiga tema tidak terpotong/wrapping.
+### Tests
+- `ThemeDialogReadabilityTest`: warna opsi dialog tiap tema dan kontras >=4.5:1 (Front Depth memakai latar terang).
+- `DashboardThemeContractTest`: chip <=32dp, padding 5/2, tinggi/lebar touch target 48dp, label satu baris tanpa ellipsis pada 360x640/360x800 font 1.0/1.3.
+- `ThemeFixScreenshotRobolectricTest`: dialog di atas dashboard dan chip pada tiga tema, 360x800@1.0, 360x640@1.0, 360x800@1.3.
+### Docs
+- `docs/layout-contract.md` dan `docs/uji-perangkat.md`: invarian/baris uji chip 32dp + keterbacaan dialog.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
 ## 1.0.43 — 2026-12-22
 ### Changed
 - Bayangan lembut kanan-bawah kini memakai bitmap blur yang dirender di canvas software lalu ditempel oleh `ShadowLinearLayout`, bukan elevation. Offset presisi dari **tepi luar sisi**: kartu +24/+25dp (sisi 13dp, blur 18dp, alpha 38% di tema gelap), tombol +15/+23dp (sisi 7/13dp, blur 18dp, alpha 38%), chip +8/+12dp (sisi 4/6dp, blur 12dp, alpha 35%), chip tema/orb +4/+6dp (blur 8dp, alpha 30%).

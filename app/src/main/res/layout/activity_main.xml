@@ -19,7 +19,7 @@
 
                 <!-- Chip tema: menampilkan tema aktif dan membuka dialog pemilih tema. -->
 <FrameLayout ns0:id="@+id/themeChipHit" ns0:layout_width="wrap_content" ns0:layout_height="48dp" ns0:clickable="true" ns0:focusable="false" ns0:importantForAccessibility="yes" ns0:contentDescription="@string/cd_theme_chip" ns0:minWidth="48dp">
-                    <TextView ns0:id="@+id/themeChip" ns0:layout_width="wrap_content" ns0:layout_height="36dp" ns0:layout_gravity="center" ns0:background="?attr/velumThemeChip" ns0:clickable="true" ns0:elevation="3dp" ns0:contentDescription="@string/cd_theme_chip" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="7dp" ns0:paddingTop="3dp" ns0:paddingEnd="7dp" ns0:paddingBottom="3dp" ns0:text="@string/ui_theme_tag_hardware" ns0:textAppearance="?attr/velumTextTag" ns0:textSize="10sp" />
+                    <TextView ns0:id="@+id/themeChip" ns0:layout_width="wrap_content" ns0:layout_height="32dp" ns0:layout_gravity="center" ns0:background="?attr/velumThemeChip" ns0:clickable="true" ns0:elevation="3dp" ns0:contentDescription="@string/cd_theme_chip" ns0:focusable="true" ns0:foreground="?android:attr/selectableItemBackground" ns0:gravity="center" ns0:paddingStart="5dp" ns0:paddingTop="2dp" ns0:paddingEnd="5dp" ns0:paddingBottom="2dp" ns0:text="@string/ui_theme_tag_hardware" ns0:textAppearance="?attr/velumTextTag" ns0:textSize="10sp" />
                 </FrameLayout>
             </LinearLayout>
 
