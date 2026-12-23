@@ -267,6 +267,8 @@
     <style name="Theme.Velum.Dialog.FrontDepth" parent="Theme.Velum.Dialog">
         <item name="colorAccent">@color/fd_accent</item>
         <item name="android:textColorPrimary">@color/fd_text</item>
+        <item name="android:textColorAlertDialogListItem">@color/fd_text</item>
+        <item name="textColorAlertDialogListItem">@color/fd_text</item>
         <item name="android:textColorSecondary">@color/fd_muted</item>
         <item name="android:windowBackground">@drawable/bg_front_depth_panel_alt</item>
         <item name="android:backgroundDimAmount">0.38</item>
@@ -277,6 +279,8 @@
     <style name="Theme.Velum.Dialog" parent="Theme.AppCompat.Dialog.Alert">
         <item name="colorAccent">@color/prism_gold</item>
         <item name="android:textColorPrimary">@color/prism_text</item>
+        <item name="android:textColorAlertDialogListItem">@color/prism_text</item>
+        <item name="textColorAlertDialogListItem">@color/prism_text</item>
         <item name="android:textColorSecondary">@color/prism_muted</item>
         <item name="android:windowBackground">@drawable/bg_prism_panel</item>
         <item name="android:windowIsFloating">true</item>
@@ -287,6 +291,8 @@
     <style name="Theme.Velum.Dialog.Hardware" parent="Theme.Velum.Dialog">
         <item name="colorAccent">@color/hw_amber</item>
         <item name="android:textColorPrimary">@color/hw_text</item>
+        <item name="android:textColorAlertDialogListItem">@color/hw_text</item>
+        <item name="textColorAlertDialogListItem">@color/hw_text</item>
         <item name="android:textColorSecondary">@color/hw_muted</item>
         <item name="android:windowBackground">@drawable/bg_console_panel</item>
         <item name="android:backgroundDimAmount">0.62</item>

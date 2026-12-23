@@ -93,7 +93,7 @@ class DashboardThemeContractTest {
         assertEquals("dua chip harus satu baris", down.top, up.top)
         assertTrue("chip ARUS tidak boleh meluber", down.width > 0 && up.width > 0)
 
-        verifyCompactChip(root, fontScale)
+        verifyCompactChip(root, fontScale, AppTheme.HARDWARE)
 
         val clipped = clippedControls(root, measured.content)
         assertTrue("kontrol terpotong: $clipped", clipped.isEmpty())
@@ -141,7 +141,7 @@ class DashboardThemeContractTest {
         assertEquals("dua chip C harus sama lebar", down.width, up.width)
         assertEquals("dua chip C harus satu baris", down.top, up.top)
         assertTrue("chip C tidak boleh meluber", down.width > 0 && up.width > 0)
-        verifyCompactChip(root, fontScale)
+        verifyCompactChip(root, fontScale, AppTheme.FRONT_DEPTH)
 
         val clipped = clippedControls(root, content)
         assertTrue("kontrol terpotong: $clipped", clipped.isEmpty())
@@ -241,21 +241,30 @@ class DashboardThemeContractTest {
     }
 
     /**
-     * Chip tema: frame visual <=36dp, teks 10sp, padding 7/3, tetapi touch
-     * target wrapper tetap >=48dp.
+     * Chip tema: frame visual <=32dp, teks 10sp, padding 5/2, tetapi touch
+     * target wrapper tetap >=48dp. Label harus satu baris dan tidak terpotong.
      */
-    private fun verifyCompactChip(root: View, fontScale: Float) {
+    private fun verifyCompactChip(root: View, fontScale: Float, theme: AppTheme) {
         val density = root.resources.displayMetrics.density
         val chip = root.findViewById<TextView>(R.id.themeChip)
         val hit = root.findViewById<View>(R.id.themeChipHit)
         assertTrue(
-            "chip visual harus <=36dp, dapat ${(chip.height / density)}dp",
-            chip.height in 1..(36 * density).toInt()
+            "chip visual harus <=32dp, dapat ${(chip.height / density)}dp",
+            chip.height in 1..(32 * density).toInt()
         )
-        assertEquals((7 * density).toInt(), chip.paddingLeft)
-        assertEquals((7 * density).toInt(), chip.paddingRight)
-        assertEquals((3 * density).toInt(), chip.paddingTop)
-        assertEquals((3 * density).toInt(), chip.paddingBottom)
+        assertEquals((5 * density).toInt(), chip.paddingLeft)
+        assertEquals((5 * density).toInt(), chip.paddingRight)
+        assertEquals((2 * density).toInt(), chip.paddingTop)
+        assertEquals((2 * density).toInt(), chip.paddingBottom)
+        assertEquals(ThemeController.chipLabel(root.context, theme), chip.text.toString())
+        assertEquals("label chip harus satu baris", 1, chip.lineCount)
+        assertEquals("label chip tidak boleh ellipsis", 0, chip.layout.getEllipsisCount(0))
+        val textWidth = chip.layout.getLineWidth(0)
+        val available = (chip.width - chip.compoundPaddingLeft - chip.compoundPaddingRight).toFloat()
+        assertTrue(
+            "label chip terpotong: teks=${textWidth}dp tersedia=${available}dp",
+            textWidth <= available + 1f
+        )
         assertEquals(
             "teks chip 10sp",
             (10 * density * fontScale),
@@ -311,6 +320,7 @@ class DashboardThemeContractTest {
         assertEquals(View.GONE, arus.visibility)
         assertEquals("tema Obsidian mempertahankan grafik garis", View.VISIBLE, graph.visibility)
         assertTrue(ledger.minimumHeight >= (84 * density).toInt())
+        verifyCompactChip(root, fontScale, AppTheme.OBSIDIAN)
         assertTrue(
             "kontrol terpotong: ${clippedControls(root, measured.content)}",
             clippedControls(root, measured.content).isEmpty()

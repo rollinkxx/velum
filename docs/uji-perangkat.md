@@ -1,7 +1,7 @@
-# Uji Perangkat Velum 1.0.43
+# Uji Perangkat Velum 1.0.44
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.43 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
+UI 1.0.44 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
 dengan aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2,
 kedalaman ekstrusi 13dp/7dp), **Obsidian Protocol** (orb kaca, grafik garis, kartu
 ARUS DATA + STATUS, kedalaman 14dp/8dp), dan **Front Depth (C)** (slab kertas
@@ -19,8 +19,8 @@ menghormati pengaturan reduced-motion.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.43-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.43 dan cocok dengan checksum
+  gunakan Velum-1.0.44-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.44 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -53,7 +53,7 @@ menghormati pengaturan reduced-motion.
 | M23 | Pilih Front Depth (C), lalu tutup dan buka lagi aplikasi (force stop). | Front Depth tampil (kertas terang, slab bertumpuk, tanpa orb besar, grafik garis + kecepatan + Puncak, dua chip UNDUH/UNGGAH tanpa STATUS); pilihan tersimpan setelah restart. | NOT RUN |
 | M24 | Setel ukuran font sistem 1.3x pada ketiga tema. | Ketiga tema tidak terpotong; dua chip ARUS DATA tetap satu baris dan tidak meluber; chip tema tidak terlipat; kartu PEMAKAIAN DATA tetap rapi. | NOT RUN |
 | M25 | Pada tema Hardware, sambungkan VPN dan amati kartu PEMAKAIAN DATA. | Baris STATUS hilang; dua chip UNDUH/UNGGAH menampilkan persentase nyata dari sesi; VU ladder dan LCD mengikuti laju; baris Puncak satu baris. | NOT RUN |
-| M26 | Amati chip tema di kanan atas pada 360dp. | Frame visual ringkas (tinggi <=36dp, padding rapat, teks 10sp, border 1dp) dan tidak terpotong; area sentuh tetap >=48dp (ketuk tepat di luar frame masih membuka dialog). | NOT RUN |
+| M26 | Amati chip tema di kanan atas pada 360dp. | Frame visual ringkas (tinggi <=32dp, padding 5/2, teks 10sp, border 1dp) dan tidak terpotong; area sentuh tetap >=48dp (ketuk tepat di luar frame masih membuka dialog). | NOT RUN |
 | M27 | Sambungkan VPN pada ketiga tema lalu amati telemetri. | Tidak ada teks Rata-rata/Rata² di mana pun; hanya kecepatan saat ini (DOWNLOAD/UPLOAD) dan Puncak. | NOT RUN |
 | M28 | Pada tema Hardware dan Obsidian, amati panel/tombol/chip. | Kedalaman ekstrusi terlihat (bukan bayangan tipis); teks tidak tertutup bayangan; layout dan palet tetap seperti 1.0.39. | NOT RUN |
 | M29 | Pada tema Front Depth, amati kartu LIVE TELEMETRY dan PEMAKAIAN DATA. | Slab bertumpuk tanpa kemiringan layar; ekstrusi bawah/kanan, bevel, dan cast shadow terlihat; teks tidak tertutup bayangan; orb besar tidak ada (dot status di kartu); grafik garis + kecepatan + Puncak tampil; dua chip UNDUH/UNGGAH satu baris tanpa STATUS. | NOT RUN |
@@ -63,6 +63,8 @@ menghormati pengaturan reduced-motion.
 | M33 | Amati urutan tombol pada ketiga tema. | Tombol Putuskan berada tepat setelah kartu PEMAKAIAN DATA dan di atas Uji koneksi/Pengaturan; tidak mengambang; teks center; quick actions menempel di bawahnya. | NOT RUN |
 | M34 | Amati bayangan panel, tombol, chip, pill, LCD, dan orb. | Terlihat tiga lapis: rim light tipis atas/kiri, sisi objek berwarna turunan muka (hijau tua/amber tua/jade tua/netral gelap), dan cast shadow lembut terpisah; tidak ada slab netral di bawah tombol berwarna; teks tidak tertutup bayangan. | NOT RUN |
 | M35 | Amati offset bayangan kartu, tombol, chip, chip tema, dan orb pada ketiga tema. | Arah kanan-bawah jelas; kartu +24/+25dp, tombol +15/+23dp, chip +8/+12dp, chip tema/orb +4/+6dp; FRONT_DEPTH +2dp dan lebih gelap; blur tetap; teks/kontrol tidak tertutup bayangan; layout tidak bergeser. | NOT RUN |
+| M36 | Buka dialog tema pada Front Depth. | Opsi "Obsidian Protocol", "Hardware Console 3D", dan "Front Depth (C)" terbaca gelap di panel krem; kontras >=4.5:1; judul, tombol Batal, background, dan radio accent tidak berubah. | NOT RUN |
+| M37 | Amati chip tema pada 360x640 dan 360x800 font 1.3. | Label OBSIDIAN/HARDWARE 3D/FRONT DEPTH tidak terpotong dan tidak wrapping; tinggi visual <=32dp; area sentuh 48dp. | NOT RUN |
 
 ## Batas verifikasi
 
