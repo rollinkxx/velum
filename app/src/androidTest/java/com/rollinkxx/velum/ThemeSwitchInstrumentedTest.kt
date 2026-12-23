@@ -4,14 +4,11 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.matcher.RootMatchers.isDialog
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,8 +77,8 @@ class ThemeSwitchInstrumentedTest {
 
     /**
      * Klik chip langsung di main thread agar tidak bergantung pada window focus
-     * Espresso setelah Activity dibuat ulang; pilihan dialog tetap diklik lewat
-     * Espresso di root dialog.
+     * setelah Activity dibuat ulang; item dialog dipilih lewat listener-nya agar
+     * injeksi input yang hilang pada emulator lambat tidak membuat tes flaky.
      */
     private fun pilihTema(
         scenario: ActivityScenario<MainActivity>,
@@ -94,7 +91,15 @@ class ThemeSwitchInstrumentedTest {
         scenario.onActivity { activity ->
             activity.findViewById<TextView>(R.id.themeChip).performClick()
         }
-        onView(withText(label)).inRoot(isDialog()).perform(click())
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        scenario.onActivity { activity ->
+            val dialog = ThemeController.lastDialog
+            assertNotNull("dialog tema tidak terbuka", dialog)
+            assertTrue("dialog tema tidak tampil", dialog!!.isShowing)
+            val index = AppTheme.entries.indexOf(expected)
+            assertEquals(activity.getString(label), dialog.listView.adapter.getItem(index).toString())
+            dialog.listView.performItemClick(null, index, index.toLong())
+        }
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
         // recreate() berjalan asinkron; tunggu instance Activity baru sebelum
@@ -111,6 +116,7 @@ class ThemeSwitchInstrumentedTest {
             Thread.sleep(100)
         }
         assertNotNull("Activity tidak dibuat ulang setelah ganti tema", current)
+        assertNotSame("Activity tidak dibuat ulang setelah ganti tema", before, current)
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         scenario.onActivity { activity ->
             assertEquals(expected, prefs().theme)

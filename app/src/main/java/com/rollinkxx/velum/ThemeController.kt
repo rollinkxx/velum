@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -23,6 +24,11 @@ import kotlin.math.roundToInt
  * dinamis (status/tombol/pill), dan pemilih tema di chip kanan atas.
  */
 object ThemeController {
+
+    /** Dialog terakhir; dipakai uji instrumentasi agar tidak bergantung pada injeksi input. */
+    @VisibleForTesting
+    @Volatile
+    internal var lastDialog: AlertDialog? = null
 
     /** Seam test: mengganti penyimpanan terenkripsi dengan FakeSharedPreferences. */
     internal var prefsOverride: Prefs? = null
@@ -110,7 +116,7 @@ object ThemeController {
         val active = activeTheme(activity)
         val themes = AppTheme.entries
         val labels = themes.map { nameOf(activity, it) }.toTypedArray()
-        AlertDialog.Builder(activity, dialogStyleRes(active))
+        val dialog = AlertDialog.Builder(activity, dialogStyleRes(active))
             .setTitle(R.string.theme_dialog_title)
             .setSingleChoiceItems(labels, themes.indexOf(active)) { dialog, which ->
                 dialog.dismiss()
@@ -122,7 +128,9 @@ object ThemeController {
                 activity.recreate()
             }
             .setNegativeButton(R.string.btn_cancel, null)
-            .show()
+            .create()
+        lastDialog = dialog
+        dialog.show()
     }
 
     private fun nameOf(context: Context, theme: AppTheme): String = context.getString(
