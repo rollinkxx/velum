@@ -11,7 +11,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.wireguard.android.backend.Tunnel
 import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,16 +23,14 @@ import java.util.UUID
 /**
  * Skenario kondisi jaringan (eksperimental, F). Bukan gate rilis.
  *
- * Menghubungkan WARP nyata lalu menguji: (1) airplane mode on/off, (2) degradasi
- * delay/loss via `tc netem` pada interface dasar emulator, (3) Wi-Fi off/on bila ada.
- * Butuh emulator dengan `adb root` (untuk `tc`); bila tidak tersedia, tes di-skip
- * dengan asumsi terdokumentasi, bukan dinyatakan lulus.
+ * Menghubungkan WARP nyata lalu menguji: (1) airplane mode on/off, (2) Wi-Fi off/on.
+ * Degradasi delay/throttle diuji terpisah di [VpnDegradedNetworkTest] lewat emulator
+ * console (host side, tanpa root). Tidak ada skip: kondisi yang tidak tersedia = gagal.
  */
 @RealNetwork
 @RunWith(AndroidJUnit4::class)
 class VpnNetworkConditionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private var qdiscInterface: String? = null
 
     @Before
     fun setUp() {
@@ -53,10 +50,6 @@ class VpnNetworkConditionTest {
 
     @After
     fun tearDown() {
-        qdiscInterface?.let { iface ->
-            runCatching { shell("su -c 'tc qdisc del dev $iface root'") }
-            runCatching { shell("tc qdisc del dev $iface root") }
-        }
         val prefs = runCatching { Prefs.of(context) }.getOrNull() ?: return
         runCatching { VelumTunnel.cancelIntent(prefs) }
         runCatching { ReconnectMonitor.stop(context) }
@@ -79,29 +72,12 @@ class VpnNetworkConditionTest {
     }
 
     @Test
-    fun degradedNetworkKeepsTunnelUpAndDnsWorks() {
-        val iface = underlyingInterface()
-        assumeTrue("Interface dasar emulator tidak ditemukan", iface != null)
-        qdiscInterface = iface
-        val add = shell("su -c 'tc qdisc add dev $iface root netem delay 300ms loss 5%'")
-        val applied = shell("su -c 'tc qdisc show dev $iface'").contains("netem")
-        assumeTrue("tc netem butuh root (adb root); output: $add", applied)
-
-        assertTrue("Tunnel turun saat jaringan didegradasi", VelumTunnel.state == Tunnel.State.UP)
-        var dnsOk = false
-        repeat(3) {
-            dnsOk = runCatching { sendDnsCanary(); true }.getOrDefault(false)
-            if (dnsOk) return@repeat
-            Thread.sleep(1_000)
-        }
-        assertTrue("DNS canary gagal pada jaringan terdegradasi", dnsOk)
-        assertTrue("Tunnel turun setelah DNS pada jaringan terdegradasi", VelumTunnel.state == Tunnel.State.UP)
-    }
-
-    @Test
     fun wifiToggleRecoversWhenWifiAvailable() {
         val status = shell("cmd wifi status")
-        assumeTrue("Wi-Fi tidak tersedia di emulator ini: $status", status.contains("Wi-Fi is enabled", true) || status.contains("Wifi is enabled", true))
+        assertTrue(
+            "Wi-Fi tidak tersedia di emulator ini (kondisi wajib, bukan skip): $status",
+            status.contains("Wi-Fi is enabled", true) || status.contains("Wifi is enabled", true)
+        )
         val before = VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
         shell("svc wifi disable")
         Thread.sleep(5_000)
@@ -123,17 +99,6 @@ class VpnNetworkConditionTest {
             }
             assertTrue("Registrasi/handshake gagal sebelum skenario kondisi jaringan", connected)
         }
-    }
-
-    private fun underlyingInterface(): String? {
-        val links = shell("ip -o link show up")
-        val candidates = links.lineSequence()
-            .mapNotNull { Regex("^\\d+:\\s+([^:@]+)").find(it)?.groupValues?.get(1) }
-            .filter { it != "lo" && !it.startsWith("tun") && !it.startsWith("wg") }
-            .toList()
-        return candidates.firstOrNull { it.startsWith("eth") }
-            ?: candidates.firstOrNull { it.startsWith("wlan") }
-            ?: candidates.firstOrNull()
     }
 
     private fun sendDnsCanary() {

@@ -1,9 +1,11 @@
 # EKSPERIMENTAL — bukan gate rilis.
 #
-# Skenario kondisi jaringan (airplane mode, degradasi tc netem, Wi-Fi off/on) pada
-# emulator. Workflow ini sengaja TIDAK dipanggil oleh publish-release.yml dan tidak
-# menggantikan vpn-integration.yml. Promosikan ke gate hanya setelah 5 run hijau
-# berturut-turut pada commit yang relevan.
+# Skenario kondisi jaringan pada emulator:
+#   1) airplane mode + Wi-Fi off/on (VpnNetworkConditionTest)
+#   2) degradasi delay + throttle lewat emulator console (VpnDegradedNetworkTest)
+# Emulator console TIDAK mendukung packet loss; loss tidak disimulasikan.
+# Workflow ini sengaja TIDAK dipanggil oleh publish-release.yml dan tidak menggantikan
+# vpn-integration.yml. Promosikan ke gate hanya setelah 5 run hijau berturut-turut.
 name: VPN network conditions (experimental)
 
 on:
@@ -20,7 +22,7 @@ concurrency:
 
 jobs:
   emulator:
-    name: Airplane mode, degradasi, Wi-Fi
+    name: Airplane mode, Wi-Fi, degradasi
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -61,11 +63,83 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          # adb root dibutuhkan agar `tc netem` dapat dipasang dari dalam tes.
-          script: >-
-            set +e; adb root; adb wait-for-device; mkdir -p build/vpn-conditions;
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnNetworkConditionTest;
-            result=$?; adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat.txt 2>&1; exit "$result"
+          script: |
+            set +e
+            mkdir -p build/vpn-conditions/results-conditions
+            cleanup() {
+              adb emu network delay none || true
+              adb emu network speed full || true
+            }
+            trap cleanup EXIT
+
+            # 1) airplane mode + Wi-Fi off/on
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnNetworkConditionTest
+            rc1=$?
+            adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat-conditions.txt 2>&1
+            cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml build/vpn-conditions/results-conditions/ 2>/dev/null || true
+
+            # 2) degradasi: delay + throttle (tanpa loss; emulator console tidak mendukung loss)
+            adb emu network delay 300
+            adb emu network speed 50:50
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnDegradedNetworkTest -Pandroid.testInstrumentationRunnerArguments.velumDegraded=true
+            rc2=$?
+            adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat-degraded.txt 2>&1
+            # Simpan hasil run 2 dulu: nama file hasil perangkat sama, jadi menyalin
+            # balik run 1 tanpa ini akan menimpa XML run 2.
+            mkdir -p build/vpn-conditions/results-degraded
+            cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml build/vpn-conditions/results-degraded/ 2>/dev/null || true
+            cp build/vpn-conditions/results-conditions/TEST-*.xml app/build/outputs/androidTest-results/connected/debug/ 2>/dev/null || true
+
+            if [ "$rc1" -ne 0 ] || [ "$rc2" -ne 0 ]; then
+              echo "::error::kondisi jaringan gagal (conditions=$rc1 degraded=$rc2)"
+              exit 1
+            fi
+            exit 0
+
+      - name: Reject skipped or failed instrumented tests
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = sorted(
+              glob.glob('build/vpn-conditions/results-conditions/TEST-*.xml')
+              + glob.glob('build/vpn-conditions/results-degraded/TEST-*.xml')
+          ) or sorted(glob.glob('app/build/outputs/androidTest-results/connected/debug/TEST-*.xml'))
+          if not files:
+              print('::error::tidak ada TEST-*.xml di androidTest-results')
+              sys.exit(1)
+          total = failures = errors = skipped = 0
+          seen = set()
+          for path in files:
+              root = ET.parse(path).getroot()
+              for tc in root.iter('testcase'):
+                  total += 1
+                  name = (tc.get('classname', '') + '#' + tc.get('name', '')).strip('#')
+                  if tc.find('failure') is not None:
+                      status = 'FAIL'; failures += 1
+                  elif tc.find('error') is not None:
+                      status = 'ERROR'; errors += 1
+                  elif tc.find('skipped') is not None:
+                      status = 'SKIP'; skipped += 1
+                  else:
+                      status = 'PASS'
+                  seen.add(name)
+                  print(f'{status} {name}')
+          print(f'total={total} failures={failures} errors={errors} skipped={skipped}')
+          if failures or errors or skipped:
+              print('::error::ada failure/error/skipped; skip tidak diterima')
+              sys.exit(1)
+          expected = {
+              'com.rollinkxx.velum.VpnNetworkConditionTest#airplaneModeToggleRecoversTunnel',
+              'com.rollinkxx.velum.VpnNetworkConditionTest#wifiToggleRecoversWhenWifiAvailable',
+              'com.rollinkxx.velum.VpnDegradedNetworkTest#degradedNetworkKeepsTunnelUpAndDnsWorks',
+          }
+          missing = expected - seen
+          if missing:
+              print('::error::skenario wajib tidak jalan: ' + ', '.join(sorted(missing)))
+              sys.exit(1)
+          PY
 
       - name: Upload network condition evidence
         if: always()
