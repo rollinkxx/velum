@@ -127,9 +127,11 @@
     </style>
 
     <style name="Velum.Text.Action">
-        <item name="android:textColor">?attr/velumOnAccent</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/obsidian_action_off_text</item>
+        <item name="android:textSize">12.5sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.16</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
@@ -413,8 +415,8 @@
     </style>
 
     <style name="Velum.Text.Action.FrontDepth">
-        <item name="android:textColor">?attr/velumOnAccent</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/fd_action_off_text</item>
+        <item name="android:textSize">13.5sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>

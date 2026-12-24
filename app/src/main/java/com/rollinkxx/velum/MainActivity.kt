@@ -357,7 +357,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         )
 
         actionButton.setBackgroundResource(palette.buttonBackground(phase, up))
-        actionButton.setTextColor(palette.actionText)
+        actionButton.setTextColor(palette.actionText(this, phase, up))
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
         actionButton.text = when (phase) {
             ConnectionUiState.CONNECTING -> getString(R.string.ui_status_connecting)

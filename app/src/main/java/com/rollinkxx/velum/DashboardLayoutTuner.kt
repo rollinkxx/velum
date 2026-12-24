@@ -1,9 +1,11 @@
 package com.rollinkxx.velum
 
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Space
+import kotlin.math.roundToInt
 
 /**
  * Memilih distribusi tinggi dashboard sesuai docs/layout-contract.md.
@@ -99,6 +101,14 @@ internal object DashboardLayoutTuner {
             row.layoutParams = params
         }
 
+        // V3-B: baseline memakai tinggi tema (56/60/58dp); mode kompak dibatasi
+        // 52dp agar tombol tetap ringkas di layar pendek / font besar.
+        val baseline = plan.cardWeight > 0f
+        val actionMin = resolveDimension(root, R.attr.velumActionMin)
+        val effectiveMin = if (baseline) actionMin else minOf(actionMin, (52 * density).roundToInt())
+        actionRow?.minimumHeight = effectiveMin
+        root.findViewById<View>(R.id.action)?.minimumHeight = effectiveMin
+
         console?.let { view ->
             val params = view.layoutParams as? LinearLayout.LayoutParams ?: return@let
             params.height = plan.consoleHeight
@@ -125,5 +135,11 @@ internal object DashboardLayoutTuner {
                 }
             }
         }
+    }
+
+    private fun resolveDimension(root: View, attr: Int): Int {
+        val value = TypedValue()
+        if (!root.context.theme.resolveAttribute(attr, value, true)) return 0
+        return TypedValue.complexToDimensionPixelSize(value.data, root.resources.displayMetrics)
     }
 }

@@ -12,14 +12,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Mengunci tiga lapis bayangan: rim terang, muka, sisi turunan muka yang gelap. */
+/** Mengunci tiga lapis bayangan: rim terang, muka, sisi ekstrusi yang berbeda dari muka. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ThemeDepthDrawableTest {
 
     @Test
-    fun coloredButtonsHaveLightRimAndDarkerDerivedSide() {
+    fun coloredButtonsHaveLightRimAndDistinctSide() {
         for (theme in AppTheme.entries) {
             val context = ThemeTestSupport.context(theme)
             val drawable = requireNotNull(context.getDrawable(ThemePalette.of(context).buttonConnected))
@@ -31,9 +31,11 @@ class ThemeDepthDrawableTest {
                 "$theme: rim harus lebih terang dari muka",
                 luminance(rim) > luminance(face)
             )
+            // V3-B: sisi ekstrusi adalah warna slab tersendiri (Obsidian lebih terang
+            // dari lak gelap), jadi yang diuji adalah perbedaan, bukan arah gelap.
             assertTrue(
-                "$theme: sisi kanan harus turunan muka yang lebih gelap",
-                luminance(side) < luminance(face) - 8
+                "$theme: sisi ekstrusi harus berbeda dari muka",
+                kotlin.math.abs(luminance(side) - luminance(face)) > 8
             )
         }
     }

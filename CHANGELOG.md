@@ -1,4 +1,18 @@
 # Changelog
+## 1.0.45 — 2026-12-23
+### Changed
+- Tombol power ketiga tema memakai desain V3-B. Obsidian: face lak gelap `#3B3226 -> #1C1813 -> #100D09`, seam emas 1dp, faset 45 derajat, core seam emas yang menjadi jade saat tersambung; tinggi 56dp, radius 12dp, ekstrusi 9/14. Hardware: panel metal dengan 4 sekrup, permukaan ribbed, bar LED tersegmen di strip bawah (`#C98A16` off, `#5BE08A` connected); tinggi 60dp, radius 11dp, ekstrusi 9/16. Front Depth: kertas bertumpuk `#FFFFFF -> #FAF3E6`, spine biru 4dp, tab indeks, garis emboss, tanda registrasi; tinggi 58dp, radius 11dp, ekstrusi 9/15.
+- Tinggi tombol diatur atribut baru `velumActionMin` per tema; mode kompak (360x640) membatasi tinggi ke 52dp.
+- Label tombol saat OFF menjadi "Aktifkan" (sebelumnya "Aktifkan Velum").
+- Warna teks tombol per state: Obsidian `#F4E5C2`/`#DFFFF6`, Front Depth `#1B2449`/`#14532D`, Hardware tetap `#F1F3F4`.
+- `ShadowKind.POWER` baru untuk tombol power; `ShadowKind.BUTTON` untuk Uji koneksi/Pengaturan/Setel ulang tidak berubah (7/13).
+### Tests
+- `DashboardThemeContractTest`: batas baris aksi baseline 52 -> 64dp (mengikuti `velumActionMin` + margin 4dp); mode kompak tetap 52dp.
+- `ThemeDepthDrawableTest`: sisi ekstrusi diuji sebagai warna slab yang berbeda dari muka (bukan harus lebih gelap), karena sisi Obsidian V3-B lebih terang dari lak.
+- `DashboardScreenshotRobolectricTest`: label tombol "Aktifkan".
+### Docs
+- `docs/layout-contract.md`: S1/P2 tinggi tombol V3-B dan batas kompak.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
 ## 1.0.44 — 2026-12-22
 ### Fixed
 - Dialog pemilih tema pada Front Depth tidak lagi menampilkan opsi putih di panel krem. Tiga style dialog kini menetapkan `android:textColorAlertDialogListItem` dan `textColorAlertDialogListItem` ke `fd_text`/`hw_text`/`prism_text`; warna judul, tombol, background, dan radio accent tidak berubah.

@@ -46,6 +46,8 @@
     <attr name="velumLedgerMin" format="dimension" />
     <attr name="velumQuickMin" format="dimension" />
     <attr name="velumResetMin" format="dimension" />
+    <!-- Tinggi minimum tombol power (V3-B) per tema. -->
+    <attr name="velumActionMin" format="dimension" />
     <!-- Kedalaman ekstrusi slab (bawah/kanan) untuk tema bertema depth. -->
     <attr name="velumDepthDown" format="dimension" />
     <attr name="velumDepthRight" format="dimension" />

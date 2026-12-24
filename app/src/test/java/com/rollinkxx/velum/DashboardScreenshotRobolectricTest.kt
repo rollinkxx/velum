@@ -69,7 +69,7 @@ class DashboardScreenshotRobolectricTest {
         val prefix = suffix
         render(root, out, prefix + "disconnected", ConnectionUiState.IDLE, false, "Tidak terlindungi", R.color.danger,
             "00:00", "otomatis", "Aktifkan Velum untuk melindungi koneksi Anda.", "SIAP DIAKTIFKAN", R.drawable.bg_pill_gold,
-            "Belum ada telemetri", "—", "—", "—", "—", "—", "Aktifkan Velum",
+            "Belum ada telemetri", "—", "—", "—", "—", "—", "Aktifkan",
             R.drawable.bg_power_button_off, 0f, 0f)
         render(root, out, prefix + "connecting", ConnectionUiState.CONNECTING, false, "Menyambung...", R.color.warning,
             "00:00", "mencari endpoint terbaik", "Mencari endpoint tercepat...", "MENUNGGU", R.drawable.bg_pill_gold,
@@ -160,7 +160,7 @@ class DashboardScreenshotRobolectricTest {
         (root.findViewById<View>(R.id.liveBarUp).layoutParams as LinearLayout.LayoutParams).weight = upWeight
         root.findViewById<Button>(R.id.action).apply {
             text = action
-            setTextColor(palette.actionText)
+            setTextColor(palette.actionText(context, phase, up))
             setBackgroundResource(palette.buttonBackground(phase, up))
         }
         // Telemetri tema Hardware Console 3D: LCD + VU ladder + dua chip ARUS DATA.

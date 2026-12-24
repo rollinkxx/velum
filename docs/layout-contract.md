@@ -218,8 +218,10 @@ T5 dan R5 pada 1.0.40.
 
 - S1. Mode baseline (layar >=780dp, font <=1.15): `cardStack` **dan** `liveCard`
   memakai `0dp + weight=1`; tidak ada `Space` berbobot. Baris aksi selalu
-  `wrap_content` tanpa weight sehingga tombol Putuskan kompak (minHeight 44dp,
-  terukur <=52dp di Robolectric).
+  `wrap_content` tanpa weight sehingga tombol Putuskan kompak (minHeight V3-B
+  per tema: Obsidian 56dp, Hardware 60dp, Front Depth 58dp; terukur <=64dp di
+  Robolectric, mengikuti `velumActionMin` + margin 4dp). Mode kompak membatasi
+  tinggi tombol ke <=52dp (2026-12-23, V3-B).
 - S2. Obsidian: grafik garis `0dp + weight=1` mengisi `liveCard`; karakter grafik
   besar dipertahankan.
 - S3. Front Depth: grafik garis `0dp + weight=1` mengisi `liveCard`; baris
@@ -255,8 +257,10 @@ tiga lapis. Aturan 1.0.41 tetap berlaku kecuali urutan blok pada S5.
   `actionRow` (tombol Putuskan) -> `quickActions` (Uji koneksi/Pengaturan) ->
   `reset` -> footer. Tombol power tidak boleh berada di atas kartu data.
 - P2. `actionRow` tetap `wrap_content` tanpa weight dan tombol `action` full
-  width, minHeight 44dp, teks center. `cardStack` menyerap sisa tinggi pada mode
-  baseline; quick actions tepat di bawah tombol power.
+  width, minHeight V3-B per tema (56/60/58dp), teks center. Baseline terukur
+  <=64dp (mengikuti `velumActionMin` + margin 4dp); mode kompak <=52dp
+  (2026-12-23, V3-B). `cardStack` menyerap sisa tinggi pada mode baseline;
+  quick actions tepat di bawah tombol power.
 - P3. Celah `cardStack` -> `actionRow` -> `quickActions` -> `reset` <=12dp pada
   360x800 font 1.0; tidak menggulir dan tidak clipping.
 - P4. Setiap panel, tombol, chip, pill, LCD, dan orb memakai tiga lapis:
