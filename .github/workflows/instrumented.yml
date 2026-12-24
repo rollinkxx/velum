@@ -76,7 +76,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: >-
-            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest,com.rollinkxx.velum.VpnNetworkConditionTest;
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.rollinkxx.velum.RealNetwork;
             mkdir -p app/build/outputs/ui-screenshots;
             adb pull /data/local/tmp/velum-disconnected.png app/build/outputs/ui-screenshots/disconnected.png || true;
             adb pull /data/local/tmp/velum-connecting.png app/build/outputs/ui-screenshots/connecting.png || true;

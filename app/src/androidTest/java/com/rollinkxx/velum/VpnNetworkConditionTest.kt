@@ -29,6 +29,7 @@ import java.util.UUID
  * Butuh emulator dengan `adb root` (untuk `tc`); bila tidak tersedia, tes di-skip
  * dengan asumsi terdokumentasi, bukan dinyatakan lulus.
  */
+@RealNetwork
 @RunWith(AndroidJUnit4::class)
 class VpnNetworkConditionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
