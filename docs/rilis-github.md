@@ -182,12 +182,14 @@ dari rilis publik sebelumnya. Bila lolos, APK diganti nama menjadi
 `Velum-X.Y.Z-<abi>.apk`, dilampirkan bersama `SHA256SUMS.txt`, dan release
 dipublikasikan (`-f publish=false` untuk berhenti di draft).
 
-`publish-release` menolak rilis bila salah satu dari tiga verifikasi berikut
+`publish-release` menolak rilis bila salah satu dari empat verifikasi berikut
 belum sukses pada SHA tag yang sama:
 
 - `Android tests (infrastructure)` — build, unit test, lint, dan instrumentasi emulator;
 - `VPN integration (real Cloudflare)` — registrasi WARP nyata, handshake WireGuard,
   route IPv4/IPv6, DNS, trace egress, dan pemeriksaan DNS canary;
+- `VPN network conditions` — airplane mode, Wi-Fi off/on, dan degradasi delay/throttle
+  hijau tanpa SKIP (dipromosikan 2026-12-24 setelah 5 run hijau berturut-turut);
 - `WireGuard AAR provenance` — AAR vendored identik byte-for-byte dengan upstream
   dan patch `GoBackend` yang diharapkan.
 

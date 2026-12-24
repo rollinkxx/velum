@@ -55,6 +55,7 @@ langsung harus dilaporkan sebagai GAGAL. Tidak boleh di-skip menjadi PASS.
 | API 24, 29, 35 | device-matrix | ya | run ID dan hasil per API |
 | ABI arm64-v8a, armeabi-v7a, x86_64 | build release | ya | artifact per ABI |
 | Wi-Fi pada emulator | VPN integration | ya | registrasi, handshake, trace |
+| Kondisi jaringan (airplane, Wi-Fi off/on, delay/throttle) | VPN network conditions | ya | run sukses tanpa SKIP pada SHA tag |
 | IPv4 dan IPv6 | VPN integration | ya | route dan trace dual-stack |
 | Tanpa konektivitas internet | uji perangkat manual | tidak | UI tidak crash; tunnel gagal dengan pesan yang sesuai |
 | UDP 2408 terblokir | jaringan/firewall uji | tidak | fallback port, handshake baru, atau gagal jelas |
@@ -101,9 +102,9 @@ Semua skenario manual yang belum dijalankan tetap menjadi risiko residual.
 ## 7. Aturan pelaporan
 
 - Setiap bukti harus mencantumkan commit SHA dan run ID.
-- Ketiga workflow wajib — Android tests (infrastructure), VPN integration
-  (real Cloudflare), dan WireGuard AAR provenance — harus sukses pada SHA tag yang
-  sama sebelum rilis.
+- Keempat workflow wajib — Android tests (infrastructure), VPN integration
+  (real Cloudflare), VPN network conditions, dan WireGuard AAR provenance — harus
+  sukses pada SHA tag yang sama sebelum rilis.
 - NOT RUN pada baris wajib bagian 1, 3, dan 6 memblokir rilis.
 - NOT RUN pada baris manual bagian 2, 4, dan 5 dicatat sebagai risiko residual.
 - Jangan menggunakan hasil leak-emulator/leak-lab versi sebelum v1.0.0 sebagai

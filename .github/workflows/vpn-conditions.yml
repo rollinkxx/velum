@@ -1,17 +1,18 @@
-# EKSPERIMENTAL — bukan gate rilis.
+# Gate rilis — dipromosikan 2026-12-24 setelah 5 run hijau berturut-turut tanpa SKIP.
 #
 # Skenario kondisi jaringan pada emulator:
 #   1) airplane mode + Wi-Fi off/on (VpnNetworkConditionTest)
 #   2) degradasi delay + throttle lewat emulator console (VpnDegradedNetworkTest)
 # Emulator console TIDAK mendukung packet loss; loss tidak disimulasikan.
-# Workflow ini sengaja TIDAK dipanggil oleh publish-release.yml dan tidak menggantikan
-# vpn-integration.yml. Promosikan ke gate hanya setelah 5 run hijau berturut-turut.
-name: VPN network conditions (experimental)
+# Workflow ini wajib untuk rilis: publish-release.yml menuntut run sukses pada SHA tag.
+name: VPN network conditions
 
 on:
   workflow_dispatch:
   schedule:
     - cron: "0 4 * * *"
+  push:
+    branches: ["main"]
 
 permissions:
   contents: read
