@@ -47,12 +47,16 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.44` (`versionCode=79`); dirilis sebagai `v1.0.44`.
-- Latest public release: `v1.0.44` (commit merge `063bdc939c1f2d7d5f8c56256b35591b5dc39e6b`,
-  tag `v1.0.44`, publish run `51245616357`). Gate rilis pada SHA tag: build
-  `51244685048`, infra `51244685758`, VPN integration `51244685098`, provenance AAR
-  `51244685046`, device matrix `51244685007`, CodeQL `51244684995`, dokumen
-  `51244685039`. Merge PR #210 (dialog Front Depth terbaca + chip tema 32dp).
+- Current source version: `1.0.45` (`versionCode=80`); dirilis sebagai `v1.0.45`.
+- Latest public release: `v1.0.45` (commit merge `e60c3c4bc00903a12a84e29762aa421c2691adb3`,
+  tag `v1.0.45`, publish run `51471000926`). Gate rilis pada SHA tag: build
+  `51469967504`, infra `51469967972`, VPN integration `51469967508`, provenance AAR
+  `51469967396`, device matrix `51469967522`, CodeQL `51469967410`, dokumen
+  `51469967416`. Merge PR #212 (tombol power 3D V3-B tiga tema, label "Aktifkan").
+  Gate PR #212 pada `a66793f`: build `51468509693`, infra `51468510237`, VPN
+  `51468509674`, device matrix `51468509639`, CodeQL `51468509651`, coverage
+  `51468509680`, instrumented `51468509776`, dokumen `51468509638`. APK ketiga ABI
+  cocok dengan `SHA256SUMS.txt`, signer `651e09a6…`, 6 pin.
   Gate PR #210 pada `da04e27`: build `51242597803`, infra `51242598269`, VPN
   `51242597857`, AAR `51243430842` (dispatch), device matrix `51242597791`,
   CodeQL `51242597770`, coverage `51242597785`, instrumented `51242597767`,
