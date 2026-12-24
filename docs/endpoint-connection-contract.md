@@ -1,4 +1,4 @@
-> **Kebijakan Velum 1.0.45:** aplikasi memakai registrasi consumer WARP dan hanya
+> **Kebijakan Velum 1.0.46:** aplikasi memakai registrasi consumer WARP dan hanya
 > memilih ingress consumer (IPv4 162.159.192.0/24 serta IPv6 consumer yang dipetakan
 > ke rentang itu). Ingress Cloudflare One/Zero Trust (162.159.193.0/24 dan
 > 2606:4700:100::/48) tidak dipakai untuk kredensial konsumen. Port utama UDP 2408;
@@ -70,7 +70,7 @@ Alamat engage.cloudflareclient.com merupakan endpoint konektivitas yang juga did
 3. Respons registrasi divalidasi. Data yang tidak lengkap atau endpoint tidak valid harus menyebabkan operasi berhenti dengan error yang jelas.
 4. Kredensial dan konfigurasi disimpan secara atomik di penyimpanan terenkripsi Android.
 5. Endpoint probe boleh mengurutkan kandidat berdasarkan RTT TCP, tetapi probe TCP 443 tidak membuktikan UDP WireGuard dapat lewat.
-6. GoBackend membangun interface VPN, default route IPv4 dan IPv6, resolver DNS, dan peer dengan public key hasil registrasi.
+6. GoBackend membangun interface VPN, default route IPv4 dan IPv6, resolver DNS, dan peer dengan public key hasil registrasi. Resolver DNS dalam tunnel adalah `1.1.1.1, 1.0.0.1, 9.9.9.9, 149.112.112.112` (Cloudflare + Quad9) agar query tetap berjalan bila salah satu penyedia anycast terganggu.
 7. Velum menunggu handshake WireGuard baru. Handshake yang lama tidak boleh mengesahkan sesi baru; status UP saja juga tidak cukup.
 8. Bila handshake gagal, state machine dapat mencoba fallback port/host yang dibatasi dan harus memverifikasi handshake untuk setiap kandidat.
 9. UI hanya menampilkan status tersambung sesudah handshake yang sesuai sesi baru terbukti.

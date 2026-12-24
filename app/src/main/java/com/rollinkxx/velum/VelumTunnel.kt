@@ -42,7 +42,7 @@ object VelumTunnel : Tunnel {
     private const val TAG = "Velum"
     private const val NAME = "velum"
     private const val MTU = 1280
-    private const val DNS = "1.1.1.1, 1.0.0.1"
+    internal const val DNS = "1.1.1.1, 1.0.0.1, 9.9.9.9, 149.112.112.112"
     private const val ALLOWED_IPS = "0.0.0.0/0, ::/0"
 
     @Volatile
@@ -210,6 +210,11 @@ object VelumTunnel : Tunnel {
         // dua notifikasi VPN; jangan membuat notifikasi kedua di sini.
         appContext?.let(StatusNotifier::hide)
         callback?.invoke(newState)
+        if (newState == Tunnel.State.UP) {
+            appContext?.let { TunnelHealthMonitor.start(it) }
+        } else {
+            TunnelHealthMonitor.stop()
+        }
         if (newState == Tunnel.State.DOWN) {
             val expected = expectedDownTransitions.consume()
             appContext?.let { ctx ->

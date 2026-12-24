@@ -1,7 +1,7 @@
-# Uji Perangkat Velum 1.0.45
+# Uji Perangkat Velum 1.0.46
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.45 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
+UI 1.0.46 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
 dengan aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2,
 kedalaman ekstrusi 13dp/7dp), **Obsidian Protocol** (orb kaca, grafik garis, kartu
 ARUS DATA + STATUS, kedalaman 14dp/8dp), dan **Front Depth (C)** (slab kertas
@@ -19,8 +19,8 @@ menghormati pengaturan reduced-motion.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.45-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.45 dan cocok dengan checksum
+  gunakan Velum-1.0.46-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.46 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi
@@ -65,6 +65,8 @@ menghormati pengaturan reduced-motion.
 | M35 | Amati offset bayangan kartu, tombol, chip, chip tema, dan orb pada ketiga tema. | Arah kanan-bawah jelas; kartu +24/+25dp, tombol +15/+23dp, chip +8/+12dp, chip tema/orb +4/+6dp; FRONT_DEPTH +2dp dan lebih gelap; blur tetap; teks/kontrol tidak tertutup bayangan; layout tidak bergeser. | NOT RUN |
 | M36 | Buka dialog tema pada Front Depth. | Opsi "Obsidian Protocol", "Hardware Console 3D", dan "Front Depth (C)" terbaca gelap di panel krem; kontras >=4.5:1; judul, tombol Batal, background, dan radio accent tidak berubah. | NOT RUN |
 | M37 | Amati chip tema pada 360x640 dan 360x800 font 1.3. | Label OBSIDIAN/HARDWARE 3D/FRONT DEPTH tidak terpotong dan tidak wrapping; tinggi visual <=32dp; area sentuh 48dp. | NOT RUN |
+| M38 | Biarkan tunnel tersambung >5 menit tanpa lalu lintas pada jaringan tervalidasi (perangkat tidak Doze). | Watchdog handshake memicu recovery sekali; handshake baru muncul; tidak ada loop recovery lebih cepat dari cooldown 120 dtk; tidak memicu saat Doze. | NOT RUN |
+| M39 | Putuskan/sambungkan Wi-Fi atau aktifkan airplane mode saat tunnel UP; uji captive portal (jaringan belum tervalidasi). | Tunnel memantul dan pulih; jaringan belum tervalidasi tidak memicu pantulan sampai tervalidasi; network VPN sendiri tidak memicu pantulan; backoff memakai jitter dan berlanjut ke retry lambat 300 dtk. | NOT RUN |
 
 ## Batas verifikasi
 
