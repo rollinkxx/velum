@@ -78,7 +78,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: >-
             ./gradlew --no-daemon --stacktrace
-            :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest
+            :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.rollinkxx.velum.VpnIntegrationTest,com.rollinkxx.velum.VpnNetworkConditionTest
 
       - name: Upload instrumented reports
         if: always()
