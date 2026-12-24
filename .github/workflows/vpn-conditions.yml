@@ -1,0 +1,80 @@
+# EKSPERIMENTAL — bukan gate rilis.
+#
+# Skenario kondisi jaringan (airplane mode, degradasi tc netem, Wi-Fi off/on) pada
+# emulator. Workflow ini sengaja TIDAK dipanggil oleh publish-release.yml dan tidak
+# menggantikan vpn-integration.yml. Promosikan ke gate hanya setelah 5 run hijau
+# berturut-turut pada commit yang relevan.
+name: VPN network conditions (experimental)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    name: Airplane mode, degradasi, Wi-Fi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: "platform-tools platforms;android-37.2 build-tools;36.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Verify KVM
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo "::error::/dev/kvm tidak tersedia"; exit 1; }
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Run network condition scenarios on Android emulator
+        timeout-minutes: 45
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          # adb root dibutuhkan agar `tc netem` dapat dipasang dari dalam tes.
+          script: >-
+            set +e; adb root; adb wait-for-device; mkdir -p build/vpn-conditions;
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnNetworkConditionTest;
+            result=$?; adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat.txt 2>&1; exit "$result"
+
+      - name: Upload network condition evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vpn-conditions-evidence
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            app/build/test-results/
+            build/vpn-conditions/
+          if-no-files-found: warn

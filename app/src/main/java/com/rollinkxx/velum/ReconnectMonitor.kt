@@ -27,7 +27,11 @@ import java.util.concurrent.TimeUnit
 object ReconnectMonitor {
     private const val TAG = "Velum"
     private const val DEBOUNCE_MS = 3000L
-    internal val BACKOFF_MS = longArrayOf(2000, 5000, 10000, 30000, 60000)
+    internal const val SLOW_RETRY_MS = 300_000L
+    internal val BACKOFF_MS = longArrayOf(2000, 5000, 10000, 30000, 60000, 120000, 300000)
+
+    /** Random untuk jitter backoff +-20%; dapat diinjeksi di test. */
+    @Volatile internal var random: java.util.Random = java.util.Random()
 
     @Volatile private var recoveryWorker: ExecutorService? = null
     @Volatile private var retryScheduler: ScheduledExecutorService? = null
@@ -36,6 +40,12 @@ object ReconnectMonitor {
     @Volatile private var activeRetry: ScheduledFuture<*>? = null
     @Volatile private var callback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var lastBounceMs = 0L
+    @Volatile private var appContext: Context? = null
+    @Volatile private var lastValidated = false
+
+    /** Backoff dengan jitter +-20% di sekitar nilai dasar. */
+    internal fun jittered(baseMs: Long): Long =
+        (baseMs * (0.8 + random.nextDouble() * 0.4)).toLong()
 
     /** Claim atomik: hanya satu recovery state machine boleh aktif. */
     private val bouncing = VelumRecoveryClaim()
@@ -79,10 +89,29 @@ object ReconnectMonitor {
     fun ensure(context: Context) {
         if (callback != null) return
         val app = context.applicationContext
+        appContext = app
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                if (!fromOwnTunnel(app, network)) scheduleBounce(app, "tersedia")
+                if (fromOwnTunnel(app, network)) return
+                val caps = cm.getNetworkCapabilities(network)
+                val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                lastValidated = validated
+                // T2: hanya bounce bila jaringan sudah tervalidasi; jika belum, tunggu
+                // onCapabilitiesChanged (mis. captive portal selesai login).
+                if (validated) scheduleBounce(app, "tersedia")
+            }
+
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                if (fromOwnTunnel(app, network)) return
+                val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                val prev = lastValidated
+                lastValidated = validated
+                if (NetworkTriggerPolicy.shouldBounce(prev, validated, false)) {
+                    scheduleBounce(app, if (validated) "validated" else "unvalidated")
+                }
             }
 
             override fun onLost(network: Network) {
@@ -127,6 +156,8 @@ object ReconnectMonitor {
             penjadwal = retryScheduler
             retryScheduler = null
             asyncConnection = null
+            appContext = null
+            lastValidated = false
             token = bouncing.currentToken()
         }
         if (cb != null) {
@@ -204,13 +235,26 @@ object ReconnectMonitor {
         false
     }
 
-    private fun scheduleBounce(app: Context, reason: String) {
+    private fun scheduleBounce(app: Context, reason: String) =
+        bounce(app, reason, respectDebounce = true)
+
+    /**
+     * Recovery yang diminta watchdog handshake (T1). Memakai claim/backoff yang sama
+     * dengan pantulan jaringan; debounce dilewati karena watchdog sudah punya cooldown
+     * sendiri (120 detik) dan claim tetap mencegah tumpang tindih.
+     */
+    fun requestRecovery(reason: String) {
+        val app = appContext ?: return
+        bounce(app, reason, respectDebounce = false)
+    }
+
+    private fun bounce(app: Context, reason: String, respectDebounce: Boolean) {
         if (VelumTunnel.state != com.wireguard.android.backend.Tunnel.State.UP) {
             recoverIfNeeded(app, VelumRecoveryDecision.Trigger.NETWORK)
             return
         }
         val now = SystemClock.elapsedRealtime()
-        if (now - lastBounceMs < DEBOUNCE_MS) return
+        if (respectDebounce && now - lastBounceMs < DEBOUNCE_MS) return
         val token = bouncing.tryClaim()
         if (token == 0L) return
         lastBounceMs = now
@@ -308,11 +352,16 @@ object ReconnectMonitor {
         index: Int,
         token: Long
     ) {
-        if (index >= BACKOFF_MS.size || VelumTunnel.intentStale(gen) || !wasUpSafe(app)) {
-            if (index >= BACKOFF_MS.size) {
-                VelumLog.w(TAG, "pantulan tunnel menyerah setelah ${BACKOFF_MS.size} percobaan")
-            }
+        if (VelumTunnel.intentStale(gen) || !wasUpSafe(app)) {
             releaseClaim(token)
+            return
+        }
+        if (index >= BACKOFF_MS.size) {
+            // Daftar backoff habis: jangan menyerah. Lepas claim lalu retry lambat
+            // tiap SLOW_RETRY_MS selama intent UP dan wasUp.
+            VelumLog.w(TAG, "backoff habis; beralih ke retry lambat tiap ${SLOW_RETRY_MS}ms")
+            releaseClaim(token)
+            scheduleSlowRetry(app, gen)
             return
         }
         try {
@@ -341,11 +390,8 @@ object ReconnectMonitor {
                                     lastBounceMs = SystemClock.elapsedRealtime()
                                     VelumLog.i(TAG, "pantulan tunnel berhasil")
                                     releaseClaim(token)
-                                } else if (index + 1 < BACKOFF_MS.size) {
-                                    scheduleBounceAttempt(app, prefs, gen, index + 1, token)
                                 } else {
-                                    VelumLog.w(TAG, "pantulan tunnel menyerah setelah ${BACKOFF_MS.size} percobaan")
-                                    releaseClaim(token)
+                                    scheduleBounceAttempt(app, prefs, gen, index + 1, token)
                                 }
                             }
                         } catch (e: Exception) {
@@ -354,11 +400,74 @@ object ReconnectMonitor {
                         }
                     }
                 },
-                BACKOFF_MS[index],
+                jittered(BACKOFF_MS[index]),
                 TimeUnit.MILLISECONDS
             )
         } catch (_: RejectedExecutionException) {
             releaseClaim(token)
+        }
+    }
+
+    /**
+     * Retry lambat setelah backoff habis. Claim hanya dipegang selama percobaan, sehingga
+     * callback jaringan tetap bisa memicu recovery lebih awal. Berhenti saat intent OFF
+     * atau wasUp false; berhenti saat tunnel kembali UP.
+     */
+    private fun scheduleSlowRetry(app: Context, gen: Int) {
+        if (VelumTunnel.intentStale(gen) || !wasUpSafe(app)) return
+        try {
+            activeRetry = retryScheduler().schedule(
+                {
+                    submit {
+                        if (VelumTunnel.intentStale(gen) || !wasUpSafe(app)) return@submit
+                        val token = bouncing.tryClaim()
+                        if (token == 0L) {
+                            // Recovery lain sedang berjalan; coba lagi nanti.
+                            scheduleSlowRetry(app, gen)
+                            return@submit
+                        }
+                        try {
+                            VelumTunnel.refreshState(app)
+                            if (VelumTunnel.state == com.wireguard.android.backend.Tunnel.State.UP) {
+                                releaseClaim(token)
+                                return@submit
+                            }
+                            val prefs = try {
+                                Prefs.of(app)
+                            } catch (e: Exception) {
+                                VelumLog.w(TAG, "retry lambat dibatalkan: penyimpanan tidak tersedia", e)
+                                releaseClaim(token)
+                                return@submit
+                            }
+                            EndpointProbe.refresh(prefs)
+                            activeConnection = connection().reconnect(
+                                context = app,
+                                prefs = prefs,
+                                maxWaitMs = VelumEndpointFallback.VERIFIED_HANDSHAKE_WAIT_MS,
+                                externallyCancelled = { VelumTunnel.intentStale(gen) }
+                            ) { connected ->
+                                activeConnection = null
+                                if (connected && !VelumTunnel.intentStale(gen)) {
+                                    lastBounceMs = SystemClock.elapsedRealtime()
+                                    VelumLog.i(TAG, "retry lambat berhasil")
+                                    releaseClaim(token)
+                                } else {
+                                    releaseClaim(token)
+                                    scheduleSlowRetry(app, gen)
+                                }
+                            }
+                        } catch (e: Exception) {
+                            VelumLog.w(TAG, "retry lambat gagal dimulai", e)
+                            releaseClaim(token)
+                            scheduleSlowRetry(app, gen)
+                        }
+                    }
+                },
+                SLOW_RETRY_MS,
+                TimeUnit.MILLISECONDS
+            )
+        } catch (_: RejectedExecutionException) {
+            // Scheduler sudah mati (stop); tidak ada yang perlu dijadwalkan.
         }
     }
 }

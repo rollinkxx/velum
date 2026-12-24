@@ -1,4 +1,20 @@
 # Changelog
+## 1.0.46 — 2026-12-23
+### Fixed
+- Faset Obsidian V3-B tidak lagi tergambar sebagai dua lingkaran terang. Dua item 24dp radius 12dp diganti vector segitiga 45 derajat (`bg_power_facet_tl.xml`, `bg_power_facet_tr.xml`, putih 18%) di keempat drawable `bg_power_button_b_*`.
+### Added
+- T1 watchdog handshake: `TunnelHealthPolicy` (murni) + `TunnelHealthMonitor` (thread daemon, cek tiap 30 dtk selama tunnel UP). Memicu `ReconnectMonitor.requestRecovery` bila handshake basi >300 dtk, jaringan tervalidasi, tidak Doze, dan cooldown recovery >120 dtk. Tanpa wakelock.
+- T2 validasi jaringan: `ReconnectMonitor` menambah `onCapabilitiesChanged`; perubahan `validated` memicu pantulan (debounce tetap), network VPN sendiri diabaikan. `onAvailable` hanya memantul bila sudah tervalidasi. Policy murni `NetworkTriggerPolicy`.
+- T3 backoff lebih panjang + jitter: `BACKOFF_MS = [2000,5000,10000,30000,60000,120000,300000]`, jitter +-20% (Random dapat diinjeksi), dan retry lambat tiap 300 dtk setelah daftar habis selama intent UP/wasUp.
+- T4 DNS fallback: resolver tunnel `1.1.1.1, 1.0.0.1, 9.9.9.9, 149.112.112.112` (Cloudflare + Quad9).
+- Workflow eksperimental `.github/workflows/vpn-conditions.yml` + `VpnNetworkConditionTest` (airplane mode, degradasi `tc netem`, Wi-Fi off/on). Bukan gate rilis.
+### Tests
+- Baru: `TunnelHealthPolicyTest`, `NetworkTriggerPolicyTest`, `VelumTunnelDnsTest`.
+- `ReconnectMonitorRetryTest` disesuaikan: 7 tahap backoff (bukan 5), batas jitter +-20%, interval retry lambat 300 dtk. Alasan: spesifikasi T3 berubah.
+### Docs
+- `docs/endpoint-connection-contract.md`: resolver DNS dalam tunnel dan alasannya.
+- `docs/uji-perangkat.md`: baris uji watchdog dan kondisi jaringan.
+- Tidak ada perubahan pada `vpn-integration.yml`, `build.yml`, atau `publish-release.yml`.
 ## 1.0.45 — 2026-12-23
 ### Changed
 - Tombol power ketiga tema memakai desain V3-B. Obsidian: face lak gelap `#3B3226 -> #1C1813 -> #100D09`, seam emas 1dp, faset 45 derajat, core seam emas yang menjadi jade saat tersambung; tinggi 56dp, radius 12dp, ekstrusi 9/14. Hardware: panel metal dengan 4 sekrup, permukaan ribbed, bar LED tersegmen di strip bawah (`#C98A16` off, `#5BE08A` connected); tinggi 60dp, radius 11dp, ekstrusi 9/16. Front Depth: kertas bertumpuk `#FFFFFF -> #FAF3E6`, spine biru 4dp, tab indeks, garis emboss, tanda registrasi; tinggi 58dp, radius 11dp, ekstrusi 9/15.
