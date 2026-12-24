@@ -168,9 +168,11 @@
   `ui-screenshots` pada run build. Verifikasi perangkat fisik/OEM tetap
   **NOT VERIFIED**.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
-  `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
-  (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan
-  `WireGuard AAR provenance` (komposisi AAR vs upstream + patch).
+  `VPN integration (real Cloudflare)`, `VPN network conditions` (airplane/Wi-Fi/
+  delay-throttle, tanpa SKIP; dipromosikan 2026-12-24 setelah 5 run hijau),
+  `Android device compatibility matrix` (API 24/29/35), CodeQL, `dokumen`,
+  `VelumAarProvenanceTest` (checksum AAR), dan `WireGuard AAR provenance`
+  (komposisi AAR vs upstream + patch).
 - Workflow `leak-lab.yml`, `leak-emulator.yml`, dan `leak-real.yml` **dihapus**
   pada v1.0.0. `tools/leak-lab` dan skrip leak-emulator/real adalah arsip historis,
   bukan gate aktif.
@@ -218,6 +220,9 @@
 - Workflow ini berjalan pada PR ke `main`, push ke `main`, dan manual.
   `publish-release.yml` menolak rilis bila tidak ada run gate sukses untuk
   commit tag.
+- `VPN network conditions` (`.github/workflows/vpn-conditions.yml`) wajib sukses
+  pada SHA tag yang sama: airplane mode, Wi-Fi off/on, dan degradasi delay/throttle
+  harus hijau tanpa SKIP. Dipromosikan 2026-12-24 setelah 5 run hijau berturut-turut.
 - Jangan memakai pengujian lokal sebagai bukti merge/rilis; gunakan runner
   GitHub Actions.
 - **Matriks pra-rilis wajib**: sebelum setiap rilis APK, jalankan
