@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wireguard.android.backend.Tunnel
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -58,38 +59,49 @@ class VpnDozeConditionTest {
 
     @Test
     fun dozeDoesNotBreakTunnelOrFightSystem() {
-        val pkg = context.packageName
-        val attempts = listOf(
-            "dumpsys deviceidle force-idle",
-            "cmd deviceidle force-idle",
-            "am set-inactive $pkg true"
-        )
+        val beforeHandshake = VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
+        val beforeUpSince = VelumTunnel.upSinceElapsedMs
+        assertTrue("tunnel harus UP sebelum Doze", beforeUpSince > 0L)
         val outputs = StringBuilder()
-        var forced = false
-        for (command in attempts) {
-            val out = shell(command)
-            outputs.append("$ ").append(command).append('\n').append(out).append('\n')
-            if (isIdle()) {
-                forced = true
-                break
+        try {
+            // Emulator dianggap charging dan DeviceIdleController belum aktif; siapkan dulu.
+            outputs.append(run("dumpsys battery unplug"))
+            outputs.append(run("dumpsys deviceidle enable all"))
+            outputs.append(run("input keyevent 26"))
+            outputs.append(run("dumpsys deviceidle force-idle"))
+            if (!isIdle()) {
+                fail("tidak dapat memaksa Doze; output perintah:\n$outputs")
             }
-        }
-        if (!forced) {
-            fail("tidak dapat memaksa Doze; output perintah:\n$outputs")
-        }
 
-        Thread.sleep(90_000)
-        assertTrue("Tunnel turun saat Doze", VelumTunnel.state == Tunnel.State.UP)
-
-        shell("dumpsys deviceidle unforce")
-        shell("cmd deviceidle unforce")
-        shell("am set-inactive $pkg false")
+            Thread.sleep(90_000)
+            assertTrue("Tunnel turun saat Doze", VelumTunnel.state == Tunnel.State.UP)
+            assertEquals(
+                "upSince berubah: ada recovery paksa saat Doze",
+                beforeUpSince,
+                VelumTunnel.upSinceElapsedMs
+            )
+            assertEquals(
+                "handshake berubah: watchdog memicu recovery saat Doze",
+                beforeHandshake,
+                VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
+            )
+        } finally {
+            run("dumpsys deviceidle unforce")
+            run("dumpsys deviceidle disable all")
+            run("dumpsys battery reset")
+            run("input keyevent 26")
+        }
         assertTrue("Tunnel turun setelah keluar Doze", VelumTunnel.state == Tunnel.State.UP)
     }
 
+    private fun run(command: String): String {
+        val out = shell(command)
+        return "$ $command\n$out\n"
+    }
+
     private fun isIdle(): Boolean {
-        val dump = shell("dumpsys deviceidle")
-        return dump.contains("mState=IDLE") || dump.contains("forced in to idle", ignoreCase = true)
+        if (shell("dumpsys deviceidle get deep").trim().equals("IDLE", ignoreCase = true)) return true
+        return shell("dumpsys deviceidle").contains("mState=IDLE")
     }
 
     private fun connect() {
