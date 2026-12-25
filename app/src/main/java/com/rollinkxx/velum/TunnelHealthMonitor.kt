@@ -69,32 +69,30 @@ object TunnelHealthMonitor {
             }
             val epochMs = System.currentTimeMillis()
             val elapsedMs = SystemClock.elapsedRealtime()
-            if (prevEpochMs != 0L &&
-                TunnelHealthPolicy.clockJumped(prevEpochMs, prevElapsedMs, epochMs, elapsedMs)
-            ) {
-                VelumLog.w(TAG, "watchdog: lompatan jam terdeteksi, lewati tick")
-                lastRecoveryMs = epochMs
-                prevEpochMs = epochMs
-                prevElapsedMs = elapsedMs
-                return
-            }
+            val action = TunnelHealthPolicy.evaluate(
+                nowEpochMs = epochMs,
+                nowElapsedMs = elapsedMs,
+                prevEpochMs = prevEpochMs,
+                prevElapsedMs = prevElapsedMs,
+                latestHandshakeMs = VelumTunnel.traffic(app)?.latestHandshakeMs ?: 0L,
+                tunnelUp = VelumTunnel.state == Tunnel.State.UP,
+                networkValidated = networkValidated(app),
+                deviceIdle = deviceIdle(app),
+                lastRecoveryMs = lastRecoveryMs
+            )
             prevEpochMs = epochMs
             prevElapsedMs = elapsedMs
-            val latest = VelumTunnel.traffic(app)?.latestHandshakeMs ?: 0L
-            val validated = networkValidated(app)
-            val idle = deviceIdle(app)
-            if (TunnelHealthPolicy.shouldRecover(
-                    nowMs = epochMs,
-                    latestHandshakeMs = latest,
-                    tunnelUp = VelumTunnel.state == Tunnel.State.UP,
-                    networkValidated = validated,
-                    deviceIdle = idle,
-                    lastRecoveryMs = lastRecoveryMs
-                )
-            ) {
-                lastRecoveryMs = epochMs
-                VelumLog.w(TAG, "watchdog: handshake basi, meminta recovery")
-                ReconnectMonitor.requestRecovery("watchdog-handshake")
+            when (action) {
+                TunnelHealthPolicy.HealthAction.SKIP_CLOCK_JUMP -> {
+                    VelumLog.w(TAG, "watchdog: lompatan jam terdeteksi, lewati tick")
+                    lastRecoveryMs = epochMs
+                }
+                TunnelHealthPolicy.HealthAction.RECOVER -> {
+                    lastRecoveryMs = epochMs
+                    VelumLog.w(TAG, "watchdog: handshake basi, meminta recovery")
+                    ReconnectMonitor.requestRecovery("watchdog-handshake")
+                }
+                TunnelHealthPolicy.HealthAction.NONE -> Unit
             }
         } catch (e: Exception) {
             // Satu kegagalan tidak boleh mematikan watchdog; cek berikutnya tetap jalan.
