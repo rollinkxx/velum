@@ -47,9 +47,20 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.45` (`versionCode=80`); dirilis sebagai `v1.0.45`.
-- Latest public release: `v1.0.45` (commit merge `e60c3c4bc00903a12a84e29762aa421c2691adb3`,
-  tag `v1.0.45`, publish run `51471000926`). Gate rilis pada SHA tag: build
+- Current source version: `1.0.47` (`versionCode=82`); dirilis sebagai `v1.0.47`.
+- Latest public release: `v1.0.47` (commit merge `548a52f3982af6af806199c2befe6612d8f66d29`,
+  tag `v1.0.47`, publish run `51745351325`). Gate rilis pada SHA tag: build
+  `51744373591`, infra `51744374096`, VPN integration `51744373575`, kondisi jaringan
+  `51744373539`, provenance AAR `51744373546`, device matrix `51744373609`, CodeQL
+  `51744373559`, dokumen `51744373565`. Merge PR #218 (D-01, D-04, skenario Doze).
+  APK ketiga ABI cocok dengan `SHA256SUMS.txt`, `versionCode=82`, signer `651e09a6…`, 6 pin.
+- Rilis `v1.0.46` (merge `ebacac7b3adaf41a68df563298a502a443f01bd7`, publish run
+  `51655569445`): gate build `51654482750`, infra `51654483140`, VPN `51654482689`,
+  kondisi jaringan `51655785057`, AAR `51654482650`, device matrix `51654482682`,
+  CodeQL `51654482740`, dokumen `51654482726`. Isi: faset Obsidian, watchdog handshake,
+  recovery jaringan tervalidasi, backoff panjang, DNS fallback.
+- Rilis `v1.0.45` (riwayat): commit merge `e60c3c4bc00903a12a84e29762aa421c2691adb3`,
+  tag `v1.0.45`, publish run `51471000926`. Gate rilis pada SHA tag: build
   `51469967504`, infra `51469967972`, VPN integration `51469967508`, provenance AAR
   `51469967396`, device matrix `51469967522`, CodeQL `51469967410`, dokumen
   `51469967416`. Merge PR #212 (tombol power 3D V3-B tiga tema, label "Aktifkan").
