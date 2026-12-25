@@ -59,7 +59,9 @@ class VpnDozeConditionTest {
 
     @Test
     fun dozeDoesNotBreakTunnelOrFightSystem() {
-        val beforeHandshake = VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
+        // Handshake WireGuard dapat berubah karena rekey/keepalive normal; itu BUKAN bukti
+        // watchdog bekerja. Bukti "tidak melawan sistem" = state UP sepanjang jendela +
+        // tidak ada log watchdog + sesi tidak di-reset (upSince tetap).
         val beforeUpSince = VelumTunnel.upSinceElapsedMs
         assertTrue("tunnel harus UP sebelum Doze", beforeUpSince > 0L)
         val outputs = StringBuilder()
@@ -72,18 +74,29 @@ class VpnDozeConditionTest {
             if (!isIdle()) {
                 fail("tidak dapat memaksa Doze; output perintah:\n$outputs")
             }
+            assertTrue("Doze tidak aktif di awal jendela", deepIdle())
+            assertTrue("Tunnel tidak UP di awal jendela Doze", VelumTunnel.state == Tunnel.State.UP)
 
-            Thread.sleep(90_000)
-            assertTrue("Tunnel turun saat Doze", VelumTunnel.state == Tunnel.State.UP)
+            shell("logcat -c")
+
+            Thread.sleep(45_000)
+            assertTrue("Tunnel tidak UP di tengah jendela Doze", VelumTunnel.state == Tunnel.State.UP)
+
+            Thread.sleep(45_000)
+            assertTrue("Tunnel tidak UP di akhir jendela Doze", VelumTunnel.state == Tunnel.State.UP)
+            assertTrue("Doze tidak aktif di akhir jendela", deepIdle())
+
+            val watchdogLine = shell("logcat -d -s Velum:W")
+                .lineSequence()
+                .firstOrNull { it.contains("watchdog: handshake basi") }
+            if (watchdogLine != null) {
+                fail("watchdog memicu recovery saat Doze: $watchdogLine")
+            }
+
             assertEquals(
-                "upSince berubah: ada recovery paksa saat Doze",
+                "sesi di-reset saat Doze (upSince berubah)",
                 beforeUpSince,
                 VelumTunnel.upSinceElapsedMs
-            )
-            assertEquals(
-                "handshake berubah: watchdog memicu recovery saat Doze",
-                beforeHandshake,
-                VelumTunnel.traffic(context)?.latestHandshakeMs ?: 0L
             )
         } finally {
             run("dumpsys deviceidle unforce")
@@ -100,9 +113,12 @@ class VpnDozeConditionTest {
     }
 
     private fun isIdle(): Boolean {
-        if (shell("dumpsys deviceidle get deep").trim().equals("IDLE", ignoreCase = true)) return true
+        if (deepIdle()) return true
         return shell("dumpsys deviceidle").contains("mState=IDLE")
     }
+
+    private fun deepIdle(): Boolean =
+        shell("dumpsys deviceidle get deep").trim().equals("IDLE", ignoreCase = true)
 
     private fun connect() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
