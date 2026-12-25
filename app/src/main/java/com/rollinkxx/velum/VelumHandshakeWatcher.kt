@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 class VelumHandshakeWatcher(
     private val scheduler: ScheduledExecutorService,
     private val nowMs: () -> Long = { SystemClock.elapsedRealtime() },
+    private val nowEpochMs: () -> Long = { System.currentTimeMillis() },
     private val pollIntervalMs: Long = DEFAULT_POLL_INTERVAL_MS
 ) {
     init {
@@ -114,7 +115,9 @@ class VelumHandshakeWatcher(
             }
 
             val handshakeMs = runCatching { probe.latestHandshakeMs() }.getOrNull()
-            if (handshakeMs != null && handshakeMs > baselineHandshakeMs) {
+            if (handshakeMs != null &&
+                VelumConnectionContract.isFreshHandshake(handshakeMs, baselineHandshakeMs, nowEpochMs())
+            ) {
                 finish(true)
                 return@check
             }

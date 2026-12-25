@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -17,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Mengunci dashboard referensi: portrait tetap, tanpa scroll, satu aksi di bawah. */
+/** Mengunci dashboard referensi: portrait dengan scroll adaptif, satu aksi di bawah. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityLayoutTest {
 
@@ -40,8 +39,8 @@ class MainActivityLayoutTest {
                     aktivitas.resources.configuration.orientation
                 )
                 val root = aktivitas.findViewById<View>(R.id.root)
-                assertTrue(root is LinearLayout)
-                assertFalse(root is ScrollView)
+                assertTrue(root is ScrollView)
+                assertTrue((root as ScrollView).isFillViewport)
 
                 val semuaTombol = tombol(aktivitas.window.decorView)
                 assertEquals(1, semuaTombol.size)
@@ -70,7 +69,6 @@ class MainActivityLayoutTest {
                 assertNotNull(aktivitas.findViewById<View>(R.id.liveBarDown))
                 assertNotNull(aktivitas.findViewById<View>(R.id.liveBarUp))
                 assertNotNull(aktivitas.findViewById<View>(R.id.trafficGraph))
-                assertNotNull(aktivitas.findViewById<TextView>(R.id.liveStateLabel))
                 assertNotNull(aktivitas.findViewById<View>(R.id.testAction))
                 assertNotNull(aktivitas.findViewById<View>(R.id.settingsAction))
 
@@ -78,16 +76,24 @@ class MainActivityLayoutTest {
         }
     }
 
+    /** Bar laju hanya ada pada tema Obsidian; tema Hardware memakai VU ladder. */
     @Test
     fun rateBarTetapDiDalamKartuLive() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            scenario.onActivity { activity ->
-                val live = activity.findViewById<View>(R.id.liveCard) as ViewGroup
-                val bar = activity.findViewById<View>(R.id.liveBar)
-                assertTrue(bar.width > 0)
-                assertTrue("bar bottom=${bar.bottom}, live height=${live.height}", bar.bottom <= live.height)
+        val prefs = Prefs.of(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original = prefs.theme
+        prefs.theme = AppTheme.OBSIDIAN
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val live = activity.findViewById<View>(R.id.liveCard) as ViewGroup
+                    val bar = activity.findViewById<View>(R.id.liveBar)
+                    assertTrue(bar.width > 0)
+                    assertTrue("bar bottom=${bar.bottom}, live height=${live.height}", bar.bottom <= live.height)
+                }
             }
+        } finally {
+            prefs.theme = original
         }
     }
 
@@ -112,6 +118,42 @@ class MainActivityLayoutTest {
                     assertEquals("diagnostic line $line must not be ellipsized", 0, layout.getEllipsisCount(line))
                 }
             }
+        }
+    }
+
+    @Test
+    fun frontDepthBaselineTidakMenggulirDi360x800() {
+        val prefs = Prefs.of(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original = prefs.theme
+        try {
+            prefs.theme = AppTheme.FRONT_DEPTH
+            ActivityScenario.launch(MainActivity::class.java).use { skenario ->
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                skenario.onActivity { aktivitas ->
+                    val akar = aktivitas.findViewById<ScrollView>(R.id.root)
+                    val density = aktivitas.resources.displayMetrics.density
+                    val lebar = (360 * density).toInt()
+                    val tinggi = (800 * density).toInt()
+                    akar.measure(
+                        View.MeasureSpec.makeMeasureSpec(lebar, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(tinggi, View.MeasureSpec.EXACTLY)
+                    )
+                    akar.layout(0, 0, lebar, tinggi)
+                    val konten = akar.getChildAt(0)
+                    assertTrue(
+                        "C 360x800 font 1.0 tidak boleh menggulir: konten=${konten.height} root=${akar.height}",
+                        konten.height <= akar.height + 1
+                    )
+                    assertEquals(View.GONE, aktivitas.findViewById<View>(R.id.ledgerMeta).visibility)
+                    assertEquals(View.VISIBLE, aktivitas.findViewById<View>(R.id.arusRow).visibility)
+                    assertEquals(View.GONE, aktivitas.findViewById<View>(R.id.statusIcon).visibility)
+                    val grafik = aktivitas.findViewById<View>(R.id.trafficGraph)
+                    assertEquals(View.VISIBLE, grafik.visibility)
+                    assertTrue("grafik C harus terlihat", grafik.height > 0)
+                }
+            }
+        } finally {
+            prefs.theme = original
         }
     }
 }

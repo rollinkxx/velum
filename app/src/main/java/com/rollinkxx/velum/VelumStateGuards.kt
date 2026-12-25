@@ -24,9 +24,3 @@ internal class ExpectedDownTransitions {
 
     internal fun pendingCount(): Int = count.get()
 }
-
-/** Pure UI decision used when traffic resumes after a stale-connection warning. */
-internal object VelumTrafficDecision {
-    fun trafficResumed(rxBytes: Long, lastRxBytes: Long, txBytes: Long, lastTxBytes: Long): Boolean =
-        rxBytes != lastRxBytes || txBytes != lastTxBytes
-}

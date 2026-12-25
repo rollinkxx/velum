@@ -167,7 +167,11 @@ object EndpointProbe {
     fun refreshCandidates(prefs: Prefs) {
         try {
             if (System.currentTimeMillis() - prefs.dohCandidatesAt < DOH_FRESH_MS) return
-            val ips = fetchDohAddresses().filter(VelumFormat::isIpLiteral).distinct().take(VelumDoh.MAX_STORED)
+            val ips = fetchDohAddresses()
+                .filter(VelumFormat::isIpLiteral)
+                .filter(VelumProbePolicy::isWarpIngressHost)
+                .distinct()
+                .take(VelumDoh.MAX_STORED)
             if (ips.isEmpty()) return // gagal total: pertahankan daftar lama/statis
             prefs.dohCandidates = ips.joinToString(",")
             prefs.dohCandidatesAt = System.currentTimeMillis()

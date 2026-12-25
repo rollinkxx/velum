@@ -20,6 +20,5 @@
     <dimen name="hero_action_height">58dp</dimen>
     <dimen name="hero_action_orb_size">64dp</dimen>
     <dimen name="hero_action_top_margin">6dp</dimen>
-    <dimen name="prism_live_height">270dp</dimen>
     <dimen name="prism_ledger_height">84dp</dimen>
 </resources>

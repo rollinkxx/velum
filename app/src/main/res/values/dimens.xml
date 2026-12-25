@@ -31,4 +31,11 @@
     <!-- Batas tinggi panel agar telemetri tidak mendominasi layar tinggi. -->
     <dimen name="prism_live_height">128dp</dimen>
     <dimen name="prism_ledger_height">84dp</dimen>
+    <!-- Hardware Console 3D (C2): kartu PEMAKAIAN DATA 104dp, quick 54dp, reset 50dp. -->
+    <dimen name="console_live_height">150dp</dimen>
+    <dimen name="console_ledger_height">104dp</dimen>
+    <dimen name="console_quick_height">54dp</dimen>
+    <dimen name="console_reset_height">50dp</dimen>
+    <dimen name="console_quick_gap">9dp</dimen>
+    <dimen name="console_pad_h">12dp</dimen>
 </resources>

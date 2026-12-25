@@ -1,4 +1,346 @@
 # Changelog
+## 1.0.46 — 2026-12-23
+### Fixed
+- Faset Obsidian V3-B tidak lagi tergambar sebagai dua lingkaran terang. Dua item 24dp radius 12dp diganti vector segitiga 45 derajat (`bg_power_facet_tl.xml`, `bg_power_facet_tr.xml`, putih 18%) di keempat drawable `bg_power_button_b_*`.
+### Added
+- T1 watchdog handshake: `TunnelHealthPolicy` (murni) + `TunnelHealthMonitor` (thread daemon, cek tiap 30 dtk selama tunnel UP). Memicu `ReconnectMonitor.requestRecovery` bila handshake basi >300 dtk, jaringan tervalidasi, tidak Doze, dan cooldown recovery >120 dtk. Tanpa wakelock.
+- T2 validasi jaringan: `ReconnectMonitor` menambah `onCapabilitiesChanged`; perubahan `validated` memicu pantulan (debounce tetap), network VPN sendiri diabaikan. `onAvailable` hanya memantul bila sudah tervalidasi. Policy murni `NetworkTriggerPolicy`.
+- T3 backoff lebih panjang + jitter: `BACKOFF_MS = [2000,5000,10000,30000,60000,120000,300000]`, jitter +-20% (Random dapat diinjeksi), dan retry lambat tiap 300 dtk setelah daftar habis selama intent UP/wasUp.
+- T4 DNS fallback: resolver tunnel `1.1.1.1, 1.0.0.1, 9.9.9.9, 149.112.112.112` (Cloudflare + Quad9).
+- Workflow eksperimental `.github/workflows/vpn-conditions.yml` + `VpnNetworkConditionTest` (airplane mode, degradasi `tc netem`, Wi-Fi off/on). Bukan gate rilis.
+### Tests
+- Baru: `TunnelHealthPolicyTest`, `NetworkTriggerPolicyTest`, `VelumTunnelDnsTest`.
+- `ReconnectMonitorRetryTest` disesuaikan: 7 tahap backoff (bukan 5), batas jitter +-20%, interval retry lambat 300 dtk. Alasan: spesifikasi T3 berubah.
+### Docs
+- `docs/endpoint-connection-contract.md`: resolver DNS dalam tunnel dan alasannya.
+- `docs/uji-perangkat.md`: baris uji watchdog dan kondisi jaringan.
+- Tidak ada perubahan pada `vpn-integration.yml`, `build.yml`, atau `publish-release.yml`.
+## 1.0.45 — 2026-12-23
+### Changed
+- Tombol power ketiga tema memakai desain V3-B. Obsidian: face lak gelap `#3B3226 -> #1C1813 -> #100D09`, seam emas 1dp, faset 45 derajat, core seam emas yang menjadi jade saat tersambung; tinggi 56dp, radius 12dp, ekstrusi 9/14. Hardware: panel metal dengan 4 sekrup, permukaan ribbed, bar LED tersegmen di strip bawah (`#C98A16` off, `#5BE08A` connected); tinggi 60dp, radius 11dp, ekstrusi 9/16. Front Depth: kertas bertumpuk `#FFFFFF -> #FAF3E6`, spine biru 4dp, tab indeks, garis emboss, tanda registrasi; tinggi 58dp, radius 11dp, ekstrusi 9/15.
+- Tinggi tombol diatur atribut baru `velumActionMin` per tema; mode kompak (360x640) membatasi tinggi ke 52dp.
+- Label tombol saat OFF menjadi "Aktifkan" (sebelumnya "Aktifkan Velum").
+- Warna teks tombol per state: Obsidian `#F4E5C2`/`#DFFFF6`, Front Depth `#1B2449`/`#14532D`, Hardware tetap `#F1F3F4`.
+- `ShadowKind.POWER` baru untuk tombol power; `ShadowKind.BUTTON` untuk Uji koneksi/Pengaturan/Setel ulang tidak berubah (7/13).
+### Tests
+- `DashboardThemeContractTest`: batas baris aksi baseline 52 -> 64dp (mengikuti `velumActionMin` + margin 4dp); mode kompak tetap 52dp.
+- `ThemeDepthDrawableTest`: sisi ekstrusi diuji sebagai warna slab yang berbeda dari muka (bukan harus lebih gelap), karena sisi Obsidian V3-B lebih terang dari lak.
+- `DashboardScreenshotRobolectricTest`: label tombol "Aktifkan".
+### Docs
+- `docs/layout-contract.md`: S1/P2 tinggi tombol V3-B dan batas kompak.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
+## 1.0.44 — 2026-12-22
+### Fixed
+- Dialog pemilih tema pada Front Depth tidak lagi menampilkan opsi putih di panel krem. Tiga style dialog kini menetapkan `android:textColorAlertDialogListItem` dan `textColorAlertDialogListItem` ke `fd_text`/`hw_text`/`prism_text`; warna judul, tombol, background, dan radio accent tidak berubah.
+- Chip nama tema dikecilkan dari tinggi 36dp/padding 7/3 menjadi 32dp/padding 5/2 (teks 10sp, border 1dp, corner 5dp). Touch target tetap 48dp melalui `themeChipHit`, dan label tiga tema tidak terpotong/wrapping.
+### Tests
+- `ThemeDialogReadabilityTest`: warna opsi dialog tiap tema dan kontras >=4.5:1 (Front Depth memakai latar terang).
+- `DashboardThemeContractTest`: chip <=32dp, padding 5/2, tinggi/lebar touch target 48dp, label satu baris tanpa ellipsis pada 360x640/360x800 font 1.0/1.3.
+- `ThemeFixScreenshotRobolectricTest`: dialog di atas dashboard dan chip pada tiga tema, 360x800@1.0, 360x640@1.0, 360x800@1.3.
+### Docs
+- `docs/layout-contract.md` dan `docs/uji-perangkat.md`: invarian/baris uji chip 32dp + keterbacaan dialog.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
+## 1.0.43 — 2026-12-22
+### Changed
+- Bayangan lembut kanan-bawah kini memakai bitmap blur yang dirender di canvas software lalu ditempel oleh `ShadowLinearLayout`, bukan elevation. Offset presisi dari **tepi luar sisi**: kartu +24/+25dp (sisi 13dp, blur 18dp, alpha 38% di tema gelap), tombol +15/+23dp (sisi 7/13dp, blur 18dp, alpha 38%), chip +8/+12dp (sisi 4/6dp, blur 12dp, alpha 35%), chip tema/orb +4/+6dp (blur 8dp, alpha 30%).
+- FRONT_DEPTH menambah +2dp pada offset kartu/tombol/chip, blur 20dp, alpha 45%; chip tema/orb tetap 4/6+2dp dengan blur 8dp/alpha 30%. Warna bayangan netral gelap per tema lewat `velumShadow`.
+- `clipChildren=false`/`clipToPadding=false` pada ScrollView dan host bayangan; bayangan kartu digambar sebelum anak, sedangkan chip/LCD di dalam kartu digambar oleh `liveCard` agar tidak tertutup muka kartu. Layout, ukuran kartu, teks, dan urutan blok tidak berubah.
+- Elevation platform pada target bayangan disetel 0 sebagai fallback nonaktif; drawable muka/sisi tidak diubah.
+### Tests
+- `SoftShadowTest` mengunci offset, blur, alpha, dan geometri dari tepi sisi untuk ketiga tema.
+- `DashboardThemeContractTest.softShadowHostsCoverAllThemesAndDisablePlatformFallback` memastikan host `ShadowLinearLayout` dan elevation 0 pada 14 target di semua tema.
+- `DashboardScreenshotRobolectricTest` tetap menghasilkan 27 screenshot: 3 tema x 360x800@1.0, 360x640@1.0, 360x800@1.3.
+### Docs
+- `docs/layout-contract.md`: invarian bayangan 1.0.43.
+- `docs/audits/findings.md`: `UI-THEME-005`.
+- `docs/uji-perangkat.md`: baris uji offset bayangan 1.0.43.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
+## 1.0.42 — 2026-12-22
+### Changed
+- Urutan dashboard semua tema: status -> telemetri -> PEMAKAIAN DATA -> tombol **Putuskan** -> Uji koneksi/Pengaturan -> Setel ulang -> footer. Tombol power kini berada tepat setelah kartu data, full width, minHeight 44dp, dan quick actions tepat di bawahnya.
+- Model bayangan tiga lapis untuk panel, tombol, chip, pill, LCD, dan orb: rim light 1dp di tepi atas/kiri, sisi objek 2-13dp yang diturunkan dari warna muka (darken ~20%), serta cast shadow terpisah dari elevation RenderNode (offset kanan-bawah, alpha 20-35%). Slab netral di bawah tombol berwarna dihapus.
+- Semua 43 drawable permukaan bertema memakai `layer-list` tiga lapis: sisi objek penuh di belakang, alas rim, lalu muka inset 1dp dari kiri/atas. `ThemeDepthDrawableTest` mengunci rim terang dan sisi turunan muka yang lebih gelap pada ketiga tema.
+### Tests
+- `DashboardThemeContractTest`: assertion urutan `cardStack` -> `actionRow` -> `quickActions` -> `reset`, tombol power full width, dan celah <=12dp pada 360x800 font 1.0 untuk ketiga tema.
+- `DashboardScreenshotRobolectricTest`: screenshot ketiga tema pada 360x800@1.0, 360x640@1.0, 360x800@1.3 dengan urutan tombol baru.
+### Docs
+- `docs/layout-contract.md`: invarian urutan dan bayangan tiga lapis 1.0.42.
+- `docs/audits/findings.md`: `UI-THEME-004` (posisi power + bayangan tiga lapis).
+- `docs/uji-perangkat.md`: baris uji urutan tombol dan bayangan tiga lapis.
+- Tidak ada dependensi baru; tetap Android Views/XML + AppCompat. Controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
+## 1.0.41 — 2026-12-22
+### Fixed
+- Spasi kosong besar di ketiga tema hilang: mode baseline kini memberi `cardStack` **dan** `liveCard` `0dp + weight=1`, sehingga kartu mengisi sisa layar. Baris aksi tidak lagi memakai `actionWeight=1`; tombol Putuskan tetap `wrap_content` + minHeight 44dp dan tidak mengambang di area kosong.
+- Hardware mengisi `liveCard` dengan memperbesar VU ladder (`rxLadder`/`txLadder` `0dp + weight=1`) dan mempertahankan LCD/Puncak; Front Depth dan Obsidian mengisi kartu lewat grafik garis `0dp + weight=1`.
+- Teks pada tombol/chip ber-ekstrusi kembali center secara visual: `paddingEnd` ditambah sebesar ekstrusi kanan dan `paddingBottom` sebesar ekstrusi bawah. Atribut baru `velumActionInset*`, `velumQuickInset*`, `velumResetInset*`, dan `velumArusInset*` (5/9, 4/8, 4/6, 4/6 Obsidian; 7/13, 6/8, 5/6, 2/3 console/C) diterapkan oleh `ThemeController.applyExtrusionInsets`.
+- `statePill`, `message`, baris status, dan footer tetap `gravity=center`; label kartu tetap mengikuti desain kiri/kanan.
+### Tests
+- `DashboardLayoutPlanTest`/`DashboardLayoutTunerTest`: baseline semua tema memakai kartu `0dp+weight=1`, `liveCard` `0dp+weight=1`, aksi `wrap_content` tanpa weight; Hardware memakai console/ladder `0dp+weight=1`; Front Depth/Obsidian grafik `0dp+weight=1`; mode kompak tetap tinggi alami.
+- `DashboardThemeContractTest`: celah antar blok utama (`actionRow` -> `cardStack` -> `quickActions` -> `reset`) <=12dp pada 360x800 font 1.0; tombol/baris aksi <=52dp; padding kompensasi ekstrusi diuji per tema; gravity center untuk status/message/pill/label/footer.
+- `DashboardLayoutContractTest` memakai kontrak baseline v1.0.40/1.0.41 (kartu mengisi, aksi kompak) untuk 12 kombinasi ukuran/font.
+- `DashboardScreenshotRobolectricTest` menghasilkan screenshot ketiga tema pada 360x800@1.0, 360x640@1.0, dan 360x800@1.3 (artifact `ui-screenshots`).
+- `ThemeSwitchInstrumentedTest` distabilkan: chip diklik di main thread dan opsi dialog dipilih di root dialog, menghindari `RootViewWithoutFocusException` setelah Activity dibuat ulang (PR #204).
+### Docs
+- `docs/layout-contract.md`: invarian 1.0.41 (S1-S8), termasuk alokasi tinggi kartu, kompensasi center, dan ambang celah.
+- `docs/audits/findings.md`: `UI-THEME-003` (spasi kosong + teks tidak center).
+- `docs/uji-perangkat.md`: baris M30-M32.
+- Tidak ada dependensi baru; controller VPN, endpoint, pinning, network security policy, dan default split tunnel tidak berubah.
+## 1.0.40 — 2026-12-22
+### Added
+- Tema ketiga **Front Depth (C)**: slab kertas bertumpuk tanpa kemiringan layar, kedalaman dari ekstrusi 13dp bawah + 7dp kanan, bevel terang, ambient occlusion, cast shadow, dan z-depth. Palet kertas `#EFE8DC`/`#F7F2E9`, surface putih, tinta `#1B2449`, aksen `#2F4CEB`, unggah `#C2410C`, sinyal `#1F9055`; judul/isi sans-serif dan angka monospace. Telemetri memakai grafik garis + baris kecepatan + Puncak; orb besar disembunyikan (status memakai dot), dan kartu PEMAKAIAN DATA memakai dua chip UNDUH/UNGGAH tanpa STATUS.
+- Pemilih tema kini tiga pilihan: "Obsidian Protocol", "Hardware Console 3D", "Front Depth (C)". Pilihan disimpan di `Prefs.K_THEME` dan Activity dibuat ulang tanpa memutus tunnel.
+### Changed
+- **Hardware Console 3D revisi**: kedalaman ala C pada panel, tombol, chip, LED/LCD, dan knob (ekstrusi 13dp/7dp, bevel, AO, cast shadow, elevation 10dp/7dp). Palet, tipografi, layout, dan kartu C2 tidak berubah.
+- **Obsidian Protocol revisi**: kedalaman ala C dengan ekstrusi 14dp/8dp pada panel, tombol, chip, orb, grafik, dan kartu. Palet, tipografi, layout, serta kartu ARUS DATA + STATUS tidak berubah.
+- Chip nama tema di kanan atas dipadatkan: frame visual tinggi 34dp (<=36dp), padding 7dp/3dp, teks 10sp, border 1dp, corner 6dp. Touch target tetap >=48dp lewat wrapper transparan `themeChipHit` yang meneruskan klik ke chip.
+- Bilah sistem Front Depth memakai ikon gelap (tema terang); Hardware/Obsidian tetap ikon terang.
+### Removed
+- Metrik **Rata-rata** dihapus dari semua tema: view `rxAverage`/`txAverage`, perhitungan `averageDownload`/`averageUpload` di `PrismTrafficView.Stats`, dan string `ui_average_placeholder`/`ui_average_value`. Telemetri hanya menampilkan kecepatan saat ini dan Puncak.
+### Tests
+- Unit `AppThemeTest`: default HARDWARE, persistensi tiga tema, nilai tak dikenal, `clear()`/`clearAll()`, kunci stabil, urutan dialog tiga tema.
+- Robolectric `ThemeControllerRobolectricTest`: palet tiga tema (termasuk Front Depth), visibilitas blok khas tema, label chip, dialog tiga pilihan, pilih Front Depth lalu kembali ke Hardware, wrapper 48dp meneruskan klik.
+- Robolectric `DashboardThemeContractTest`: tiga tema pada 360x800/640 font 1.0/1.3; chip visual <=36dp + touch target >=48dp + teks 10sp; Front Depth tanpa STATUS, dua chip satu baris, baseline `actionRow` 0dp+weight=1; tidak ada resource/teks "Rata-rata".
+- `DashboardScreenshotRobolectricTest` menghasilkan `front-depth-*.png` di samping `hardware-*.png`/`obsidian-*.png`; `ThemeDialogScreenshotRobolectricTest` menghasilkan dialog ketiga tema; keduanya diunggah sebagai artifact `ui-screenshots`.
+- Instrumented: `ThemeSwitchInstrumentedTest` berpindah Hardware -> Obsidian -> Front Depth -> Hardware tanpa crash; `MainActivityLayoutTest` memeriksa Front Depth 360x800 tidak menggulir pada emulator.
+### Docs
+- `docs/layout-contract.md`: invarian per tema untuk Obsidian, Hardware, dan Front Depth, termasuk chip padat.
+- `docs/audits/findings.md`: `UI-THEME-002` (frame chip terlalu besar) dan pembaruan `UI-THEME-001`.
+- `docs/uji-perangkat.md`: baris uji tiga tema, ukuran chip, dan tidak ada Rata-rata.
+- Tidak ada dependensi baru; tetap Android Views/XML + AppCompat. Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, network security policy, atau default split tunnel (tetap OFF).
+
+## 1.0.39 — 2026-12-21
+### Added
+- Sistem dua tema aplikasi. **Hardware Console 3D** menjadi tema default (instalasi baru dan instalasi lama yang belum pernah memilih tema); **Obsidian Protocol** mempertahankan tampilan 1.0.38 tanpa perubahan visual.
+- Pemilih tema di chip kanan atas dashboard: chip menampilkan tema aktif ("HARDWARE 3D" / "OBSIDIAN"), dapat diklik/difokuskan (min 48dp), dan membuka dialog single-choice berisi nama lengkap tema dengan tanda pilihan pada tema aktif. Pilihan disimpan di `Prefs` lalu Activity dibuat ulang sehingga seluruh layar langsung memakai tema baru.
+- Tema Hardware Console 3D: palet plastik gelap + aksen amber/LED hijau, tipografi condensed/monospace, panel ber-bevel, tombol tactile, chip, LCD, dan orb knob logam (`PremiumOrbView` sadar tema).
+- Kartu PEMAKAIAN DATA varian C2 pada tema Hardware: baris STATUS/Aktif dihapus, ARUS DATA menjadi dua chip sejajar (UNDUH amber, UNGGAH hijau) pada satu baris di bawah DOWNLOAD/UPLOAD, celah bawah ~9dp, tinggi kartu ~104dp, quick actions/reset 54/50dp. Ukuran font mengikuti C2 (kicker 10sp, chip tag 10sp, endpoint/duration 14sp, label ledger 13sp, chip ARUS 17/18sp, quick 16sp, reset 14sp, footer/message 13sp, status 22sp, kecepatan 24sp) dengan cap ukuran pada nilai chip.
+- LIVE TELEMETRY tema Hardware memakai VU ladder per arah (`LedLadderView`) + LCD angka dan satu baris "Puncak"; tema Obsidian tetap memakai grafik garis. Data diambil dari sumber statistik WireGuard yang sudah ada.
+- Tema diterapkan juga pada `SettingsActivity`, `AppExclusionActivity`, dan dialog; bilah status/navigasi tetap transparan dengan ikon terang.
+### Tests
+- Unit `AppThemeTest`: default `HARDWARE`, persistensi, nilai tak dikenal, `clear()`/`clearAll()`, kunci stabil, urutan dialog.
+- Robolectric `ThemeControllerRobolectricTest`: pemetaan palet kedua tema, visibilitas blok khas tema, chip menampilkan tema aktif, klik chip membuka dialog, memilih tema menyimpan + membuat ulang layar dengan tema baru.
+- Robolectric `DashboardThemeContractTest`: kedua tema pada 360x800 dan 360x640, font 1.0 dan 1.3; tema Hardware menyembunyikan STATUS, menampilkan dua chip ARUS satu baris dengan lebar sama, kartu >=104dp, chip tema >=48dp, celah bawah ~9dp pada mode baseline, dan tidak ada kontrol terpotong.
+- `DashboardScreenshotRobolectricTest` kini menghasilkan screenshot kedua tema (`obsidian-*.png`, `hardware-*.png`) dan tetap diunggah sebagai artifact `ui-screenshots`.
+- Instrumented `ThemeSwitchInstrumentedTest` (GitHub Actions): ganti tema di perangkat/emulator tanpa crash, UI langsung berubah, pilihan tersimpan.
+- Test lama tidak dilemahkan: `MainActivityLayoutTest` (instrumented) mengunci uji bilah laju ke tema Obsidian karena tema Hardware memakai VU ladder; test layout unit memakai `ThemeTestSupport` untuk meng-inflate dengan tema aplikasi (sebelumnya layout tidak memakai atribut tema).
+### Docs
+- `docs/layout-contract.md`: invarian per tema (Obsidian lama; Hardware C2) dan catatan alokasi sisa tinggi.
+- `docs/audits/findings.md`: item `UI-THEME-001`.
+- `docs/uji-perangkat.md`: baris uji ganti tema (kedua tema, font 1.0/1.3, persistensi setelah restart).
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, network security policy, atau default split tunnel (tetap OFF).
+
+## 1.0.38 — 2026-12-20
+### Fixed
+- `AUD-EXCL-002`: kegagalan restart tunnel setelah perubahan split tunnel tidak lagi senyap. Bila `VelumTunnel.restart` gagal pada langkah UP, `SettingsActivity` (sakelar) dan `AppExclusionActivity` (Simpan) menampilkan pesan "Gagal menerapkan split tunnel; sambungan mungkin terputus. Sambungkan ulang bila perlu.", lalu membaca ulang state nyata lewat `VelumTunnel.refreshState`. Rekonsiliasi itu juga menjalankan pemulihan aman yang sudah ada bila izin VPN masih dipegang; bila izin dicabut, niat sambung dibatalkan alih-alih dipaksa.
+- Restart dijalankan pada `VelumAsync.worker` (proses-scoped, satu thread) alih-alih executor milik Activity, sehingga tidak ada `RejectedExecutionException` atau pemotongan saat Activity ditutup, dan dua restart tidak bertumpuk.
+- Restart dilewati bila pengecualian efektif tidak berubah (mis. menyalakan sakelar saat daftar kosong). Helper murni `SplitTunnelRestart.requiresRestart` menguji keputusan ini.
+- Status layar Pengaturan memakai frasa "Berlaku saat tersambung" ketika tunnel DOWN, sehingga UI tidak mengklaim split tunnel aktif saat tidak tersambung.
+### Tests
+- Unit `SplitTunnelRestartTest`: keputusan restart (daftar kosong, tunnel DOWN, perubahan efektif), urutan restart + rekonsiliasi, jalur gagal tetap merekonsiliasi, dan pemetaan hasil ke pesan.
+- Robolectric `SettingsActivityTest`/`AppExclusionActivityTest`: seam `SplitTunnelRestart.restartOverride` melempar exception; UI menampilkan pesan gagal, `refreshState` dipanggil, dan daftar kosong tidak memicu restart.
+### Docs
+- Ledger `docs/audits/findings.md` mencatat `AUD-EXCL-002` beserta bukti dan remediasi.
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, network security policy, atau default split tunnel (tetap OFF).
+
+## 1.0.37 — 2026-12-20
+### Added
+- Layar Pengaturan dalam aplikasi: tombol "Pengaturan" di dashboard kini membuka `SettingsActivity`, bukan langsung pengaturan VPN sistem. Pintasan lama (`ACTION_VPN_SETTINGS` dengan fallback `ACTION_SETTINGS`, pesan `err_no_settings`) tetap tersedia di layar itu.
+- Pemilih aplikasi split tunnel (`AppExclusionActivity`) memakai deklarasi `<queries>` sempit untuk intent MAIN/LAUNCHER. Tidak ada `QUERY_ALL_PACKAGES`.
+### Security
+- `AUD-EXCL-001`: split tunnel default **OFF**. Daftar `excludedApps` lama dikarantina (tidak diterapkan) sampai pengguna mengonfirmasi lewat sakelar di layar Pengaturan. `VelumTunnel.buildConfig` memakai `VelumSplitTunnel.effective`, sehingga saat OFF `excludeApplications` tidak pernah dipanggil dan daftar tersimpan tidak dibersihkan diam-diam.
+- Layar Pengaturan menampilkan peringatan bahwa aplikasi terpilih melewati tunnel, indikator jumlah aplikasi yang dikecualikan, serta catatan bila ada daftar lama yang belum diterapkan.
+### Tests
+- Unit: `VelumSplitTunnelTest` (OFF menghasilkan kosong, ON hanya paket terpasang, karantina) dan `PrefsTest` (default OFF, `clear()` mempertahankan pilihan yang sudah dikonfirmasi, `clearAll()` menghapusnya).
+- Robolectric: `SettingsActivityTest` (default OFF + peringatan, karantina, hitungan, toggle mencatat pilihan, layout tidak melebar keluar viewport).
+- Instrumented: `AppExclusionInstrumentedTest` menjalankan query MAIN/LAUNCHER dan memastikan split tunnel OFF tidak menerapkan paket tersimpan; dijalankan di GitHub Actions.
+### Docs
+- `docs/uji-perangkat.md` menambah langkah uji split tunnel (status perangkat fisik tetap NOT RUN).
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, atau network security policy.
+
+## 1.0.36 — 2026-12-20
+### Security
+- Validasi respons registrasi WARP diperketat: `public_key` wajib Base64 ASCII 44 karakter (huruf/digit Unicode yang lolos `Char.isLetterOrDigit()` kini ditolak), dan `addresses.v4` wajib alamat interface yang layak (menolak `0.0.0.0`, `127.0.0.0/8`, dan `255.255.255.255`). Respons cacat kini memicu daftar-ulang otomatis, bukan registrasi "sukses" yang gagal saat membangun tunnel.
+- Konfigurasi tunnel gagal cepat dengan pesan jelas bila alamat IPv4 registrasi kosong, alih-alih membangun alamat `null/32`.
+### Tests
+- `VelumRegistrationTest`: alamat v4 loopback/unspecified ditolak, kunci Unicode/bukan-Base64 ditolak, kunci tanpa padding ditolak.
+- `VelumAddressTest`: `isUsableTunnelAddress` menerima alamat privat WARP dan menolak loopback/unspecified/broadcast.
+### Docs
+- Audit forensik delta v1.0.35 + koreksi baris ledger basi (`MNT-DEAD-003`, `MNT-RESET-001`, `POT-BOOT-001`).
+- Tidak ada perubahan pada controller VPN, endpoint, registrasi WARP, certificate pinning, atau network security policy selain validasi respons.
+
+## 1.0.35 — 2026-12-20
+### Fixed
+- UI-J-005: v1.0.34 memindahkan ruang kosong kartu LIVE TELEMETRY ke celah antara SESSION LEDGER dan quick actions. Layout kini mengikuti baseline v1.0.32: pada layar >=780dp dan font <=1.15, `cardStack` menyerap sisa tinggi (`0dp + weight=1`), `liveCard` 288dp, dan grafik mengisi kartu (`0dp + weight=1`). Di luar itu tetap kompak dan dapat digulir.
+### Tests
+- `docs/layout-contract.md` dan `DashboardLayoutContractTest` (12 kasus: 4 ukuran x font 1.0/1.3/2.0) menegakkan invariant dan mencegah ruang kosong berpindah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
+## 1.0.34 — 2026-12-20
+### Fixed
+- UI-J-004: kartu LIVE TELEMETRY dipaksa `minHeight` 288dp di layar >=700dp, sementara isinya hanya ~129dp, sehingga menyisakan ~159dp ruang kosong. Override `prism_live_height` di `values-h700dp` dihapus; kartu kini mengikuti tinggi konten dengan batas bawah 128dp di semua layar.
+- Grafik telemetri dinaikkan dari 24dp ke 60dp agar terbaca.
+### Tests
+- Regression test `liveCardStaysCompactOnTallViewport` pada `w360dp-h800dp`: tinggi kartu <= 200dp dan grafik >= 48dp.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
+## 1.0.33 — 2026-12-30
+### Fixed
+- FA-01: DOWN tak terduga saat aplikasi terlihat kini memicu satu pemulihan dengan backoff; DOWN saat aplikasi di latar tetap membatalkan niat, dan izin VPN yang dicabut tidak dilawan.
+- F-12 residual: handshake setelah jam perangkat mundur diterima bila masih dekat dengan jam sekarang; handshake basi yang sama dengan baseline tetap ditolak.
+- UI-J-003/FA-07: dashboard memakai ScrollView adaptif (`fillViewport`, tanpa scrollbar/overscroll). Saat konten muat tampilan tetap; saat font 200% atau layar pendek dengan inset, konten dapat digeser dan tidak terpotong.
+- Tinggi kartu, pill, tombol aksi, quick action, dan reset memakai `wrap_content` + `minHeight` agar teks besar tidak terpotong.
+### Tests
+- Test scroll pada font 200%, viewport pendek dengan inset, dan batas bawah konten.
+- Test recovery foreground vs latar dan toleransi jam mundur pada watcher handshake.
+### Changed
+- `PRIVACY.md` menjelaskan pemulihan hanya berjalan saat aplikasi terlihat.
+
+## 1.0.32 — 2026-12-29
+### Fixed
+- F-11: claim recovery memakai token pemilik; operasi lama tidak dapat melepas claim pemilik baru.
+- F-12: baseline handshake tidak lagi memakai `max(latest, now)`, sehingga jam perangkat yang melompat ke depan tidak memblokir handshake sah.
+- FA-02: kegagalan migrasi/IO penyimpanan tidak lagi dilaporkan sebagai kegagalan Keystore; UI menampilkan pesan penyimpanan lokal.
+- FA-03: respons registrasi memvalidasi format alamat IPv4/IPv6 dan kunci publik WireGuard sebelum disimpan.
+- FA-04: ticker tidak lagi mengisi grafik dengan sampel nol saat terputus.
+- FA-05: kandidat DoH disaring ke ingress WARP sebelum disimpan.
+### Changed
+- Menghapus subsistem boot mati (`BootReceiver`, `VelumDiagnostics`) dan kode mati (`VelumRate`, `VelumTrafficDecision`, `resumeIfNeeded`, `reset`, `runStats`, `runAlwaysOnState`, field update lama).
+- Tidak ada perubahan pada jalur registrasi WARP, WireGuard, certificate pinning, atau network security policy selain validasi respons dan filter kandidat DoH.
+### Tests
+- Test token claim (release basi diabaikan), baseline jam maju, validasi registrasi, dan Prefs tanpa boot record.
+
+## 1.0.31 — 2026-12-28
+### Fixed
+- Sampel statistik yang di-suppress setelah resume/background, saat statistik tidak tersedia, atau saat disconnect tidak lagi membuat `Rata-rata` lebih besar dari `Puncak`.
+- Byte suppressed tetap masuk total, tetapi peak dan durasi aktif kini dihitung dari `delta / elapsed`; rate sesaat tetap 0 saat suppressed.
+- Rata-rata pada sampel suppressed-only tidak lagi tampil 0 saat total byte sudah masuk.
+- Regression test untuk average ≤ peak, suppressed gap, dan suppressed-only ditambahkan.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+- Fitur pengecualian aplikasi tidak diubah.
+
+## 1.0.30 — 2026-12-27
+### Changed
+- Baris `Uji koneksi`/`Pengaturan` dinaikkan 4dp dengan `marginBottom=4dp`.
+- Reset dan footer tidak diubah.
+- Regression test memastikan kartu `PEMAKAIAN DATA` tidak terpotong.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
+## 1.0.29 — 2026-12-26
+### Fixed
+- Revert spacing 18dp/22dp dari v1.0.28 yang membuat kartu `PEMAKAIAN DATA` terpotong.
+- Layout footer kembali ke konfigurasi stabil v1.0.27: reset 28dp, margin atas 4dp, margin bawah 6dp, tanpa margin tambahan pada quick actions.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+- Fitur pengecualian aplikasi tidak diubah.
+
+## 1.0.28 — 2026-12-25
+### Changed
+- Baris `Uji koneksi`/`Pengaturan` dinaikkan dengan margin bawah 18dp.
+- Reset memakai margin atas 22dp agar jarak atas dan bawah quick actions simetris.
+- Jarak hasil ukur pada 360×800: atas 39dp, bawah 40dp.
+- Reset dan footer tetap pada posisi semula; tinggi reset tetap 28dp.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test margin quick actions 18dp dan reset 22dp.
+- Test footprint reset 28dp + 6dp.
+
+## 1.0.27 — 2026-12-24
+### Fixed
+- Tinggi reset 28dp tidak lagi menggeser baris `Uji koneksi`/`Pengaturan` dan footer ke bawah.
+- Reset mempertahankan total ruang layout 34dp melalui `marginBottom 6dp`, sehingga posisi quick actions dan footer tetap.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test layout memastikan reset 28dp + margin bawah 6dp tetap mempertahankan footprint 34dp.
+
+## 1.0.26 — 2026-12-23
+### Changed
+- Tinggi tombol `Setel ulang koneksi` dikurangi dari 32dp menjadi 28dp.
+- Radius background reset dikurangi dari 14dp menjadi 12dp.
+- Lebar, padding, dan background muted gold tetap.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test layout dan target sentuh reset mengikuti 28dp.
+
+## 1.0.25 — 2026-12-22
+### Changed
+- Tinggi tombol `Setel ulang koneksi` dikurangi dari 34dp menjadi 32dp; lebar, padding, dan background muted gold dipertahankan.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test layout dan target sentuh reset mengikuti 32dp.
+
+## 1.0.24 — 2026-12-21
+### Changed
+- Tombol `Setel ulang koneksi` diperkecil menjadi 34dp dengan padding 12dp dan jarak atas 4dp.
+- Nilai `Rata-rata` sekarang memakai rata-rata saat aktif: total byte dibagi durasi saat ada transfer.
+- Label `Puncak` dan `Rata-rata` tetap tidak berubah.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Test rata-rata mengabaikan interval idle.
+- Test layout reset 34dp dan viewport 360×640.
+
+## 1.0.23 — 2026-12-20
+### Changed
+- Footer `Setel ulang sesi` diganti menjadi `Setel ulang koneksi`.
+- Reset sekarang memakai background muted gold `bg_prism_reset`, tinggi 40dp, ripple, dan teks champagne.
+- Copy konfirmasi/status diselaraskan dengan tombol `Aktifkan Velum`.
+- Test layout memastikan reset punya background dan target sentuh yang memadai.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
+## 1.0.22 — 2026-12-19
+### Fixed
+- Sumbu LIVE TELEMETRY sekarang memakai satuan byte/detik (`B/s`, `KB/s`, `MB/s`), bukan `Kbps`/`Mbps` yang mencampur byte dan bit.
+- `Puncak` dan `Rata-rata` sekarang memakai statistik sesi, bukan jendela 60 detik.
+- `Rata-rata` dihitung dari total byte dibagi durasi sesi, bukan rata-rata sampel.
+- Pesan diagnostik dapat membungkus sampai tiga baris dan memakai tinggi dinamis agar teks panjang tidak terpotong.
+- Duplikasi skala sumbu dan test dengan satuan salah dihapus; `TrafficRateScale` yang sudah teruji dipakai kembali.
+### Tests
+- Test puncak/rata-rata sesi, reset sesi, pembungkusan diagnostik panjang, dan layout font scale 200%.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+
+## 1.0.21 — 2026-12-18
+### Changed
+- Label `RASIO` diganti menjadi `ARUS DATA`.
+- Nilai arus data sekarang memakai format `UNDUH …% · UNGGAH …%`.
+- Persentase dibuat saling melengkapi agar totalnya selalu 100%.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Screenshot dan layout test diperbarui untuk label serta format baru.
+
+## 1.0.20 — 2026-12-18
+### Changed
+- Ikon status saat `Menyambung...` memakai spinner/arc berputar, bukan check mark.
+- Label kanan `LIVE TELEMETRY` dihapus agar tidak ambigu.
+- Judul `SESSION LEDGER` diganti menjadi `PEMAKAIAN DATA`.
+- Kalimat status menjadi `VPN aktif — koneksi terenkripsi` dan `Koneksi aman dan terenkripsi`.
+- Status bar dibuat transparan/edge-to-edge agar menyatu dengan background UI; ikon status bar tetap terang.
+- Fitur pengecualian aplikasi tidak diubah.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Screenshot connecting diperbarui: spinner, bukan check.
+- Test layout dan salinan UI diperbarui.
+
+## 1.0.19 — 2026-12-18
+### Changed
+- Header diperbaiki agar `SECURE NETWORK CLIENT` tidak terpotong.
+- LIVE TELEMETRY memiliki label sumbu vertikal dinamis (`bps/Kbps/Mbps`) yang mengikuti puncak data.
+- Ring orbit dan titik orbit berputar penuh 360° per siklus.
+- Baris `DURASI` dan `TUNNEL WireGuard` dihapus dari SESSION LEDGER.
+- Jarak label–nilai `RASIO` dan `STATUS` diperbaiki.
+- Urutan SESSION LEDGER menjadi DOWNLOAD di kiri dan UPLOAD di kanan.
+- SESSION LEDGER kembali compact agar tidak menyisakan gap kosong.
+- Tidak ada perubahan pada controller VPN, WireGuard/WARP, endpoint, registrasi, backend, credential, certificate pinning, network policy, atau security control.
+### Tests
+- Menambahkan test skala sumbu dinamis (`TrafficAxisScaleTest`).
+- Layout test memastikan urutan DOWNLOAD/UPLOAD, ledger, dan elemen bawah tetap dalam viewport 360x640.
+
 ## 1.0.18 — 2026-12-18
 ### Changed
 - Orb dekoratif di kiri tombol koneksi dihapus; CTA sekarang memakai lebar penuh.

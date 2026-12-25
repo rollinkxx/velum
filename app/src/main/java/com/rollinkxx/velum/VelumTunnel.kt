@@ -1,7 +1,7 @@
 package com.rollinkxx.velum
 
 import android.content.Context
-import android.os.Build
+import android.net.VpnService
 import android.os.SystemClock
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
@@ -42,7 +42,7 @@ object VelumTunnel : Tunnel {
     private const val TAG = "Velum"
     private const val NAME = "velum"
     private const val MTU = 1280
-    private const val DNS = "1.1.1.1, 1.0.0.1"
+    internal const val DNS = "1.1.1.1, 1.0.0.1, 9.9.9.9, 149.112.112.112"
     private const val ALLOWED_IPS = "0.0.0.0/0, ::/0"
 
     @Volatile
@@ -210,23 +210,44 @@ object VelumTunnel : Tunnel {
         // dua notifikasi VPN; jangan membuat notifikasi kedua di sini.
         appContext?.let(StatusNotifier::hide)
         callback?.invoke(newState)
+        if (newState == Tunnel.State.UP) {
+            appContext?.let { TunnelHealthMonitor.start(it) }
+        } else {
+            TunnelHealthMonitor.stop()
+        }
         if (newState == Tunnel.State.DOWN) {
             val expected = expectedDownTransitions.consume()
             appContext?.let { ctx ->
-                when (VelumRecoveryDecision.downAction(expected, previous == Tunnel.State.UP)) {
-                    VelumRecoveryDecision.DownAction.NONE -> Unit
-                    VelumRecoveryDecision.DownAction.CANCEL_INTENT -> {
-                        // GoBackend tidak menjatuhkan interface hanya karena jaringan putus;
-                        // DOWN tak diminta saat sebelumnya UP berarti VpnService dihentikan dari
-                        // sistem/Settings. Hormati tindakan itu dan batalkan niat pemulihan.
-                        val cancel = runCatching { cancelIntent(Prefs.of(ctx)) }.getOrNull()
-                        if (cancel != null && !cancel.persisted) {
-                            VelumLog.w(TAG, "niat putus eksternal tidak dapat disimpan")
-                        }
-                        ReconnectMonitor.stop(ctx)
+                val cancelExternalDown = {
+                    // GoBackend tidak menjatuhkan interface hanya karena jaringan putus;
+                    // DOWN tak diminta saat sebelumnya UP berarti VpnService dihentikan dari
+                    // sistem/Settings. Hormati tindakan itu dan batalkan niat pemulihan.
+                    val cancel = runCatching { cancelIntent(Prefs.of(ctx)) }.getOrNull()
+                    if (cancel != null && !cancel.persisted) {
+                        VelumLog.w(TAG, "niat putus eksternal tidak dapat disimpan")
                     }
-                    VelumRecoveryDecision.DownAction.RECOVER ->
-                        ReconnectMonitor.recoverIfNeeded(ctx, VelumRecoveryDecision.Trigger.TUNNEL_DOWN)
+                    ReconnectMonitor.stop(ctx)
+                }
+                when (VelumRecoveryDecision.downAction(
+                    expectedDown = expected,
+                    previousUp = previous == Tunnel.State.UP,
+                    appForeground = VelumApp.isForeground
+                )) {
+                    VelumRecoveryDecision.DownAction.NONE -> Unit
+                    VelumRecoveryDecision.DownAction.CANCEL_INTENT -> cancelExternalDown()
+                    VelumRecoveryDecision.DownAction.RECOVER -> {
+                        // Izin VPN yang dicabut tidak boleh dilawan dengan reconnect.
+                        val canRecover = runCatching { VpnService.prepare(ctx) == null }
+                            .getOrDefault(false)
+                        if (canRecover) {
+                            ReconnectMonitor.recoverIfNeeded(
+                                ctx,
+                                VelumRecoveryDecision.Trigger.TUNNEL_DOWN
+                            )
+                        } else {
+                            cancelExternalDown()
+                        }
+                    }
                 }
             }
         }
@@ -337,32 +358,12 @@ object VelumTunnel : Tunnel {
         }
     }
 
-    /** Keadaan "Selalu aktif" VPN sistem; null = tidak terbaca (API < 29 / layanan mati). */
-    data class AlwaysOnState(val alwaysOn: Boolean, val lockdown: Boolean)
-
-    /**
-     * Membaca keadaan always-on/lockdown dari backend WireGuard.
-     *
-     * Hanya berhasil bila (a) Android 29+ — `VpnService.isAlwaysOn()`/`isLockdownEnabled()`
-     * ditambahkan di API 29 — dan (b) `VpnService` sedang hidup di proses ini (tunnel UP).
-     * Bila layanan mati, `GoBackend` melempar `TimeoutException` (future-nya di-reset saat
-     * service `onDestroy`) → null. Pemanggil wajib menampilkan fallback, bukan menebak.
-     * Blocking ringan; panggil dari thread latar.
-     */
-    fun alwaysOnState(): AlwaysOnState? {
-        if (Build.VERSION.SDK_INT < 29) return null
-        val b = backend ?: return null
-        return try {
-            AlwaysOnState(b.isAlwaysOn(), b.isLockdownEnabled())
-        } catch (e: Exception) {
-            VelumLog.d(TAG, "keadaan always-on tidak terbaca", e)
-            null
-        }
-    }
-
     private fun buildConfig(context: Context, prefs: Prefs): Config {
+        // Gagal cepat dengan pesan jelas bila registrasi tidak lengkap; jangan pernah
+        // menulis "null/32" atau alamat kosong ke konfigurasi WireGuard.
+        val v4 = requireNotNull(prefs.addressV4) { "alamat IPv4 registrasi kosong" }
         val addresses = buildString {
-            append(prefs.addressV4).append("/32")
+            append(v4).append("/32")
             prefs.addressV6?.takeIf { it.isNotEmpty() }?.let { append(", ").append(it).append("/128") }
         }
         val ifaceBuilder = Interface.Builder()
@@ -371,12 +372,15 @@ object VelumTunnel : Tunnel {
             .parseDnsServers(DNS)
             .parseMtu(MTU.toString())
         val storedExcluded = prefs.excludedApps
-        val excluded = VelumSplitTunnel.retained(storedExcluded) { pkg ->
+        val splitTunnelEnabled = prefs.splitTunnelEnabled
+        val excluded = VelumSplitTunnel.effective(splitTunnelEnabled, storedExcluded) { pkg ->
             runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
         }
-        if (excluded.size != storedExcluded.size) {
+        if (splitTunnelEnabled && excluded.size != storedExcluded.size) {
             // Paket yang sudah dicopot akan membuat addDisallowedApplication melempar
-            // NameNotFoundException; bersihkan agar tunnel tidak gagal dibangun.
+            // NameNotFoundException; bersihkan agar tunnel tidak gagal dibangun. Saat
+            // split tunnel OFF, daftar tersimpan dibiarkan utuh (karantina) agar
+            // pengguna masih bisa meninjaunya di UI.
             runCatching { prefs.excludedApps = excluded }
                 .onFailure { VelumLog.w(TAG, "daftar pengecualian tidak dapat dibersihkan", it) }
             VelumLog.i(TAG, "paket pengecualian yang sudah tidak terpasang dibuang")

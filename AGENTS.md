@@ -18,28 +18,143 @@
 
 ## Current audit baseline
 
-- Latest forensic audit: `docs/audits/2026-12-16-v1.0.6-forensic-audit.md`
+- Latest forensic audit: `docs/audits/2026-12-20-forensic-audit-v1.0.35.md`
+  (audited HEAD `e5a68a2`, sumber `v1.0.35`; remediasi `AA-01`/`AA-02`/`AA-03`
+  dirilis sebagai `v1.0.36`; `AUD-EXCL-001` ditutup di `v1.0.37`;
+  `AUD-EXCL-002` (jalur gagal restart split tunnel) ditutup di `v1.0.38`). Temuan
+  terbuka: `F-17` (ingress hardcoded, risiko operasional), `FA-01` trade-off (DOWN
+  eksternal di latar depan), `AUD-DEAD-001` (resource tak terpakai),
+  `AUD-VERIFY-001` (verifikasi visual perangkat).
+  `AA-01`, `AA-02`, `AA-03`, `MNT-DEAD-003`, `MNT-RESET-001`, dan `POT-BOOT-001`
+  dinyatakan selesai/superseded dengan bukti CI. `UI-THEME-001` (tidak ada sistem
+  tema/pemilih tema) ditutup di `v1.0.39` dan diperluas ke tiga tema di `v1.0.40`;
+  `UI-THEME-002` (frame chip tema terlalu besar) ditutup di `v1.0.40`;
+  `UI-THEME-003` (spasi kosong + teks tidak center) ditutup di `v1.0.41`;
+  `UI-THEME-005` (bayangan elevation tipis) ditutup di `v1.0.43`; `UI-THEME-006`
+  (opsi dialog Front Depth tidak terbaca) ditutup di `v1.0.44`. Verifikasi
+  perangkat fisik/OEM untuk ganti tema, celah, pusat teks, bayangan, dialog, dan
+  chip tetap **NOT RUN**.
+- Audit forensik sebelumnya: `docs/audits/2026-12-19-forensic-audit-v1.0.31.md`
+  (audited `main` @ `2621f4e`, sumber `v1.0.31`; remediasi dirilis sebagai
+  `v1.0.32`, `v1.0.33`, dan `v1.0.34`). Temuan terbuka: `F-17` (ingress hardcoded,
+  risiko operasional). `FA-01`, `FA-07`/`UI-J-003`, `UI-J-004`, `F-12` residual,
+  `FA-02..FA-06`, `F-11`, `AUD-BOOT-DEAD-001`, dan `MNT-DEAD-004` diperbaiki.
+- Audit forensik sebelumnya: `docs/audits/2026-12-16-v1.0.6-forensic-audit.md`
   (audit delta v1.0.6 pada kode `e1f587b651e4ec536ed39cb83551b0d31ae5ddd6`, HEAD
-  `1d0100e20697ce36af7f47145603e27bc7262ceb`). Temuan terbuka: `UI-J-001`
-  (bilah rate tertutup kartu total), `UI-J-002` (pesan panjang terpotong), serta
-  residual `F-11`/`F-12`/`F-17`; laporan sebelumnya tetap arsip.
+  `1d0100e20697ce36af7f47145603e27bc7262ceb`).
 - Audit forensik menyeluruh sebelumnya: `docs/audits/2026-12-16-forensic-audit.md`
   (audited `main` @ `e06f3091cfd03e2e1a0e7496b6ef5e7ffd075505`, sumber `v1.0.4`;
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
-- Audited commit terbaru: `1d0100e20697ce36af7f47145603e27bc7262ceb`
-- Current source version: `1.0.18` (`versionCode=53`), dirilis sebagai `v1.0.18`.
-- Latest public release: `v1.0.18` (commit `8798d9c9591e9dd801dd741d78bbab62c65e4300`,
-  tag `v1.0.18`, publish run `50237984569`). Gate rilis pada SHA tag: build
-  `50237201043`, infra `50237201350`, VPN integration `50237200956`, provenance AAR
-  `50237200962`, device matrix `50237200978`. Rilis sebelumnya `v1.0.17` memakai
+- Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
+- Current source version: `1.0.45` (`versionCode=80`); dirilis sebagai `v1.0.45`.
+- Latest public release: `v1.0.45` (commit merge `e60c3c4bc00903a12a84e29762aa421c2691adb3`,
+  tag `v1.0.45`, publish run `51471000926`). Gate rilis pada SHA tag: build
+  `51469967504`, infra `51469967972`, VPN integration `51469967508`, provenance AAR
+  `51469967396`, device matrix `51469967522`, CodeQL `51469967410`, dokumen
+  `51469967416`. Merge PR #212 (tombol power 3D V3-B tiga tema, label "Aktifkan").
+  Gate PR #212 pada `a66793f`: build `51468509693`, infra `51468510237`, VPN
+  `51468509674`, device matrix `51468509639`, CodeQL `51468509651`, coverage
+  `51468509680`, instrumented `51468509776`, dokumen `51468509638`. APK ketiga ABI
+  cocok dengan `SHA256SUMS.txt`, signer `651e09a6…`, 6 pin.
+  Gate PR #210 pada `da04e27`: build `51242597803`, infra `51242598269`, VPN
+  `51242597857`, AAR `51243430842` (dispatch), device matrix `51242597791`,
+  CodeQL `51242597770`, coverage `51242597785`, instrumented `51242597767`,
+  dokumen `51242597759`. APK ketiga ABI cocok dengan `SHA256SUMS.txt`, signer
+  `651e09a6…`, 6 pin + pin chain live PASS. Rilis sebelumnya `v1.0.43` memakai commit
+  `a3b038ef2c8432250981bf8362f7de734214bf86` (publish run `51236553363`);
+  `v1.0.42` memakai commit `d1267ff774e41b5ae74dd562ca345e7440726fb4` (publish
+  run `51120530852`); `v1.0.41` memakai commit
+  `16581675af44800091ea7d2503be32d20bac0040` (publish run `51098597419`);
+  `v1.0.40` memakai commit `05ab42f3594ca5025492ce06e540ae675631dcbd`
+  (publish run `51082708353`); `v1.0.39` memakai commit
+  `2872b4ee19c2ffbf2eb985614a0b9cfa5b67d8b6` (publish run `50797864551`); `v1.0.38` memakai commit
+  `063b90a8359412b2da281b218ba6dfade241a6b4` (publish run `50670752986`); `v1.0.37` memakai commit
+  `386bd31c817cb8b1202b89e6347158bd29241bd9`; `v1.0.36` memakai
+  commit `700114df771e0804155940c49500eec527e00ae8`; `v1.0.35` memakai
+  commit `675d9b226a5b1599fe863a16f7a727f8484a42b9`; `v1.0.34` memakai
+  commit `9c3710c601c4d19bddc938a186a13b6c6b385f36`; `v1.0.33` memakai
+  commit `96a5a32ce981bf1e50050c6480f39abf0343030f`; `v1.0.32` memakai
+  commit `26ca2c0fac74cfb27aa2ef726d8586f2ded26637`; `v1.0.31` memakai
+  commit `82f0c024c6eaca8c81ae96da4aa2a6f5a45bf48a`; `v1.0.30` memakai
+  commit `ca1e9c3e271d6399a7e33f1177eb7d85b01b3447`; `v1.0.29` memakai
+  commit `9ddc258661c7d8efccb14717022f21ea1850a505`; `v1.0.28` memakai
+  commit `306180a1cdb6fed0243adb025454021fa2fc2aae`; `v1.0.27` memakai
+  commit `9df5e016ee8f5100c060ae341e282b5e7be5ccd9`; `v1.0.26` memakai
+  commit `9a0a5f10373e67f1db64484e67a0bca5e46f9d25`; `v1.0.25` memakai
+  commit `b2767272b9ae695094b6f3b02c5d5cab30736782`; `v1.0.24` memakai
+  commit `51e4bf68bebfa4ff6b869b8577e09bc94c075bbb`; `v1.0.23` memakai
+  commit `e0ccb451cc548228613a0d8d52f668e2f934cf16`; `v1.0.22` memakai
+  commit `8a70f5abc53c2fc97d15d385d2fd4bf6df7e1ebb`; `v1.0.21` memakai
+  commit `505555ab6f7ae9196eebdca537fff8b4e5364641`; `v1.0.20` memakai
+  commit `e2dbe4ed4550576a508d94e1ae76367f35f103a7`; `v1.0.19` memakai
+  commit `51ffedfcab12c34d7d40e9d51c6f856e42b8817a`; `v1.0.18` memakai
+  commit `8798d9c9591e9dd801dd741d78bbab62c65e4300`; `v1.0.17` memakai
   commit `f761120e12afb8f856872a9da02c8b6708a78993`; `v1.0.16` memakai commit
   `cd3255682b6620a867744665be8d7fc372b201a1`; `v1.0.15` memakai commit
   `02fe250`; `v1.0.14` memakai commit
   `592d338d98c8a651dd1285f5749a48418b8c6855`; `v1.0.0` diterbitkan **tanpa** gate
   VPN pada SHA tag (F-03 laporan 2026-12-16); sejak `v1.0.5` `publish-release`
   mewajibkan infra + VPN integration + provenance AAR pada SHA tag.
-- UI v1.0.18: **Obsidian Prism** — orb kaca 3D (`PremiumOrbView`), panel kaca
+- UI v1.0.41: perbaikan spasi kosong dan pusat teks. Mode baseline memberi
+  `cardStack` dan `liveCard` `0dp + weight=1` pada ketiga tema; baris aksi tetap
+  `wrap_content` (tanpa weight) sehingga tombol Putuskan kompak. Hardware mengisi
+  `telemetryConsole` + VU ladder, Front Depth/Obsidian mengisi grafik. Kontrol
+  ber-ekstrusi mendapat `paddingEnd`/`paddingBottom` sebesar ekstrusi lewat atribut
+  `velumActionInset*`/`velumQuickInset*`/`velumResetInset*`/`velumArusInset*` agar
+  teks center terhadap muka objek. Celah antar blok utama <=12dp pada 360x800
+  font 1.0; screenshot ketiga tema di 360x800@1.0, 360x640@1.0, dan 360x800@1.3
+  ada di artifact `ui-screenshots`. Ganti tema pada perangkat fisik/OEM tetap
+  **NOT RUN**.
+- UI v1.0.40: tiga tema + kedalaman ala C. `Front Depth (C)` baru: slab kertas
+  bertumpuk tanpa kemiringan, palet `#EFE8DC`/`#F7F2E9`, tinta `#1B2449`, aksen
+  `#2F4CEB`, ekstrusi 13dp bawah + 7dp kanan, bevel/AO/cast shadow; orb besar
+  disembunyikan (status dot), telemetri memakai grafik garis + kecepatan + Puncak,
+  kartu PEMAKAIAN DATA dua chip UNDUH/UNGGAH tanpa STATUS. `Hardware Console 3D`
+  dan `Obsidian Protocol` mendapat kedalaman ekstrusi 13dp/7dp dan 14dp/8dp tanpa
+  mengubah palet/layout. Chip tema diringkas: tinggi visual 34dp, padding 7dp/3dp,
+  teks 10sp, border 1dp, corner 6dp, touch target 48dp lewat wrapper `themeChipHit`;
+  dialog tiga pilihan (Obsidian Protocol, Hardware Console 3D, Front Depth (C)).
+  Metrik Rata-rata dihapus dari semua tema (view, `PrismTrafficView.Stats`, string);
+  telemetri hanya kecepatan saat ini + Puncak. Screenshot tiga tema + dialog ada di
+  artifact `ui-screenshots`.
+- UI v1.0.39: sistem dua tema. `Hardware Console 3D` (default untuk instalasi baru
+  dan instalasi lama tanpa pilihan) mengikuti varian C2
+  `design/hardware-console-adjustments/variant-c2-seimbang.html`: panel plastik gelap
+  dengan bevel, tombol tactile, amber `#FFB020` + LED `#5BE08A`, label condensed dan
+  nilai monospace, LIVE TELEMETRY berupa VU ladder + LCD, serta kartu PEMAKAIAN DATA
+  tanpa baris STATUS dan dengan dua chip ARUS DATA sejajar (UNDUH/UNGGAH) satu baris
+  di bawah DOWNLOAD/UPLOAD (celah 9dp, kartu ~104dp, quick 54dp, reset 50dp).
+  `Obsidian Protocol` mempertahankan tampilan 1.0.38 (grafik garis, ARUS DATA +
+  STATUS). Tema dipilih dengan mengetuk chip kanan atas (`themeChip`, min 48dp,
+  `cd_theme_chip`) yang membuka dialog single-choice; pilihan disimpan di
+  `Prefs.K_THEME` (`clear()` mempertahankan, `clearAll()` mengembalikan default) lalu
+  Activity dibuat ulang. Warna/drawable/tipografi mengalir dari atribut `velum*` di
+  `values/themes.xml` (`Theme.Velum.Obsidian`, `Theme.Velum.Hardware`) sehingga layout
+  tidak diduplikasi. Screenshot kedua tema + dialog ada di artifact `ui-screenshots`.
+- UI v1.0.38: kegagalan restart split tunnel tidak lagi senyap. Bila
+  `VelumTunnel.restart` gagal pada langkah UP, `SettingsActivity` dan
+  `AppExclusionActivity` menampilkan `split_tunnel_restart_failed`, lalu
+  `VelumTunnel.refreshState` menyelaraskan state (pemulihan aman tetap berjalan;
+  izin VPN dicabut membatalkan niat). Restart berjalan di `VelumAsync.worker`
+  (serial, proses-scoped) dan dilewati bila pengecualian efektif tidak berubah
+  (`SplitTunnelRestart.requiresRestart`). Default split tunnel tetap OFF; layout
+  v1.0.35 dan perilaku karantina v1.0.37 tidak berubah.
+- UI v1.0.37: kontrak layout dashboard v1.0.35 dipertahankan tanpa tombol baru;
+  tombol "Pengaturan" yang ada membuka `SettingsActivity`. Layar itu memuat
+  pintasan pengaturan VPN sistem, sakelar split tunnel (default OFF), indikator
+  jumlah aplikasi, dan pemilih `AppExclusionActivity` berbasis `<queries>`
+  MAIN/LAUNCHER (tanpa `QUERY_ALL_PACKAGES`). Daftar `excludedApps` lama
+  dikarantina sampai pengguna menyalakan sakelar.
+- UI v1.0.36: tidak ada perubahan UI; kontrak layout v1.0.35 dipertahankan
+  (ScrollView adaptif + `DashboardLayoutTuner`). Perubahan 1.0.36 hanya validasi
+  respons registrasi dan kegagalan cepat konfigurasi tunnel.
+- UI v1.0.35: `docs/layout-contract.md` menjadi kontrak layout (baseline visual
+  v1.0.32). `DashboardLayoutTuner` memilih mode baseline (screen >=780dp, font
+  <=1.15: `cardStack` 0dp+weight=1, `liveCard` 288dp, grafik 0dp+weight=1) atau
+  mode kompak + ScrollView. `DashboardLayoutContractTest` menguji 12 kombinasi
+  ukuran/font dan mencegah ruang kosong berpindah.
+- UI v1.0.31: **Obsidian Prism** — orb kaca 3D (`PremiumOrbView`), panel kaca
   obsidian, aksen champagne/jade/ice, telemetri `PrismTrafficView` dengan
   current/puncak/rata-rata 60 detik, quick action Uji/Pengaturan, dan animasi yang
   berhenti saat tidak terlihat atau reduced-motion. Layout fixed portrait tanpa
@@ -53,9 +168,11 @@
   `ui-screenshots` pada run build. Verifikasi perangkat fisik/OEM tetap
   **NOT VERIFIED**.
 - Verification layers aktif: `build`, `Android tests (infrastructure)`,
-  `VPN integration (real Cloudflare)`, `Android device compatibility matrix`
-  (API 24/29/35), CodeQL, `dokumen`, `VelumAarProvenanceTest` (checksum AAR), dan
-  `WireGuard AAR provenance` (komposisi AAR vs upstream + patch).
+  `VPN integration (real Cloudflare)`, `VPN network conditions` (airplane/Wi-Fi/
+  delay-throttle, tanpa SKIP; dipromosikan 2026-12-24 setelah 5 run hijau),
+  `Android device compatibility matrix` (API 24/29/35), CodeQL, `dokumen`,
+  `VelumAarProvenanceTest` (checksum AAR), dan `WireGuard AAR provenance`
+  (komposisi AAR vs upstream + patch).
 - Workflow `leak-lab.yml`, `leak-emulator.yml`, dan `leak-real.yml` **dihapus**
   pada v1.0.0. `tools/leak-lab` dan skrip leak-emulator/real adalah arsip historis,
   bukan gate aktif.
@@ -103,6 +220,9 @@
 - Workflow ini berjalan pada PR ke `main`, push ke `main`, dan manual.
   `publish-release.yml` menolak rilis bila tidak ada run gate sukses untuk
   commit tag.
+- `VPN network conditions` (`.github/workflows/vpn-conditions.yml`) wajib sukses
+  pada SHA tag yang sama: airplane mode, Wi-Fi off/on, dan degradasi delay/throttle
+  harus hijau tanpa SKIP. Dipromosikan 2026-12-24 setelah 5 run hijau berturut-turut.
 - Jangan memakai pengujian lokal sebagai bukti merge/rilis; gunakan runner
   GitHub Actions.
 - **Matriks pra-rilis wajib**: sebelum setiap rilis APK, jalankan
@@ -121,6 +241,15 @@
 - `POT-BOOT-001` (historis): `BootReceiver` tidak lagi terdaftar di manifest sejak
   v1.0.0, jadi temuan ini tidak berlaku pada runtime saat ini. Lihat laporan
   2026-12-16 F-16 sebelum mendaftarkannya kembali.
+- `UI-THEME-001` ditutup di `v1.0.39` dan diperluas di `v1.0.40`: tiga tema
+  (default Hardware Console 3D), pemilih di chip kanan atas. `UI-THEME-002`
+  ditutup di `v1.0.40`: chip visual 34dp dengan touch target 48dp. Bukti CI ada di
+  ledger (`docs/audits/findings.md`); ganti tema pada perangkat fisik/OEM tetap
+  **NOT RUN** (instrumented di Actions).
+- `AUD-EXCL-002` ditutup di `v1.0.38`: kegagalan restart split tunnel kini
+  menampilkan pesan dan menyelaraskan state; restart berjalan di `VelumAsync.worker`
+  dan dilewati bila pengecualian efektif tidak berubah. Bukti CI ada di ledger;
+  split tunnel pada perangkat fisik/OEM tetap **NOT RUN**.
 - Use `docs/audits/findings.md` as the status ledger. Update status only with evidence and record the relevant commit.
 
 ## Change policy

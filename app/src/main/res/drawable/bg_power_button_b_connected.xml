@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Obsidian V3-B connected: lak hijau gelap, rim jade, core seam jade. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0F5A44" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+    <item android:right="9dp" android:bottom="14dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#8C5CE1B9" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="9dp" android:bottom="14dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#14352B"
+                android:centerColor="#0A2C22"
+                android:endColor="#061A14" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+    <item android:width="24dp" android:height="24dp" android:gravity="top|left" android:drawable="@drawable/bg_power_facet_tl" />
+    <item android:width="24dp" android:height="24dp" android:gravity="top|right" android:drawable="@drawable/bg_power_facet_tr" />
+    <item android:left="16dp" android:right="25dp" android:top="3dp" android:height="1dp" android:gravity="top">
+        <shape android:shape="rectangle">
+            <solid android:color="#8C5CE1B9" />
+        </shape>
+    </item>
+    <item android:width="64dp" android:height="1dp" android:bottom="18dp" android:gravity="bottom|center_horizontal">
+        <shape android:shape="rectangle">
+            <solid android:color="#5CE1B9" />
+        </shape>
+    </item>
+</layer-list>

@@ -8,7 +8,9 @@ internal data class VelumTrafficReading(
     val rxTotalBytes: Long,
     val txTotalBytes: Long,
     val rxBytesPerSecond: Long,
-    val txBytesPerSecond: Long
+    val txBytesPerSecond: Long,
+    val peakRxBytesPerSecond: Long = 0L,
+    val peakTxBytesPerSecond: Long = 0L
 )
 
 internal class VelumTrafficAccumulator {
@@ -18,11 +20,15 @@ internal class VelumTrafficAccumulator {
     private var lastAtMs = 0L
     private var totalRx = 0L
     private var totalTx = 0L
+    private var peakRx = 0L
+    private var peakTx = 0L
 
     fun begin(rxBytes: Long, txBytes: Long, nowMs: Long) {
         active = true
         totalRx = 0L
         totalTx = 0L
+        peakRx = 0L
+        peakTx = 0L
         lastRx = rxBytes.takeIf { it >= 0L } ?: -1L
         lastTx = txBytes.takeIf { it >= 0L } ?: -1L
         lastAtMs = nowMs
@@ -53,15 +59,32 @@ internal class VelumTrafficAccumulator {
         lastTx = txBytes
         lastAtMs = nowMs
 
+        // suppressRate hanya menahan spike pada rate sesaat. Statistik tetap memakai
+        // delta/elapsed agar byte suppressed juga punya durasi aktif yang sepadan.
+        val statsRxRate = bytesPerSecond(rxDelta, elapsed)
+        val statsTxRate = bytesPerSecond(txDelta, elapsed)
+        val rxRate = if (suppressRate) 0L else statsRxRate
+        val txRate = if (suppressRate) 0L else statsTxRate
+        peakRx = maxOf(peakRx, statsRxRate)
+        peakTx = maxOf(peakTx, statsTxRate)
         return VelumTrafficReading(
             totalRx,
             totalTx,
-            if (suppressRate) 0L else bytesPerSecond(rxDelta, elapsed),
-            if (suppressRate) 0L else bytesPerSecond(txDelta, elapsed)
+            rxRate,
+            txRate,
+            peakRx,
+            peakTx
         )
     }
 
-    fun snapshot(): VelumTrafficReading = VelumTrafficReading(totalRx, totalTx, 0L, 0L)
+    fun snapshot(): VelumTrafficReading = VelumTrafficReading(
+        totalRx,
+        totalTx,
+        0L,
+        0L,
+        peakRx,
+        peakTx
+    )
 
     fun end() {
         active = false

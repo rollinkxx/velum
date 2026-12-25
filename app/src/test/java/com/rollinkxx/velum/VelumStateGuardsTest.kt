@@ -37,11 +37,4 @@ class VelumStateGuardsTest {
         assertFalse(transitions.consume())
         assertEquals(0, transitions.pendingCount())
     }
-
-    @Test
-    fun trafficResumptionIsDetectedWhenEitherCounterChanges() {
-        assertTrue(VelumTrafficDecision.trafficResumed(11, 10, 20, 20))
-        assertTrue(VelumTrafficDecision.trafficResumed(10, 10, 21, 20))
-        assertFalse(VelumTrafficDecision.trafficResumed(10, 10, 20, 20))
-    }
 }
