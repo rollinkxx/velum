@@ -56,6 +56,7 @@ langsung harus dilaporkan sebagai GAGAL. Tidak boleh di-skip menjadi PASS.
 | ABI arm64-v8a, armeabi-v7a, x86_64 | build release | ya | artifact per ABI |
 | Wi-Fi pada emulator | VPN integration | ya | registrasi, handshake, trace |
 | Kondisi jaringan (airplane, Wi-Fi off/on, delay/throttle) | VPN network conditions | ya | run sukses tanpa SKIP pada SHA tag |
+| Doze emulator (deviceidle force-idle) | VPN network conditions | ya | tunnel tetap UP; run sukses tanpa SKIP |
 | IPv4 dan IPv6 | VPN integration | ya | route dan trace dual-stack |
 | Tanpa konektivitas internet | uji perangkat manual | tidak | UI tidak crash; tunnel gagal dengan pesan yang sesuai |
 | UDP 2408 terblokir | jaringan/firewall uji | tidak | fallback port, handshake baru, atau gagal jelas |

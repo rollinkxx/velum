@@ -28,4 +28,17 @@ object TunnelHealthPolicy {
         if (nowMs - lastRecoveryMs <= RECOVERY_COOLDOWN_MS) return false
         return true
     }
+
+    /**
+     * Deteksi lompatan jam dinding (D-04): selisih antara delta epoch dan delta elapsed
+     * melebihi [toleranceMs]. Dipakai watchdog agar perubahan jam (manual/NTP) tidak
+     * disalahartikan sebagai handshake basi.
+     */
+    fun clockJumped(
+        prevEpochMs: Long,
+        prevElapsedMs: Long,
+        epochMs: Long,
+        elapsedMs: Long,
+        toleranceMs: Long = 300_000L
+    ): Boolean = kotlin.math.abs((epochMs - prevEpochMs) - (elapsedMs - prevElapsedMs)) > toleranceMs
 }

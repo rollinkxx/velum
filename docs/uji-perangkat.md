@@ -1,7 +1,7 @@
-# Uji Perangkat Velum 1.0.46
+# Uji Perangkat Velum 1.0.47
 
 Panduan ini untuk pemeriksaan manual pada perangkat Android tanpa ADB.
-UI 1.0.46 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
+UI 1.0.47 memakai tiga tema: **Hardware Console 3D** (default, panel plastik gelap
 dengan aksen amber/LED hijau, VU ladder + LCD, kartu PEMAKAIAN DATA varian C2,
 kedalaman ekstrusi 13dp/7dp), **Obsidian Protocol** (orb kaca, grafik garis, kartu
 ARUS DATA + STATUS, kedalaman 14dp/8dp), dan **Front Depth (C)** (slab kertas
@@ -19,8 +19,8 @@ menghormati pengaturan reduced-motion.
 ## Sebelum memasang
 
 - Pilih APK release sesuai ABI perangkat. Untuk hampir semua ponsel Android modern
-  gunakan Velum-1.0.46-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
-- Pastikan APK berasal dari GitHub Release Velum 1.0.46 dan cocok dengan checksum
+  gunakan Velum-1.0.47-arm64-v8a.apk; perangkat 32-bit gunakan armeabi-v7a.
+- Pastikan APK berasal dari GitHub Release Velum 1.0.47 dan cocok dengan checksum
   SHA256SUMS.txt yang diterbitkan bersama APK.
 - Pasang sebagai pembaruan di atas Velum yang sudah ada. Jangan hapus data aplikasi
   untuk mengatasi kegagalan koneksi; penghapusan data akan menghilangkan registrasi

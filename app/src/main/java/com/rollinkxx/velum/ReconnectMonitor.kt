@@ -47,6 +47,22 @@ object ReconnectMonitor {
     internal fun jittered(baseMs: Long): Long =
         (baseMs * (0.8 + random.nextDouble() * 0.4)).toLong()
 
+    /** Future retry aktif saat ini; dipakai pengujian D-01. */
+    internal fun activeRetryForTest(): ScheduledFuture<*>? = activeRetry
+
+    /**
+     * Seam uji D-01: menjadwalkan retry dengan pola cancel-lalu-jadwalkan yang sama
+     * seperti jalur produksi, memakai scheduler nyata (bukan mock).
+     */
+    internal fun scheduleRetryForTest(delayMs: Long): ScheduledFuture<*>? {
+        activeRetry?.cancel(false)
+        return try {
+            retryScheduler().schedule({ }, delayMs, TimeUnit.MILLISECONDS).also { activeRetry = it }
+        } catch (_: RejectedExecutionException) {
+            null
+        }
+    }
+
     /** Claim atomik: hanya satu recovery state machine boleh aktif. */
     private val bouncing = VelumRecoveryClaim()
 
@@ -365,6 +381,7 @@ object ReconnectMonitor {
             return
         }
         try {
+            activeRetry?.cancel(false)
             activeRetry = retryScheduler().schedule(
                 {
                     submit {
@@ -416,6 +433,7 @@ object ReconnectMonitor {
     private fun scheduleSlowRetry(app: Context, gen: Int) {
         if (VelumTunnel.intentStale(gen) || !wasUpSafe(app)) return
         try {
+            activeRetry?.cancel(false)
             activeRetry = retryScheduler().schedule(
                 {
                     submit {

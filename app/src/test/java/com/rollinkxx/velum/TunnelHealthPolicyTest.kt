@@ -60,4 +60,62 @@ class TunnelHealthPolicyTest {
     fun recoversWhenAllConditionsHold() {
         assertTrue(recover())
     }
+
+    @Test
+    fun clockJumpNormalIsNotDetected() {
+        // epoch dan elapsed maju sama-sama 30 detik.
+        assertFalse(
+            TunnelHealthPolicy.clockJumped(
+                prevEpochMs = 1_000_000L,
+                prevElapsedMs = 500_000L,
+                epochMs = 1_030_000L,
+                elapsedMs = 530_000L
+            )
+        )
+    }
+
+    @Test
+    fun clockJumpForwardOneHourIsDetected() {
+        assertTrue(
+            TunnelHealthPolicy.clockJumped(
+                prevEpochMs = 1_000_000L,
+                prevElapsedMs = 500_000L,
+                epochMs = 1_000_000L + 3_600_000L,
+                elapsedMs = 530_000L
+            )
+        )
+    }
+
+    @Test
+    fun clockJumpBackwardOneHourIsDetected() {
+        assertTrue(
+            TunnelHealthPolicy.clockJumped(
+                prevEpochMs = 1_000_000L,
+                prevElapsedMs = 500_000L,
+                epochMs = 1_000_000L - 3_600_000L,
+                elapsedMs = 530_000L
+            )
+        )
+    }
+
+    @Test
+    fun clockJumpBoundaryAtTolerance() {
+        // Selisih delta tepat 300_000 ms: belum dianggap lompatan (harus > toleransi).
+        assertFalse(
+            TunnelHealthPolicy.clockJumped(
+                prevEpochMs = 0L,
+                prevElapsedMs = 0L,
+                epochMs = 300_000L,
+                elapsedMs = 0L
+            )
+        )
+        assertTrue(
+            TunnelHealthPolicy.clockJumped(
+                prevEpochMs = 0L,
+                prevElapsedMs = 0L,
+                epochMs = 300_001L,
+                elapsedMs = 0L
+            )
+        )
+    }
 }

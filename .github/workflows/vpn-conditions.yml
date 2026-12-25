@@ -82,8 +82,13 @@ jobs:
             adb emu network delay none;
             adb emu network speed full;
             adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat-degraded.txt 2>&1;
-            echo "conditions=$rc1 degraded=$rc2";
-            test "$rc1" -eq 0 -a "$rc2" -eq 0
+            mkdir -p build/vpn-conditions/results-doze;
+            ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnDozeConditionTest;
+            rc3=$?;
+            cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml build/vpn-conditions/results-doze/ 2>/dev/null;
+            adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat-doze.txt 2>&1;
+            echo "conditions=$rc1 degraded=$rc2 doze=$rc3";
+            test "$rc1" -eq 0 -a "$rc2" -eq 0 -a "$rc3" -eq 0
 
       - name: Reject skipped or failed instrumented tests
         if: always()
@@ -94,6 +99,7 @@ jobs:
           files = sorted(
               glob.glob('build/vpn-conditions/results-conditions/TEST-*.xml')
               + glob.glob('build/vpn-conditions/results-degraded/TEST-*.xml')
+              + glob.glob('build/vpn-conditions/results-doze/TEST-*.xml')
           ) or sorted(glob.glob('app/build/outputs/androidTest-results/connected/debug/TEST-*.xml'))
           if not files:
               print('::error::tidak ada TEST-*.xml di androidTest-results')
@@ -123,6 +129,7 @@ jobs:
               'com.rollinkxx.velum.VpnNetworkConditionTest#airplaneModeToggleRecoversTunnel',
               'com.rollinkxx.velum.VpnNetworkConditionTest#wifiToggleRecoversWhenWifiAvailable',
               'com.rollinkxx.velum.VpnDegradedNetworkTest#degradedNetworkKeepsTunnelUpAndDnsWorks',
+              'com.rollinkxx.velum.VpnDozeConditionTest#dozeDoesNotBreakTunnelOrFightSystem',
           }
           missing = expected - seen
           if missing:

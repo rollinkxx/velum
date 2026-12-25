@@ -1,4 +1,18 @@
 # Changelog
+## 1.0.47 — 2026-12-24
+### Fixed
+- D-01: `ReconnectMonitor` membatalkan future retry lama (`activeRetry?.cancel(false)`) sebelum setiap penjadwalan baru di jalur backoff dan retry lambat, sehingga hanya satu task retry aktif. Helper `activeRetryForTest()` dan unit test `ReconnectMonitorActiveRetryTest` (scheduler nyata).
+- D-04: watchdog handshake mendeteksi lompatan jam dinding lewat `TunnelHealthPolicy.clockJumped` (toleransi 300_000 ms). Saat lompatan terdeteksi, monitor mencatat `VelumLog.w`, mereset `lastRecoveryMs`, dan melewati tick itu agar tidak memicu recovery palsu.
+### Added
+- D-07: `VpnDozeConditionTest` (emulator, `@RealNetwork`) memaksa Doze (`dumpsys deviceidle force-idle`, fallback `cmd deviceidle force-idle`/`am set-inactive`) dan memastikan tunnel tetap UP; dijalankan sebagai run ketiga di `vpn-conditions.yml` dan masuk `expected` parsing tanpa SKIP.
+### Tests
+- `TunnelHealthPolicyTest`: kasus `clockJumped` normal, maju 1 jam, mundur 1 jam, dan batas 300_000/300_001 ms.
+- `ReconnectMonitorActiveRetryTest`: dua penjadwalan berturut-turut membatalkan future pertama dan menyisakan satu task aktif.
+- `VelumRecoveryDecisionTest` sudah memuat matriks `downAction` (D-02); tidak diubah.
+### Docs
+- `docs/audits/findings.md`: D-01/D-04 `Fixed (CI verification pending)`; D-05 dikoreksi (tanpa wakelock tidak membangunkan CPU saat tidur; biaya baterai NOT RUN).
+- `docs/uji-prarilis.md`: baris Doze emulator.
+- Versi 1.0.47 pada `docs/endpoint-connection-contract.md`, `docs/rilis-github.md`, `docs/uji-perangkat.md`.
 ## 1.0.46 — 2026-12-23
 ### Fixed
 - Faset Obsidian V3-B tidak lagi tergambar sebagai dua lingkaran terang. Dua item 24dp radius 12dp diganti vector segitiga 45 derajat (`bg_power_facet_tl.xml`, `bg_power_facet_tr.xml`, putih 18%) di keempat drawable `bg_power_button_b_*`.
