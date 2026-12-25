@@ -74,31 +74,6 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getLong(K_DOH_AT, 0L)
         set(v) = sp.edit().putLong(K_DOH_AT, v).apply()
 
-    /** Rilis yang terakhir ditemukan; dipakai popup lintas Activity/rotasi. */
-    var updateAvailableVersion: String?
-        get() = sp.getString(K_UPDATE_VERSION, null)
-        set(v) = sp.edit().putString(K_UPDATE_VERSION, v).apply()
-
-    var updateApkName: String?
-        get() = sp.getString(K_UPDATE_APK_NAME, null)
-        set(v) = sp.edit().putString(K_UPDATE_APK_NAME, v).apply()
-
-    var updateApkUrl: String?
-        get() = sp.getString(K_UPDATE_APK_URL, null)
-        set(v) = sp.edit().putString(K_UPDATE_APK_URL, v).apply()
-
-    var updateChecksumUrl: String?
-        get() = sp.getString(K_UPDATE_CHECKSUM_URL, null)
-        set(v) = sp.edit().putString(K_UPDATE_CHECKSUM_URL, v).apply()
-
-    var updateApkSize: Long
-        get() = sp.getLong(K_UPDATE_SIZE, -1L)
-        set(v) = sp.edit().putLong(K_UPDATE_SIZE, v).apply()
-
-    var updateChangelog: String?
-        get() = sp.getString(K_UPDATE_CHANGELOG, null)
-        set(v) = sp.edit().putString(K_UPDATE_CHANGELOG, v).apply()
-
     /** Endpoint tercepat hasil proba (null = pakai endpoint registrasi). */
     var speedEndpoint: String?
         get() = sp.getString(K_SPEED_EP, null)
@@ -144,6 +119,32 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getStringSet(K_EXCLUDED, null)?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet(K_EXCLUDED, v).apply()
 
+    /**
+     * Tema aplikasi yang dipilih pengguna. Default [AppTheme.DEFAULT] (Hardware
+     * Console 3D) untuk instalasi baru dan instalasi lama yang belum pernah memilih.
+     * Nilai tak dikenal (mis. sisa versi lain) juga jatuh ke default yang sama.
+     */
+    var theme: AppTheme
+        get() = AppTheme.fromKey(sp.getString(K_THEME, null))
+        set(v) = sp.edit().putString(K_THEME, v.key).apply()
+
+    /**
+     * Apakah split tunnel boleh diterapkan. Default **OFF**: daftar [excludedApps]
+     * yang tersimpan tidak pernah membuat aplikasi melewati tunnel tanpa persetujuan
+     * pengguna di UI baru.
+     */
+    var splitTunnelEnabled: Boolean
+        get() = sp.getBoolean(K_SPLIT_ENABLED, false)
+        set(v) = sp.edit().putBoolean(K_SPLIT_ENABLED, v).apply()
+
+    /**
+     * Apakah pengguna pernah membuat pilihan split tunnel secara eksplisit
+     * (menyalakan/mematikan sakelar). Data [excludedApps] lama dari versi tanpa UI
+     * dianggap **karantina** selama flag ini belum pernah ditulis.
+     */
+    val hasSplitTunnelChoice: Boolean
+        get() = sp.contains(K_SPLIT_ENABLED)
+
     /** Memo: akun terkonfirmasi memakai flag WARP penuh (set oleh registrasi/ensure). */
     var warpEnabled: Boolean
         get() = sp.getBoolean(K_WARP, false)
@@ -162,45 +163,6 @@ class Prefs private constructor(private val sp: SharedPreferences) {
     @SuppressLint("ApplySharedPref")
     fun setWasUpDurable(value: Boolean): Boolean =
         sp.edit().putBoolean(K_WAS_UP, value).commit()
-
-    /**
-     * Rekaman percobaan sambung ulang otomatis terakhir oleh [BootReceiver], dalam format
-     * [VelumDiagnostics.encodeBoot] (`outcome|durationMs|atEpochMs`); null bila belum pernah.
-     *
-     * Angka inilah satu-satunya bukti berapa lama boot menghabiskan anggaran `goAsync()`,
-     * dan maintainer membacanya dari layar diagnostik karena tidak punya adb.
-     */
-    val bootRecord: String?
-        get() = sp.getString(K_BOOT, null)
-
-    /**
-     * Tulis rekaman boot secara **durabel** (`commit()`).
-     *
-     * HANYA boleh dipanggil dari thread latar: `commit()` menulis ke disk secara sinkron.
-     * Dipakai [BootReceiver] di dalam thread pekerjaannya, tepat sebelum
-     * `PendingResult.finish()` — sesudah itu proses boleh dibunuh sistem kapan saja, dan
-     * `apply()` yang masih mengantre di memori bisa hilang bersama angkanya.
-     */
-    @SuppressLint("ApplySharedPref")
-    fun writeBootRecordDurable(value: String) {
-        if (!sp.edit().putString(K_BOOT, value).commit()) {
-            throw IOException("rekaman boot tidak dapat disimpan")
-        }
-    }
-
-    /**
-     * Tulis rekaman boot tanpa menahan thread (`apply()`).
-     *
-     * Dipakai pada jalur [BootReceiver] yang berjalan di **main thread** (persetujuan VPN
-     * hilang, tidak ada pekerjaan latar). Rekaman ini murni diagnostik, dan menulis sinkron
-     * di dalam receiver yang berjalan di main thread adalah biaya yang tidak sepadan untuk
-     * satu baris teks. Konsekuensi yang diterima sadar: bila proses dibunuh sebelum tulisan
-     * mendarat, rekaman hilang dan baris `Boot` menunjukkan percobaan sebelumnya atau
-     * "belum ada percobaan" — membingungkan, tetapi tidak merusak apa pun.
-     */
-    fun writeBootRecord(value: String) {
-        sp.edit().putString(K_BOOT, value).apply()
-    }
 
     /** Registrasi dianggap lengkap bila semua bidang inti tersedia. */
     val isRegistered: Boolean
@@ -246,21 +208,18 @@ class Prefs private constructor(private val sp: SharedPreferences) {
     /**
      * Membersihkan data registrasi.
      *
-     * Dua hal sengaja DIPERTAHANKAN karena keduanya bukan bagian dari registrasi:
+     * Beberapa hal sengaja DIPERTAHANKAN karena semuanya bukan bagian dari registrasi:
      * - [wasUp]: niat pengguna untuk tersambung saat boot;
-     * - [excludedApps]: pilihan split tunneling milik pengguna. Sebelumnya ikut terhapus,
-     *   sehingga menekan "Daftar ulang" diam-diam menghapus daftar pengecualian yang sudah
-     *   disusun pengguna — dan dialog konfirmasinya tidak mengatakan itu.
+     * - [excludedApps] dan [splitTunnelEnabled]: pilihan split tunneling milik pengguna.
+     *   Sebelumnya daftar pengecualian ikut terhapus, sehingga menekan "Daftar ulang"
+     *   diam-diam menghapus daftar yang sudah disusun pengguna — dan dialog konfirmasinya
+     *   tidak mengatakan itu. Flag enabled ikut dipertahankan agar daftar yang sudah
+     *   dikonfirmasi tidak tiba-tiba berhenti berlaku setelah pendaftaran ulang.
      *
-     * Semuanya ditulis dalam SATU transaksi (`clear()` + ketiga `put` + `commit()`), bukan
+     * Semuanya ditulis dalam SATU transaksi (`clear()` + seluruh `put` + `commit()`), bukan
      * beberapa tulisan terpisah seperti sebelumnya: proses yang mati di antara `clear()`
      * dan penulisan ulang akan menghapus niat dan pengecualian pengguna — persis kelas
      * kegagalan yang [saveRegistration] tutup dengan `commit()`.
-     *
-     * [bootRecord] ikut dipertahankan (ditambahkan 2026-09-13), walaupun ia bukan milik
-     * registrasi: baris `Boot` pada layar diagnostik adalah satu-satunya bukti tanpa-adb
-     * untuk anggaran `goAsync()` (TODO 77), dan menghapusnya setiap kali pengguna menekan
-     * Daftar ulang berarti menghilangkan ukuran yang belum sempat dibaca.
      *
      * [manualEndpoint] juga dipertahankan: ia disusun pengguna sama seperti daftar
      * pengecualian, dan menghapusnya diam-diam akan membuat proba otomatis berjalan lagi
@@ -271,20 +230,24 @@ class Prefs private constructor(private val sp: SharedPreferences) {
     fun clear() {
         val keepUp = wasUp
         val keepExcluded = excludedApps
-        val keepBoot = bootRecord
+        val keepSplitTunnel = if (hasSplitTunnelChoice) splitTunnelEnabled else null
         val keepManual = manualEndpoint
+        // Tema adalah pilihan tampilan pengguna, bukan bagian registrasi: daftar ulang
+        // tidak boleh mengembalikannya ke default diam-diam.
+        val keepTheme = sp.getString(K_THEME, null)
         val ed = sp.edit().clear()
         if (keepUp) ed.putBoolean(K_WAS_UP, true)
         if (keepExcluded.isNotEmpty()) ed.putStringSet(K_EXCLUDED, keepExcluded)
-        if (keepBoot != null) ed.putString(K_BOOT, keepBoot)
+        if (keepSplitTunnel != null) ed.putBoolean(K_SPLIT_ENABLED, keepSplitTunnel)
         if (keepManual != null) ed.putString(K_MANUAL_EP, keepManual)
+        if (keepTheme != null) ed.putString(K_THEME, keepTheme)
         pendingEndpoint = null
         if (!ed.commit()) throw StorageException("penyimpanan lokal tidak dapat dibersihkan")
     }
 
     /**
-     * Menghapus SELURUH state lokal, termasuk `wasUp`, endpoint manual, daftar
-     * pengecualian, dan rekaman diagnostik.
+     * Menghapus SELURUH state lokal, termasuk `wasUp`, endpoint manual, dan daftar
+     * pengecualian.
      *
      * Dipakai aksi "Setel ulang koneksi": sejak v1.0.0 tidak ada lagi UI endpoint
      * manual/pengecualian, sehingga state lama yang macet harus dapat dibuang tanpa
@@ -305,15 +268,15 @@ class Prefs private constructor(private val sp: SharedPreferences) {
 
         /**
          * Satu instance per proses. Membuka prefs terenkripsi itu mahal (baca + dekripsi
-         * seluruh nilai untuk pengecekan migrasi), sehingga dipakai bersama oleh UI,
-         * [ReconnectMonitor], dan [BootReceiver].
+         * seluruh nilai untuk pengecekan migrasi), sehingga dipakai bersama oleh UI dan
+         * [ReconnectMonitor].
          *
          * Melempar [KeystoreUnavailableException] bila keystore perangkat tidak bisa
          * dipakai — sengaja TIDAK menyimpan apa pun dalam keadaan itu (tidak ada
          * fallback polos), jadi instance yang gagal juga tidak di-cache: pemanggilan
          * berikutnya mencoba membuka lagi dari awal.
          */
-        @Throws(KeystoreUnavailableException::class)
+        @Throws(IOException::class)
         fun of(context: Context): Prefs =
             instance ?: synchronized(this) {
                 instance ?: Prefs(context.applicationContext).also { instance = it }
@@ -337,31 +300,30 @@ class Prefs private constructor(private val sp: SharedPreferences) {
         const val K_LAST_TEST = "last_test"
         const val K_WARP = "warp_enabled"
         const val K_WAS_UP = "was_up"
-        const val K_BOOT = "boot_last"
         const val K_EXCLUDED = "excluded_apps"
+        const val K_SPLIT_ENABLED = "split_tunnel_enabled"
         const val K_MANUAL_EP = "manual_ep"
         const val K_DOH_EP = "doh_ep"
         const val K_DOH_AT = "doh_at"
-        const val K_UPDATE_AT = "update_at"
-        const val K_UPDATE_VERSION = "update_version"
-        const val K_UPDATE_APK_NAME = "update_apk_name"
-        const val K_UPDATE_APK_URL = "update_apk_url"
-        const val K_UPDATE_CHECKSUM_URL = "update_checksum_url"
-        const val K_UPDATE_SIZE = "update_size"
-        const val K_UPDATE_CHANGELOG = "update_changelog"
+        const val K_THEME = "app_theme"
 
         /** Membuka storage tanpa pernah menghapus data pada exception yang belum terklasifikasi. */
-        @Throws(KeystoreUnavailableException::class)
+        @Throws(IOException::class)
         private fun open(ctx: Context): SharedPreferences {
-            try {
-                val encrypted = openEncrypted(ctx)
-                PrefsMigration.run(ctx, encrypted)
-                return encrypted
+            // Kegagalan membuka keystore dan kegagalan migrasi/IO adalah dua masalah
+            // berbeda. Menyamakannya membuat pengguna disuruh "daftar ulang" untuk
+            // disk penuh atau race sementara (FA-02).
+            val encrypted = try {
+                openEncrypted(ctx)
             } catch (e: Exception) {
-                // Jangan mengubah exception sementara/permission/race menjadi kehilangan
-                // kredensial. Reset korupsi harus merupakan tindakan pengguna eksplisit.
                 throw KeystoreUnavailableException(e)
             }
+            try {
+                PrefsMigration.run(ctx, encrypted)
+            } catch (e: Exception) {
+                throw StorageException("migrasi penyimpanan lama gagal", e)
+            }
+            return encrypted
         }
 
         private fun openEncrypted(ctx: Context): SharedPreferences {

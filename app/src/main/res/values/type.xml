@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  TextAppearance per peran. Layout memakai `android:textAppearance="?attr/..."`,
+  jadi tipografi tema aktif diwarisi tanpa menduplikasi layout. Varian Hardware
+  hanya menimpa yang berbeda (font, ukuran, spasi huruf, warna, bayangan).
+-->
+<resources>
+    <!-- Induk implisit untuk nama gaya bertitik (`Velum.*`). -->
+    <style name="Velum" />
+    <style name="Velum.Text" />
+
+    <!-- ================= Obsidian Protocol (baseline visual 1.0.38) ================= -->
+    <style name="Velum.Text.Brand">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">21sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.18</item>
+    </style>
+
+    <style name="Velum.Text.Kicker">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">8sp</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="Velum.Text.Tag">
+        <item name="android:textColor">?attr/velumAccent</item>
+        <item name="android:textSize">8sp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="Velum.Text.Status">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="Velum.Text.Message">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">10sp</item>
+    </style>
+
+    <style name="Velum.Text.Endpoint">
+        <item name="android:textColor">?attr/velumAccentHi</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.Duration">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.Pill">
+        <item name="android:textColor">?attr/velumAccent</item>
+        <item name="android:textSize">8sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.1</item>
+    </style>
+
+    <style name="Velum.Text.CardTitle">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="Velum.Text.Label">
+        <item name="android:textColor">?attr/velumDown</item>
+        <item name="android:textSize">9sp</item>
+    </style>
+
+    <style name="Velum.Text.Value">
+        <item name="android:textColor">?attr/velumDown</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.Speed">
+        <item name="android:textColor">?attr/velumDown</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.Peak">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">8sp</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.Total">
+        <item name="android:textColor">?attr/velumAccentHi</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.Meta">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">8sp</item>
+    </style>
+
+    <style name="Velum.Text.MetaValue">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">9sp</item>
+    </style>
+
+    <style name="Velum.Text.Quick">
+        <item name="android:textColor">?attr/velumAccentHi</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Velum.Text.Reset">
+        <item name="android:textColor">?attr/velumAccentHi</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Velum.Text.Footer">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">8sp</item>
+    </style>
+
+    <style name="Velum.Text.Action">
+        <item name="android:textColor">@color/obsidian_action_off_text</item>
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.16</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Velum.Text.Arus">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Velum.Text.ArusValue">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.ScreenTitle">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+
+    <style name="Velum.Text.RowTitle">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Velum.Text.RowSub">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Velum.Text.Section">
+        <item name="android:textColor">?attr/velumAccentHi</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="Velum.Text.Body">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Velum.Text.Warn">
+        <item name="android:textColor">?attr/velumWarn</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- ================= Hardware Console 3D (C2) ================= -->
+    <style name="Velum.Text.Brand.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:shadowColor">#CC000000</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">2</item>
+    </style>
+
+    <style name="Velum.Text.Kicker.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.Tag.Hardware">
+        <item name="android:textColor">@color/hw_amber</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="Velum.Text.Status.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.Message.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Velum.Text.Endpoint.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Velum.Text.Duration.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Velum.Text.Pill.Hardware">
+        <item name="android:textColor">@color/hw_amber</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.CardTitle.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:shadowColor">#CC000000</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">1</item>
+    </style>
+
+    <style name="Velum.Text.Label.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.Value.Hardware">
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Velum.Text.Speed.Hardware">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textColor">@color/hw_led</item>
+    </style>
+
+    <style name="Velum.Text.Peak.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">10sp</item>
+    </style>
+
+    <style name="Velum.Text.Total.Hardware">
+        <item name="android:textColor">@color/hw_amber</item>
+        <item name="android:textSize">19sp</item>
+    </style>
+
+    <style name="Velum.Text.Meta.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.MetaValue.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Velum.Text.Quick.Hardware">
+        <item name="android:textColor">@color/hw_amber</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.Reset.Hardware">
+        <item name="android:textColor">@color/hw_amber</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.Footer.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Velum.Text.Action.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.Arus.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.ArusValue.Hardware">
+        <item name="android:textColor">@color/hw_amber</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="Velum.Text.ScreenTitle.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.RowTitle.Hardware">
+        <item name="android:textColor">@color/hw_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Velum.Text.RowSub.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Velum.Text.Section.Hardware">
+        <item name="android:textColor">@color/hw_amber</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Velum.Text.Body.Hardware">
+        <item name="android:textColor">@color/hw_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Velum.Text.Warn.Hardware">
+        <item name="android:textColor">@color/hw_warn</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- ================= C. Front Depth ================= -->
+    <style name="Velum.Text.Brand.FrontDepth">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">21sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.03</item>
+    </style>
+
+    <style name="Velum.Text.Kicker.FrontDepth">
+        <item name="android:textColor">?attr/velumMuted</item>
+        <item name="android:textSize">9sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">0.05</item>
+    </style>
+
+    <style name="Velum.Text.Tag.FrontDepth">
+        <item name="android:textColor">?attr/velumAccent</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="Velum.Text.Status.FrontDepth">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.0</item>
+    </style>
+
+    <style name="Velum.Text.CardTitle.FrontDepth">
+        <item name="android:textColor">?attr/velumText</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
+    <style name="Velum.Text.Speed.FrontDepth">
+        <item name="android:textColor">?attr/velumDown</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Velum.Text.Action.FrontDepth">
+        <item name="android:textColor">@color/fd_action_off_text</item>
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Velum.Text.Section.FrontDepth">
+        <item name="android:textColor">?attr/velumAccentHi</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+</resources>

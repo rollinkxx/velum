@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Front Depth V3-B connecting: kertas krem, spine amber. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#D8CFC0" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:right="9dp" android:bottom="15dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFF" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="9dp" android:bottom="15dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#FFFFFF" android:endColor="#FAF3E6" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:bottom="15dp" android:width="4dp" android:gravity="left">
+        <shape android:shape="rectangle">
+            <solid android:color="#B45309" />
+        </shape>
+    </item>
+    <item android:right="14dp" android:top="2dp" android:width="30dp" android:height="9dp" android:gravity="top|right">
+        <shape android:shape="rectangle">
+            <solid android:color="#B45309" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+    <item android:left="12dp" android:right="21dp" android:bottom="19dp" android:height="1dp" android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <solid android:color="#47786854" />
+        </shape>
+    </item>
+    <item android:left="8dp" android:right="17dp" android:bottom="16dp" android:height="2dp" android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <solid android:color="#E9DFCC" />
+        </shape>
+    </item>
+    <item android:left="10dp" android:width="3dp" android:height="3dp" android:gravity="center_vertical|left">
+        <shape android:shape="oval">
+            <solid android:color="#786854" />
+        </shape>
+    </item>
+    <item android:right="12dp" android:width="3dp" android:height="3dp" android:gravity="center_vertical|right">
+        <shape android:shape="oval">
+            <solid android:color="#786854" />
+        </shape>
+    </item>
+</layer-list>

@@ -29,10 +29,18 @@ object VelumRecoveryDecision {
      * Klasifikasi DOWN. DOWN yang diminta aplikasi (`restart`) **tidak** boleh memicu
      * recovery: rotasi endpoint sudah memiliki state machine sendiri, dan memulihkan lagi
      * di jalur ini membuat dua operasi `up()/restart()` berjalan bersamaan.
+     *
+     * DOWN tak diminta saat sebelumnya UP dan aplikasi terlihat dianggap kegagalan
+     * backend yang layak dipulihkan (FA-01). Bila aplikasi di latar, DOWN itu lebih
+     * mungkin penghentian dari Settings/sistem, jadi niat dibatalkan seperti sebelumnya.
      */
-    fun downAction(expectedDown: Boolean, previousUp: Boolean): DownAction = when {
+    fun downAction(
+        expectedDown: Boolean,
+        previousUp: Boolean,
+        appForeground: Boolean
+    ): DownAction = when {
         expectedDown -> DownAction.NONE
-        previousUp -> DownAction.CANCEL_INTENT
+        previousUp && !appForeground -> DownAction.CANCEL_INTENT
         else -> DownAction.RECOVER
     }
 

@@ -51,10 +51,10 @@ object VelumFormat {
      * Durasi dalam detik dengan satu desimal, memakai koma (konvensi Indonesia):
      * `14200` -> `"14,2 detik"`.
      *
-     * Dipakai untuk angka yang presisinya penting bagi keputusan, misalnya berapa lama
-     * `BootReceiver` menghabiskan anggaran `goAsync()` (batasnya 10 detik, jadi "14 detik"
-     * dan "14,2 detik" punya arti berbeda). `formatDuration` tidak dipakai di sini karena
-     * membulatkan ke detik penuh.
+     * Dipakai untuk angka yang presisinya penting bagi keputusan, misalnya durasi
+     * operasi latar (batas anggaran 10 detik, jadi "14 detik" dan "14,2 detik" punya
+     * arti berbeda). `formatDuration` tidak dipakai di sini karena membulatkan ke
+     * detik penuh.
      */
     fun formatSeconds(ms: Long): String {
         val clamped = ms.coerceAtLeast(0)
@@ -66,10 +66,6 @@ object VelumFormat {
     /**
      * Umur relatif dalam bahasa manusia: `"42 detik lalu"`, `"5 menit lalu"`,
      * `"3 jam lalu"`, `"3 hari lalu"`. Nilai negatif dianggap nol.
-     *
-     * Baris `Handshake` pada diagnostik SENGAJA tidak dipindah ke fungsi ini: formatnya
-     * (`"N detik lalu"`) sudah dikunci oleh `VelumDiagnosticsTest` dan dibaca pengguna
-     * sejak lama. Fungsi ini hanya untuk baris baru.
      */
     fun formatAge(sec: Long): String {
         val s = sec.coerceAtLeast(0)

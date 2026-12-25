@@ -36,6 +36,7 @@ import javax.net.ssl.SSLSocketFactory
  * Registrasi, handshake baru, route dual-stack, DNS, dan egress WARP diverifikasi
  * dari emulator GitHub Actions; tidak ada mock jaringan pada tes ini.
  */
+@RealNetwork
 @RunWith(AndroidJUnit4::class)
 class VpnIntegrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

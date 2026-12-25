@@ -89,21 +89,25 @@ jobs:
           fi
           echo "TAG_SHA=$sha" >> "$GITHUB_ENV"
 
-      # Tiga gate wajib pada SHA yang sama: suite Android umum, koneksi WARP nyata,
-      # dan provenance AAR. UI test / build sukses saja tidak membuktikan VPN benar-benar
-      # membawa trafik atau bahwa AAR hanya berisi patch foreground yang diharapkan.
-      - name: Wajibkan Android tests, VPN integration, dan AAR provenance pada commit tag
+      # Empat gate wajib pada SHA yang sama: suite Android umum, koneksi WARP nyata,
+      # kondisi jaringan, dan provenance AAR. UI test / build sukses saja tidak
+      # membuktikan VPN benar-benar membawa trafik, tahan terhadap perubahan jaringan,
+      # atau bahwa AAR hanya berisi patch foreground yang diharapkan.
+      - name: Wajibkan Android tests, VPN integration, kondisi jaringan, dan AAR provenance pada commit tag
         run: |
           set -euo pipefail
           runs=$(gh api "repos/$REPO/actions/runs?head_sha=$TAG_SHA&per_page=100")
           infra=$(jq -r '[.workflow_runs[] | select(.name == "Android tests (infrastructure)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
           vpn=$(jq -r '[.workflow_runs[] | select(.name == "VPN integration (real Cloudflare)" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
+          cond=$(jq -r '[.workflow_runs[] | select(.name == "VPN network conditions" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
           aar=$(jq -r '[.workflow_runs[] | select(.name == "WireGuard AAR provenance" and .conclusion == "success")] | sort_by(.created_at) | last | .id // empty' <<<"$runs")
           [ -n "$infra" ] || { echo "::error::Android tests (infrastructure) belum sukses pada $TAG_SHA"; exit 1; }
           [ -n "$vpn" ] || { echo "::error::VPN integration (real Cloudflare) belum sukses pada $TAG_SHA"; exit 1; }
+          [ -n "$cond" ] || { echo "::error::VPN network conditions belum sukses pada $TAG_SHA"; exit 1; }
           [ -n "$aar" ] || { echo "::error::WireGuard AAR provenance belum sukses pada $TAG_SHA"; exit 1; }
           echo "Android tests (infrastructure): run $infra"
           echo "VPN integration (real Cloudflare): run $vpn"
+          echo "VPN network conditions: run $cond"
           echo "WireGuard AAR provenance: run $aar"
           echo "AAR_RUN=$aar" >> "$GITHUB_ENV"
 

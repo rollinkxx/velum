@@ -19,8 +19,6 @@ import androidx.core.content.ContextCompat
 internal data class TrafficWindowStats(
     val peakDownload: Long,
     val peakUpload: Long,
-    val averageDownload: Long,
-    val averageUpload: Long,
     val sampleCount: Int
 )
 
@@ -56,10 +54,30 @@ class PrismTrafficView @JvmOverloads constructor(
         textSize = 9f * density
         textAlign = Paint.Align.CENTER
     }
+    private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.prism_muted)
+        alpha = 210
+        textSize = 8f * density
+        textAlign = Paint.Align.RIGHT
+    }
 
     private var active = false
     private var shimmer = 0f
     private var animator: ValueAnimator? = null
+    private var downColor = ContextCompat.getColor(context, R.color.prism_ice)
+    private var upColor = ContextCompat.getColor(context, R.color.prism_gold)
+
+    /** Warna grafik mengikuti tema aktif; tema Hardware tidak memakai grafik garis. */
+    fun applyPalette(palette: ThemePalette) {
+        downColor = palette.down
+        upColor = palette.up
+        downLine.color = downColor
+        upLine.color = upColor
+        gridPaint.color = palette.line
+        emptyPaint.color = palette.muted
+        axisPaint.color = palette.muted
+        invalidate()
+    }
 
     init {
         isClickable = false
@@ -92,29 +110,19 @@ class PrismTrafficView @JvmOverloads constructor(
     }
 
     internal fun stats(): TrafficWindowStats {
-        if (samples.isEmpty()) return TrafficWindowStats(0L, 0L, 0L, 0L, 0)
+        if (samples.isEmpty()) return TrafficWindowStats(0L, 0L, 0)
         var peakDown = 0L
         var peakUp = 0L
-        var sumDown = 0L
-        var sumUp = 0L
         samples.forEach {
             peakDown = maxOf(peakDown, it.download)
             peakUp = maxOf(peakUp, it.upload)
-            sumDown = saturatingAdd(sumDown, it.download)
-            sumUp = saturatingAdd(sumUp, it.upload)
         }
-        val count = samples.size
         return TrafficWindowStats(
             peakDownload = peakDown,
             peakUpload = peakUp,
-            averageDownload = sumDown / count,
-            averageUpload = sumUp / count,
-            sampleCount = count
+            sampleCount = samples.size
         )
     }
-
-    private fun saturatingAdd(left: Long, right: Long): Long =
-        if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right
 
     fun setActive(value: Boolean) {
         active = value
@@ -179,25 +187,16 @@ class PrismTrafficView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
-        val left = paddingLeft + 1f
+        val hasSamples = samples.size >= 2
+        val axisWidth = if (hasSamples) 44f * density else 0f
+        val left = paddingLeft + 1f + axisWidth
         val right = width - paddingRight - 1f
         val top = paddingTop + 6f * density
         val bottom = height - paddingBottom - 4f * density
         if (right <= left || bottom <= top) return
 
-        // Depth grid.
-        for (i in 0..3) {
-            val y = bottom - (bottom - top) * i / 3f
-            canvas.drawLine(left, y, right, y, gridPaint)
-        }
-        for (i in 0..4) {
-            val x = left + (right - left) * i / 4f
-            canvas.drawLine(x, top, x, bottom, gridPaint)
-        }
-
-        if (samples.size < 2) {
-            gridPaint.color = ContextCompat.getColor(context, R.color.prism_line)
-            canvas.drawLine(left, bottom, right, bottom, gridPaint)
+        if (!hasSamples) {
+            drawGrid(canvas, left, right, top, bottom)
             canvas.drawText(
                 context.getString(R.string.ui_graph_empty),
                 (left + right) / 2f,
@@ -208,8 +207,20 @@ class PrismTrafficView @JvmOverloads constructor(
         }
 
         val peak = samples.maxOfOrNull { maxOf(it.download, it.upload) }?.coerceAtLeast(1L) ?: 1L
-        drawSeries(canvas, true, left, right, top, bottom, peak)
-        drawSeries(canvas, false, left, right, top, bottom, peak)
+        val axis = TrafficRateScale.fromPeakBytesPerSecond(peak)
+        drawGrid(canvas, left, right, top, bottom)
+        for (i in 0..3) {
+            val y = bottom - (bottom - top) * i / 3f
+            canvas.drawText(
+                axis.labelAt(i),
+                left - 5f * density,
+                y + axisPaint.textSize * 0.35f,
+                axisPaint
+            )
+        }
+        canvas.drawLine(left, top, left, bottom, gridPaint)
+        drawSeries(canvas, true, left, right, top, bottom, axis.maxBytesPerSecond)
+        drawSeries(canvas, false, left, right, top, bottom, axis.maxBytesPerSecond)
 
         // A moving light bead makes the live state feel alive without touching data.
         if (active) {
@@ -225,6 +236,17 @@ class PrismTrafficView @JvmOverloads constructor(
         }
     }
 
+    private fun drawGrid(canvas: Canvas, left: Float, right: Float, top: Float, bottom: Float) {
+        for (i in 0..3) {
+            val y = bottom - (bottom - top) * i / 3f
+            canvas.drawLine(left, y, right, y, gridPaint)
+        }
+        for (i in 0..4) {
+            val x = left + (right - left) * i / 4f
+            canvas.drawLine(x, top, x, bottom, gridPaint)
+        }
+    }
+
     private fun drawSeries(
         canvas: Canvas,
         download: Boolean,
@@ -232,13 +254,9 @@ class PrismTrafficView @JvmOverloads constructor(
         right: Float,
         top: Float,
         bottom: Float,
-        peak: Long
+        peak: Double
     ) {
-        val color = if (download) {
-            ContextCompat.getColor(context, R.color.prism_ice)
-        } else {
-            ContextCompat.getColor(context, R.color.prism_gold)
-        }
+        val color = if (download) downColor else upColor
         val line = if (download) downLine else upLine
         val fill = if (download) downFill else upFill
         val span = right - left
@@ -248,7 +266,7 @@ class PrismTrafficView @JvmOverloads constructor(
         samples.forEachIndexed { index, sample ->
             val value = if (download) sample.download else sample.upload
             val x = left + span * index / (samples.size - 1).toFloat()
-            val y = bottom - (value.toFloat() / peak).coerceIn(0f, 1f) * chartHeight
+            val y = bottom - (value / peak).coerceIn(0.0, 1.0).toFloat() * chartHeight
             if (index == 0) {
                 path.moveTo(x, y)
                 area.moveTo(x, bottom)
@@ -273,7 +291,7 @@ class PrismTrafficView @JvmOverloads constructor(
         val last = samples.last()
         val lastValue = if (download) last.download else last.upload
         val lastX = right
-        val lastY = bottom - (lastValue.toFloat() / peak).coerceIn(0f, 1f) * chartHeight
+        val lastY = bottom - (lastValue / peak).coerceIn(0.0, 1.0).toFloat() * chartHeight
         dotPaint.color = withAlpha(color, 235)
         canvas.drawCircle(lastX, lastY, 3.2f * density, dotPaint)
     }

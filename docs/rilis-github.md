@@ -20,8 +20,8 @@ Sebelum membuat tag/rilis:
 
 ```sh
 tools/verify_release_identity.sh --require-main-head
-tools/verify_release_identity.sh --tag v1.0.18
-git tag -a v1.0.18 -m "Velum 1.0.18"
+tools/verify_release_identity.sh --tag v1.0.46
+git tag -a v1.0.46 -m "Velum 1.0.46"
 ```
 
 Aturannya:
@@ -170,7 +170,7 @@ Setelah tag `vX.Y.Z` dibuat dan job `assembleRelease (bertanda tangan)` di main
 hijau untuk commit tag itu, jalankan:
 
 ```sh
-gh workflow run publish-release -f tag=v1.0.18
+gh workflow run publish-release -f tag=v1.0.46
 ```
 
 Bila tag belum ada, workflow membuat tag beranotasi di ujung `main` setelah
@@ -182,12 +182,14 @@ dari rilis publik sebelumnya. Bila lolos, APK diganti nama menjadi
 `Velum-X.Y.Z-<abi>.apk`, dilampirkan bersama `SHA256SUMS.txt`, dan release
 dipublikasikan (`-f publish=false` untuk berhenti di draft).
 
-`publish-release` menolak rilis bila salah satu dari tiga verifikasi berikut
+`publish-release` menolak rilis bila salah satu dari empat verifikasi berikut
 belum sukses pada SHA tag yang sama:
 
 - `Android tests (infrastructure)` — build, unit test, lint, dan instrumentasi emulator;
 - `VPN integration (real Cloudflare)` — registrasi WARP nyata, handshake WireGuard,
   route IPv4/IPv6, DNS, trace egress, dan pemeriksaan DNS canary;
+- `VPN network conditions` — airplane mode, Wi-Fi off/on, dan degradasi delay/throttle
+  hijau tanpa SKIP (dipromosikan 2026-12-24 setelah 5 run hijau berturut-turut);
 - `WireGuard AAR provenance` — AAR vendored identik byte-for-byte dengan upstream
   dan patch `GoBackend` yang diharapkan.
 
@@ -198,8 +200,8 @@ mengubah atau melewati pemeriksaan rilis.
 ### Cara manual
 
 ```sh
-gh release create v1.0.18 *.apk \
-  --title "Velum 1.0.18" \
+gh release create v1.0.46 *.apk \
+  --title "Velum 1.0.46" \
   --notes "Catatan rilis: salin dari CHANGELOG bagian rilis terkait.
 
 Velum kompatibel dengan jaringan Cloudflare WARP®. Aplikasi tidak resmi; tidak

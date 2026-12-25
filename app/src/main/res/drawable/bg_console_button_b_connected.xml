@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hardware V3-B connected: LED amber menjadi hijau. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/hw_button_connected_side" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:right="9dp" android:bottom="16dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/hw_rim_led" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="9dp" android:bottom="16dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#2E5A44" android:endColor="#173A2A" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:left="40dp" android:top="8dp" android:bottom="24dp" android:width="1dp" android:gravity="left">
+        <shape android:shape="rectangle">
+            <solid android:color="#33FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="80dp" android:top="8dp" android:bottom="24dp" android:width="1dp" android:gravity="left">
+        <shape android:shape="rectangle">
+            <solid android:color="#33FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="120dp" android:top="8dp" android:bottom="24dp" android:width="1dp" android:gravity="left">
+        <shape android:shape="rectangle">
+            <solid android:color="#33FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="6dp" android:top="6dp" android:width="7dp" android:height="7dp" android:gravity="top|left">
+        <shape android:shape="oval">
+            <solid android:color="#0E1114" />
+            <stroke android:width="1dp" android:color="#5A646C" />
+        </shape>
+    </item>
+    <item android:right="15dp" android:top="6dp" android:width="7dp" android:height="7dp" android:gravity="top|right">
+        <shape android:shape="oval">
+            <solid android:color="#0E1114" />
+            <stroke android:width="1dp" android:color="#5A646C" />
+        </shape>
+    </item>
+    <item android:left="6dp" android:bottom="22dp" android:width="7dp" android:height="7dp" android:gravity="bottom|left">
+        <shape android:shape="oval">
+            <solid android:color="#0E1114" />
+            <stroke android:width="1dp" android:color="#5A646C" />
+        </shape>
+    </item>
+    <item android:right="15dp" android:bottom="22dp" android:width="7dp" android:height="7dp" android:gravity="bottom|right">
+        <shape android:shape="oval">
+            <solid android:color="#0E1114" />
+            <stroke android:width="1dp" android:color="#5A646C" />
+        </shape>
+    </item>
+    <item android:left="18dp" android:right="27dp" android:bottom="20dp" android:height="4dp" android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <solid android:color="#5BE08A" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+    <item android:left="60dp" android:bottom="20dp" android:width="1dp" android:height="4dp" android:gravity="bottom|left">
+        <shape android:shape="rectangle">
+            <solid android:color="#173A2A" />
+        </shape>
+    </item>
+    <item android:left="100dp" android:bottom="20dp" android:width="1dp" android:height="4dp" android:gravity="bottom|left">
+        <shape android:shape="rectangle">
+            <solid android:color="#173A2A" />
+        </shape>
+    </item>
+    <item android:left="140dp" android:bottom="20dp" android:width="1dp" android:height="4dp" android:gravity="bottom|left">
+        <shape android:shape="rectangle">
+            <solid android:color="#173A2A" />
+        </shape>
+    </item>
+    <item android:right="16dp" android:bottom="20dp" android:width="4dp" android:height="4dp" android:gravity="bottom|right">
+        <shape android:shape="oval">
+            <solid android:color="#5BE08A" />
+        </shape>
+    </item>
+</layer-list>

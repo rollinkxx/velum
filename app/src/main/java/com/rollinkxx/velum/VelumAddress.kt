@@ -7,6 +7,23 @@ package com.rollinkxx.velum
 object VelumAddress {
 
     /**
+     * Alamat interface tunnel (field `addresses.v4`) yang layak dipasang. Berbeda dari
+     * [isGloballyRoutable]: WARP memang memberi alamat privat (mis. `172.16.0.2`), jadi
+     * rentang privat sah di sini. Yang ditolak hanya alamat yang tidak mungkin menjadi
+     * alamat interface: unspecified (`0.0.0.0`), loopback (`127.0.0.0/8`), dan broadcast
+     * terbatas (`255.255.255.255`). Respons upstream berbentuk benar tetapi berisi alamat
+     * seperti itu akan membuat tunnel gagal dibangun tanpa sebab yang jelas.
+     */
+    fun isUsableTunnelAddress(host: String): Boolean {
+        if (!VelumFormat.isIpv4(host)) return false
+        val o = host.split('.').map(String::toInt)
+        if (o[0] == 0) return false
+        if (o[0] == 127) return false
+        if (o[0] == 255 && o[1] == 255 && o[2] == 255 && o[3] == 255) return false
+        return true
+    }
+
+    /**
      * Apakah [host] literal IP yang bisa dirutekan secara global (bukan loopback, privat,
      * link-local, multicast, tidak ditentukan, atau rentang dokumentasi/benchmark).
      *

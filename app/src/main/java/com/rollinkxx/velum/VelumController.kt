@@ -243,18 +243,6 @@ class VelumController(context: Context, private val ui: Ui) {
         }
     }
 
-    /**
-     * Pulihkan sesi bila proses lahir ulang: diniatkan UP tapi tunnel DOWN dan
-     * persetujuan VPN masih berlaku → sambung otomatis; monitor selalu dipastikan
-     * aktif selama diniatkan UP.
-     */
-    fun resumeIfNeeded() {
-        VelumTunnel.syncDesiredUp(prefs.wasUp)
-        if (!prefs.wasUp || !prefs.isRegistered) return
-        ReconnectMonitor.ensure(app)
-        if (!busy && VelumTunnel.state != Tunnel.State.UP && VpnService.prepare(app) == null) connect()
-    }
-
     // ---------- Aksi ----------
 
     /** Intent persetujuan VPN bila belum diberikan; null bila sudah boleh menyambung. */
@@ -528,53 +516,6 @@ class VelumController(context: Context, private val ui: Ui) {
         }
     }
 
-    /** Hapus registrasi dan putuskan; UI bertanggung jawab meminta konfirmasi dulu. */
-    fun reset() {
-        if (busy) return
-        // Sama seperti disconnect: main thread hanya menaikkan generasi.
-        val gen = VelumTunnel.bumpIntent(false)
-        connectionOperation.take()?.cancel()
-        setConnectionUiState(ConnectionUiState.DISCONNECTING)
-        cancelPendingTest()
-        ReconnectMonitor.stop(app)
-        submit(worker) {
-            if (VelumTunnel.intentStale(gen)) return@submit
-            val persisted = VelumTunnel.clearUpIfCurrent(prefs, gen)
-            if (VelumTunnel.intentStale(gen)) return@submit
-            if (VelumIntentPolicy.shouldReportCancelFailure(persisted)) {
-                VelumLog.w(TAG, "niat reset tidak dapat disimpan")
-            }
-            try {
-                // Do not unregister until the system VPN has actually been stopped.
-                // Otherwise a failed down() leaves live traffic with deleted credentials.
-                ui.onBeforeDisconnect()
-                VelumTunnel.down(app)
-                ui.onAfterDisconnect(success = true)
-                // Niat baru (mis. connect) yang datang selama down() tidak boleh
-                // kehilangan kredensial barunya karena reset lama.
-                if (!VelumIntentPolicy.shouldUnregister(VelumTunnel.intentStale(gen))) {
-                    return@submit
-                }
-                VelumApi.unregister(prefs) { !VelumTunnel.intentStale(gen) }
-                if (VelumTunnel.intentStale(gen)) return@submit
-                onUi {
-                    setConnectionUiState(ConnectionUiState.IDLE)
-                    applyState(Tunnel.State.DOWN)
-                    ui.refreshStaticInfo()
-                    ui.showTest(prefs.lastTest) // registrasi dihapus → hasil uji lama ikut hilang
-                    ui.setMessageRes(R.string.reset_done)
-                }
-            } catch (e: Exception) {
-                ui.onAfterDisconnect(success = false)
-                onUi {
-                    setConnectionUiState(ConnectionUiState.IDLE)
-                    applyState(VelumTunnel.state)
-                    ui.setMessage(messageFor(R.string.err_reset, e))
-                }
-            }
-        }
-    }
-
     /**
      * Menghapus registrasi dan SELURUH state lokal (endpoint manual, split tunneling,
      * memo `wasUp`, hasil uji) setelah tunnel benar-benar turun. Unregister server
@@ -648,25 +589,6 @@ class VelumController(context: Context, private val ui: Ui) {
     fun runTest() {
         if (busy) return
         runTraceTest(fromButton = true)
-    }
-
-    /** Membaca statistik trafik di latar, lalu menyerahkannya ke [onResult] di main thread. */
-    fun runStats(onResult: (VelumTunnel.TrafficStats?) -> Unit) {
-        submit(worker) {
-            val stats = VelumTunnel.traffic(app)
-            main.post { if (!dead) onResult(stats) }
-        }
-    }
-
-    /**
-     * Membaca keadaan "Selalu aktif" VPN sistem di latar, lalu menyerahkannya ke
-     * [onResult] di main thread; null = tidak terbaca (API < 29 / tunnel turun).
-     */
-    fun runAlwaysOnState(onResult: (VelumTunnel.AlwaysOnState?) -> Unit) {
-        submit(worker) {
-            val s = VelumTunnel.alwaysOnState()
-            main.post { if (!dead) onResult(s) }
-        }
     }
 
     // ---------- Uji trace ----------

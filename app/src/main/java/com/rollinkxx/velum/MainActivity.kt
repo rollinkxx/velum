@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import com.wireguard.android.backend.Tunnel
 
 /**
@@ -31,30 +30,36 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private lateinit var statusIconView: PremiumOrbView
     private lateinit var statePillView: TextView
     private lateinit var liveCardTitleView: TextView
-    private lateinit var liveStateLabelView: TextView
     private lateinit var trafficView: PrismTrafficView
     private lateinit var actionButton: Button
     private lateinit var actionHintView: TextView
     private lateinit var resetView: TextView
     private lateinit var durationView: TextView
-    private lateinit var ledgerDurationView: TextView
     private lateinit var ledgerShareView: TextView
     private lateinit var ledgerStatusView: TextView
     private lateinit var rxSpeedView: TextView
     private lateinit var txSpeedView: TextView
     private lateinit var rxPeakView: TextView
     private lateinit var txPeakView: TextView
-    private lateinit var rxAverageView: TextView
-    private lateinit var txAverageView: TextView
     private lateinit var totalTransferView: TextView
     private var totalRxValueView: TextView? = null
     private var totalTxValueView: TextView? = null
     private lateinit var liveBadgeView: TextView
     private lateinit var liveBarDown: View
     private lateinit var liveBarUp: View
+    private lateinit var themeChipView: TextView
+    private lateinit var themeChipHitView: android.view.View
+    private lateinit var rxLcdView: TextView
+    private lateinit var txLcdView: TextView
+    private lateinit var rxLadderView: LedLadderView
+    private lateinit var txLadderView: LedLadderView
+    private lateinit var peakLineView: TextView
+    private lateinit var arusDownValueView: TextView
+    private lateinit var arusUpValueView: TextView
     private lateinit var versionView: TextView
     private lateinit var deviceView: TextView
     private lateinit var controller: VelumController
+    private lateinit var palette: ThemePalette
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val statsThread = HandlerThread("VelumTrafficStats").apply { start() }
@@ -86,8 +91,14 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Tema harus dipilih sebelum view di-inflate: warna, drawable, dan tipografi
+        // seluruh layar datang dari style tema lewat atribut `velum*`.
+        setTheme(ThemeController.styleRes(ThemeController.activeTheme(applicationContext)))
         super.onCreate(savedInstanceState)
+        ThemeController.applySystemBars(this)
         setContentView(R.layout.activity_main)
+        palette = ThemePalette.of(this)
+        ThemeController.applyDashboard(findViewById(R.id.root), palette)
         VelumInsets.applySystemBars(findViewById(R.id.root))
 
         statusView = findViewById(R.id.status)
@@ -100,26 +111,31 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         actionHintView = findViewById(R.id.actionHint)
         resetView = findViewById(R.id.reset)
         durationView = findViewById(R.id.duration)
-        ledgerDurationView = findViewById(R.id.ledgerDuration)
         ledgerShareView = findViewById(R.id.ledgerShare)
         ledgerStatusView = findViewById(R.id.ledgerStatus)
         rxSpeedView = findViewById(R.id.rxSpeed)
         txSpeedView = findViewById(R.id.txSpeed)
         rxPeakView = findViewById(R.id.rxPeak)
         txPeakView = findViewById(R.id.txPeak)
-        rxAverageView = findViewById(R.id.rxAverage)
-        txAverageView = findViewById(R.id.txAverage)
         totalTransferView = findViewById(R.id.totalTransfer)
         totalRxValueView = findViewById(R.id.totalRxValue)
         totalTxValueView = findViewById(R.id.totalTxValue)
         liveBadgeView = findViewById(R.id.liveBadge)
         liveCardTitleView = findViewById(R.id.liveCardTitle)
-        liveStateLabelView = findViewById(R.id.liveStateLabel)
         trafficView = findViewById(R.id.trafficGraph)
         liveBarDown = findViewById(R.id.liveBarDown)
         liveBarUp = findViewById(R.id.liveBarUp)
         versionView = findViewById(R.id.version)
         deviceView = findViewById(R.id.device)
+        themeChipView = findViewById(R.id.themeChip)
+        themeChipHitView = findViewById(R.id.themeChipHit)
+        rxLcdView = findViewById(R.id.rxLcd)
+        txLcdView = findViewById(R.id.txLcd)
+        rxLadderView = findViewById(R.id.rxLadder)
+        txLadderView = findViewById(R.id.txLadder)
+        peakLineView = findViewById(R.id.peakLine)
+        arusDownValueView = findViewById(R.id.arusDownValue)
+        arusUpValueView = findViewById(R.id.arusUpValue)
 
         controller = try {
             VelumController(this, this)
@@ -128,6 +144,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             // pemulihan (bukan crash) dan jangan biarkan lifecycle menyentuh controller.
             storageFailed = true
             VelumLog.w("Velum", "penyimpanan aman tidak tersedia saat start", e)
+            showKeystoreFailure()
+            return
+        } catch (e: StorageException) {
+            // Migrasi/IO lokal gagal: bukan alasan menyuruh pengguna mendaftar ulang.
+            storageFailed = true
+            VelumLog.w("Velum", "penyimpanan lokal bermasalah saat start", e)
             showStorageFailure()
             return
         }
@@ -140,7 +162,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         findViewById<View>(R.id.testAction)?.setOnClickListener {
             if (!storageFailed && ::controller.isInitialized) controller.runTest()
         }
-        findViewById<View>(R.id.settingsAction)?.setOnClickListener { openVpnSettings() }
+        findViewById<View>(R.id.settingsAction)?.setOnClickListener { openSettings() }
+        ThemeController.bindThemeChip(this, themeChipView, themeChipHitView)
         refreshStaticInfo()
         controller.applyCurrentState()
         restoreMessage()
@@ -195,8 +218,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         statsHandler.removeCallbacks(dashboardTicker)
     }
 
-    private fun showStorageFailure() {
-        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+    private fun showKeystoreFailure() {
+        AlertDialog.Builder(this, ThemeController.dialogStyleRes(palette.theme))
             .setTitle(R.string.err_keystore_title)
             .setMessage(R.string.err_keystore_body)
             .setCancelable(false)
@@ -204,9 +227,18 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             .show()
     }
 
+    private fun showStorageFailure() {
+        AlertDialog.Builder(this, ThemeController.dialogStyleRes(palette.theme))
+            .setTitle(R.string.err_storage_title)
+            .setMessage(R.string.err_storage)
+            .setCancelable(false)
+            .setPositiveButton(R.string.btn_close_app) { _, _ -> finish() }
+            .show()
+    }
+
     private fun confirmReset() {
         if (storageFailed || !::controller.isInitialized || controller.busy) return
-        AlertDialog.Builder(this, R.style.Theme_Velum_Dialog)
+        AlertDialog.Builder(this, ThemeController.dialogStyleRes(palette.theme))
             .setTitle(R.string.reset_confirm_title)
             .setMessage(R.string.reset_confirm_body)
             .setNegativeButton(R.string.btn_cancel, null)
@@ -226,9 +258,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         }
     }
 
-    private fun openVpnSettings() {
-        val opened = runCatching { startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)) }.isSuccess
-        if (!opened) runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+    private fun openSettings() {
+        startActivity(Intent(this, SettingsActivity::class.java))
     }
 
     private fun onAction() {
@@ -268,14 +299,11 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun applyStatusColor() {
-        val color = ContextCompat.getColor(
-            this,
-            VelumConnectionAppearance.statusColor(
-                controller.connectionState,
-                controller.state == Tunnel.State.UP
-            )
+        val color = palette.statusColor(
+            controller.connectionState,
+            controller.state == Tunnel.State.UP
         )
-        statusView.setTextColor(ContextCompat.getColor(this, R.color.prism_text))
+        statusView.setTextColor(palette.text)
         statusDotView.setTextColor(color)
     }
 
@@ -323,15 +351,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             ConnectionUiState.IDLE -> if (up) R.string.ui_pill_active else R.string.ui_pill_connect
         }
         statePillView.setText(pillText)
-        statePillView.setTextColor(
-            ContextCompat.getColor(this, if (up && phase == ConnectionUiState.IDLE) R.color.prism_jade else R.color.prism_gold)
-        )
+        statePillView.setTextColor(if (up && phase == ConnectionUiState.IDLE) palette.signal else palette.accent)
         statePillView.setBackgroundResource(
-            if (up && phase == ConnectionUiState.IDLE) R.drawable.bg_pill_green else R.drawable.bg_pill_gold
+            if (up && phase == ConnectionUiState.IDLE) palette.pillGreen else palette.pillGold
         )
 
-        actionButton.setBackgroundResource(VelumConnectionAppearance.buttonBackground(phase, up))
-        actionButton.setTextColor(ContextCompat.getColor(this, R.color.prism_ink))
+        actionButton.setBackgroundResource(palette.buttonBackground(phase, up))
+        actionButton.setTextColor(palette.actionText(this, phase, up))
         actionButton.isEnabled = phase != ConnectionUiState.DISCONNECTING
         actionButton.text = when (phase) {
             ConnectionUiState.CONNECTING -> getString(R.string.ui_status_connecting)
@@ -354,14 +380,6 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             }
         )
         trafficView.setActive(up && phase == ConnectionUiState.IDLE)
-        val window = getString(R.string.ui_window_60s)
-        liveStateLabelView.text = getString(
-            when {
-                up && phase == ConnectionUiState.IDLE -> R.string.ui_graph_live
-                phase == ConnectionUiState.CONNECTING -> R.string.ui_graph_waiting
-                else -> R.string.ui_graph_paused
-            }
-        ) + " · " + window
         if (phase == ConnectionUiState.CONNECTING && messageView.text.isBlank()) {
             messageView.setText(R.string.ui_hint_connecting)
         }
@@ -450,7 +468,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         if (controller.connectionState == ConnectionUiState.DISCONNECTING) {
             updateLiveBadge(isLive = false)
             if (session.available) {
-                updateTrafficLabels(session.reading, 0L, 0L)
+                updateTrafficLabels(session.reading, 0L, 0L, recordSample = false)
             } else {
                 showUnavailableTraffic()
             }
@@ -484,12 +502,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             durationView.text = VelumFormat.formatDuration(
                 if (startedAt > 0L) now - startedAt else 0L
             )
-            ledgerDurationView.text = durationView.text
             if (currentSession.available) {
                 updateTrafficLabels(
                     currentSession.reading,
                     currentSession.reading.rxBytesPerSecond,
-                    currentSession.reading.txBytesPerSecond
+                    currentSession.reading.txBytesPerSecond,
+                    recordSample = true
                 )
             } else {
                 showUnavailableTraffic()
@@ -513,10 +531,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
                 currentSession = VelumTrafficSession.snapshot()
             }
             durationView.setText(R.string.ui_duration_zero)
-            ledgerDurationView.setText(R.string.ui_duration_zero)
             ledgerStatusView.setText(R.string.ui_ledger_finished)
             if (currentSession.available) {
-                updateTrafficLabels(currentSession.reading, 0L, 0L)
+                updateTrafficLabels(currentSession.reading, 0L, 0L, recordSample = false)
             } else {
                 showUnavailableTraffic()
             }
@@ -526,7 +543,8 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private fun updateTrafficLabels(
         reading: VelumTrafficReading,
         downloadRate: Long,
-        uploadRate: Long
+        uploadRate: Long,
+        recordSample: Boolean
     ) {
         rxSpeedView.text = formatRate(downloadRate)
         txSpeedView.text = formatRate(uploadRate)
@@ -537,38 +555,49 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         totalTxValueView?.text = VelumFormat.formatBytes(reading.txTotalBytes)
         val sessionTotal = saturatingAdd(reading.rxTotalBytes, reading.txTotalBytes)
         val downShare = if (sessionTotal > 0L) (reading.rxTotalBytes * 100L / sessionTotal).toInt() else 0
-        val upShare = if (sessionTotal > 0L) (reading.txTotalBytes * 100L / sessionTotal).toInt() else 0
+        val upShare = if (sessionTotal > 0L) 100 - downShare else 0
         ledgerShareView.text = getString(R.string.ui_ledger_share, downShare, upShare)
         ledgerStatusView.setText(
             if (VelumTrafficSession.snapshot().active) R.string.ui_ledger_active else R.string.ui_ledger_finished
         )
+        // Tema Hardware Console 3D (varian C2): dua chip ARUS DATA + LCD + VU ladder.
+        arusDownValueView.text = getString(R.string.ui_arus_value, downShare)
+        arusUpValueView.text = getString(R.string.ui_arus_value, upShare)
+        rxLcdView.text = formatRate(downloadRate)
+        txLcdView.text = formatRate(uploadRate)
+        rxLadderView.setRates(downloadRate, reading.peakRxBytesPerSecond)
+        txLadderView.setRates(uploadRate, reading.peakTxBytesPerSecond)
+        peakLineView.text = if (reading.peakRxBytesPerSecond > 0L || reading.peakTxBytesPerSecond > 0L) {
+            getString(
+                R.string.ui_peak_line_format,
+                formatRate(reading.peakRxBytesPerSecond),
+                formatRate(reading.peakTxBytesPerSecond)
+            )
+        } else {
+            getString(R.string.ui_peak_line)
+        }
         updateLiveBar(downloadRate, uploadRate)
-        trafficView.addSample(downloadRate, uploadRate)
+        // Saat terputus, ticker tidak boleh mengisi grafik dengan sampel nol: keadaan
+        // kosong "MENUNGGU TELEMETRI" harus tetap terlihat (FA-04).
+        if (recordSample) trafficView.addSample(downloadRate, uploadRate)
         val stats = trafficView.stats()
         if (stats.sampleCount > 0) {
-            rxPeakView.text = getString(R.string.ui_peak_value, formatRate(stats.peakDownload))
-            txPeakView.text = getString(R.string.ui_peak_value, formatRate(stats.peakUpload))
-            rxAverageView.text = getString(R.string.ui_average_value, formatRate(stats.averageDownload))
-            txAverageView.text = getString(R.string.ui_average_value, formatRate(stats.averageUpload))
+            rxPeakView.text = getString(R.string.ui_peak_value, formatRate(reading.peakRxBytesPerSecond))
+            txPeakView.text = getString(R.string.ui_peak_value, formatRate(reading.peakTxBytesPerSecond))
         } else {
             rxPeakView.setText(R.string.ui_peak_placeholder)
             txPeakView.setText(R.string.ui_peak_placeholder)
-            rxAverageView.setText(R.string.ui_average_placeholder)
-            txAverageView.setText(R.string.ui_average_placeholder)
         }
     }
 
     private fun updateLiveBadge(isLive: Boolean, waitingForStats: Boolean = false) {
         liveBadgeView.setText(R.string.ui_bullet)
         liveBadgeView.setTextColor(
-            ContextCompat.getColor(
-                this,
-                when {
-                    waitingForStats -> R.color.prism_amber
-                    isLive -> R.color.prism_jade
-                    else -> R.color.prism_muted
-                }
-            )
+            when {
+                waitingForStats -> palette.warn
+                isLive -> palette.signal
+                else -> palette.muted
+            }
         )
         liveCardTitleView.setText(
             when {
@@ -598,13 +627,18 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         txSpeedView.setText(R.string.value_none)
         rxPeakView.setText(R.string.ui_peak_placeholder)
         txPeakView.setText(R.string.ui_peak_placeholder)
-        rxAverageView.setText(R.string.ui_average_placeholder)
-        txAverageView.setText(R.string.ui_average_placeholder)
         totalTransferView.setText(R.string.value_none)
         totalRxValueView?.setText(R.string.value_none)
         totalTxValueView?.setText(R.string.value_none)
         ledgerShareView.setText(R.string.value_none)
         ledgerStatusView.setText(R.string.value_none)
+        arusDownValueView.setText(R.string.value_none)
+        arusUpValueView.setText(R.string.value_none)
+        rxLcdView.setText(R.string.value_none)
+        txLcdView.setText(R.string.value_none)
+        rxLadderView.clear()
+        txLadderView.clear()
+        peakLineView.setText(R.string.ui_peak_line)
         (liveBarDown.layoutParams as LinearLayout.LayoutParams).weight = 0f
         (liveBarUp.layoutParams as LinearLayout.LayoutParams).weight = 0f
         liveBarDown.requestLayout()
