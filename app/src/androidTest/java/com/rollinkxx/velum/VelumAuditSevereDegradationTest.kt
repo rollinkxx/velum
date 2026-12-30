@@ -1,5 +1,7 @@
 package com.rollinkxx.velum
 
+import android.widget.Button
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wireguard.android.backend.Tunnel
@@ -13,7 +15,10 @@ import org.junit.runner.RunWith
  *
  * Emulator console tidak mendukung packet loss maupun blackhole, jadi kondisi ini yang
  * paling dekat dengan "jaringan buruk" yang bisa dipasang secara deterministik.
- * Fokus: sambungan tetap terbentuk, tunnel tidak turun sendiri, dan data tetap mengalir.
+ *
+ * Catatan perbaikan: versi pertama kelas ini menunggu tunnel UP tanpa pernah menekan
+ * tombol sambung, sehingga selalu melaporkan `connectMs=-1` setelah 300 dtk. Angka itu
+ * bukan bukti kegagalan aplikasi, melainkan bukti tes yang tidak menyambung.
  */
 @RealNetwork
 @RunWith(AndroidJUnit4::class)
@@ -25,32 +30,29 @@ class VelumAuditSevereDegradationTest : VelumAuditScenario("degradasi") {
         harness.resetState()
         harness.log("degradasi", "mulai", "delayArg" to (argumen ?: "TIDAK_ADA"))
 
-        val mulai = System.currentTimeMillis()
-        val tersambung = harness.measureUntil(300_000) {
-            VelumTunnel.state == Tunnel.State.UP && harness.dnsCanary(timeoutMs = 10_000)
-        }
-        harness.log(
-            "degradasi",
-            "tersambung",
-            "connectMs" to tersambung,
-            "tunnel" to VelumTunnel.state.name
-        )
-        if (tersambung < 0) {
-            // Kegagalan sambung pada jaringan ekstrem adalah temuan, bukan alasan
-            // menyembunyikan hasil: dicatat lalu tes berhenti tanpa klaim berlebihan.
-            harness.log("degradasi", "gagal_sambung", "durasiMs" to (System.currentTimeMillis() - mulai))
-            return
-        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<Button>(R.id.action).performClick() }
+            val tersambung = harness.measureUntil(300_000) {
+                VelumTunnel.state == Tunnel.State.UP && harness.dnsCanary(timeoutMs = 10_000)
+            }
+            harness.log(
+                "degradasi",
+                "tersambung",
+                "connectMs" to tersambung,
+                "tunnel" to VelumTunnel.state.name
+            )
+            assertTrue("tidak tersambung pada jaringan terdegradasi", tersambung >= 0)
 
-        var sukses = 0
-        repeat(SAMPEL) {
-            Thread.sleep(3_000)
-            if (harness.dnsCanary(timeoutMs = 10_000)) sukses++
+            var sukses = 0
+            repeat(SAMPEL) {
+                Thread.sleep(3_000)
+                if (harness.dnsCanary(timeoutMs = 10_000)) sukses++
+            }
+            harness.log("degradasi", "sampel", "sukses" to sukses, "total" to SAMPEL)
+            harness.log("degradasi", "akhir", "tunnel" to VelumTunnel.state.name)
+            assertTrue("tunnel turun sendiri di jaringan terdegradasi", VelumTunnel.state == Tunnel.State.UP)
+            assertTrue("tidak ada data yang lewat di jaringan terdegradasi", sukses > 0)
         }
-        harness.log("degradasi", "sampel", "sukses" to sukses, "total" to SAMPEL)
-        harness.log("degradasi", "akhir", "tunnel" to VelumTunnel.state.name)
-        assertTrue("tunnel turun sendiri di jaringan terdegradasi", VelumTunnel.state == Tunnel.State.UP)
-        assertTrue("tidak ada data yang lewat di jaringan terdegradasi", sukses > 0)
     }
 
     private companion object {

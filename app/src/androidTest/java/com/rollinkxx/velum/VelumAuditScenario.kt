@@ -39,7 +39,13 @@ abstract class VelumAuditScenario(private val label: String) {
     /** Sambung dari UI seperti pengguna, lalu tunggu data benar-benar lewat tunnel. */
     protected fun sambung() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.findViewById<Button>(R.id.action).performClick() }
+            var diklik = false
+            scenario.onActivity {
+                val tombol = it.findViewById<Button>(R.id.action)
+                diklik = tombol.performClick()
+                harness.log(label, "klik", "diterima" to diklik, "enabled" to tombol.isEnabled)
+            }
+            harness.log(label, "klik_selesai", "diterima" to diklik)
             val siap = harness.measureUntil(240_000) {
                 VelumTunnel.state == Tunnel.State.UP && harness.dnsCanary()
             }

@@ -249,6 +249,7 @@ class VelumController(context: Context, private val ui: Ui) {
     fun vpnIntent(): Intent? = VpnService.prepare(app)
 
     fun connect() {
+        VelumLog.i(TAG, "sambung: dimulai")
         val gen = nextIntent()
         connectionOperation.take()?.cancel()
         pendingNewRegistration = null
@@ -418,27 +419,19 @@ class VelumController(context: Context, private val ui: Ui) {
      * mengulang permintaan ke klien yang ditolak tidak ada gunanya.
      */
     private fun registerWithRetry() {
-        var attempt = 0
-        while (true) {
-            try {
-                VelumApi.register(prefs, VelumApiPolicy.timeoutMs(attempt))
-                return
-            } catch (e: Exception) {
-                val kind = VelumError.kindOf(e)
-                if (!VelumApiPolicy.shouldRetry(attempt, kind)) throw e
-                VelumLog.i(
-                    TAG,
-                    "registrasi gagal ($kind), percobaan ${attempt + 2}/${VelumApiPolicy.maxAttempts}",
-                    e
-                )
-                try {
-                    Thread.sleep(VelumApiPolicy.backoffMs(attempt))
-                } catch (_: InterruptedException) {
-                    throw IOException("registrasi dibatalkan")
-                }
-                attempt++
-            }
+        try {
+            VelumApi.register(prefs)
+            return
+        } catch (first: Exception) {
+            if (VelumError.kindOf(first) != VelumError.Kind.NETWORK) throw first
+            VelumLog.i(TAG, "registrasi gagal, mengulang sekali setelah jeda", first)
         }
+        try {
+            Thread.sleep(REGISTER_RETRY_MS)
+        } catch (_: InterruptedException) {
+            throw IOException("registrasi dibatalkan")
+        }
+        VelumApi.register(prefs)
     }
 
     fun disconnect() = disconnectInternal(cancelled = false)
@@ -844,6 +837,9 @@ class VelumController(context: Context, private val ui: Ui) {
 
     /** Tampilkan kegagalan dengan pesan yang sesuai jenisnya (bukan sekadar teks exception). */
     private fun fail(resId: Int, e: Exception) {
+        // Jejak kegagalan tanpa data sensitif: tanpa ini kegagalan sambung tidak
+        // meninggalkan baris log sama sekali dan penyebabnya mustahil diatribusikan.
+        VelumLog.w(TAG, "sambung gagal: ${VelumError.kindOf(e)}/${e.javaClass.simpleName}")
         onUi {
             setConnectionUiState(ConnectionUiState.IDLE)
             applyState(VelumTunnel.state)
@@ -873,6 +869,7 @@ class VelumController(context: Context, private val ui: Ui) {
         const val HANDSHAKE_WAIT_MS = VelumConnectionContract.HANDSHAKE_WAIT_MS
         /** Validasi handshake saat connect memakai batas yang sama dengan uji otomatis. */
         const val CONNECT_HANDSHAKE_WAIT_MS = VelumConnectionContract.HANDSHAKE_WAIT_MS
+        const val REGISTER_RETRY_MS = 1500L
         /**
          * Percobaan kedua menunggu lebih lama: tunnel baru saja dibangun ulang dengan
          * endpoint yang berbeda, jadi wajar bila handshake-nya butuh beberapa detik lagi.

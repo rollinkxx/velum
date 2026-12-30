@@ -1,4 +1,13 @@
 # Changelog
+## 1.0.49 — 2026-12-30
+### Fixed
+- Tes audit degradasi (`VelumAuditSevereDegradationTest`) tidak pernah menekan tombol sambung: ia hanya menunggu tunnel UP lalu melaporkan `connectMs=-1` setelah 300 dtk. Setelah diperbaiki, profil delay 1000 ms + 10 kbps tersambung dalam 8,1 dtk dengan 8/8 canary DNS sukses (run [`52693497587`](https://github.com/rollinkxx/velum/actions/runs/52693497587)).
+- Jejak diagnostik: `connect()` mencatat awal percobaan, `fail()` mencatat jenis kegagalan (`VelumError.Kind` + kelas exception) tanpa data sensitif, dan alur dialog izin VPN meninggalkan satu baris log. Sebelumnya kegagalan sambung tidak meninggalkan baris log apa pun sehingga penyebabnya mustahil diatribusikan.
+### Changed
+- `AUD-STAB-002` dinyatakan **tidak sah**: bukti runtime-nya berasal dari tes yang tidak menyambung, bukan dari cacat aplikasi. Perubahan batas waktu adaptif yang dirilis di 1.0.48 dikembalikan: `VelumApi` memakai `connectTimeout`/`readTimeout` 15 dtk seperti sebelumnya dan `registerWithRetry` mengulang sekali setelah jeda 1,5 dtk. `VelumApiPolicy` dan tesnya dihapus.
+### Docs
+- `docs/audits/2026-12-30-stabilitas-koneksi.md`: koreksi AUD-STAB-002 dan catatan 1.0.49.
+- `docs/audits/findings.md`: AUD-STAB-002 menjadi `Documented (not a defect)`.
 ## 1.0.48 — 2026-12-30
 ### Fixed
 - AUD-STAB-001: sesi dipulihkan saat proses dimulai. `VelumApp.onCreate` menjalankan `VelumResume.resumeIfNeeded` pada worker proses; resume hanya berjalan bila `wasUp=true`, registrasi lengkap, izin VPN masih ada, tunnel belum UP, dan monitor belum aktif (`VelumResumePolicy`). Sebelumnya proses yang mati (crash/LMK/force-stop) meninggalkan `wasUp=true` tanpa pemulihan, sehingga pengguna mengira terlindungi padahal trafik keluar tanpa tunnel.

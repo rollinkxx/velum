@@ -263,6 +263,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     private fun onAction() {
+        VelumLog.d("Velum", "aksi: busy=${controller.busy} state=${controller.state}")
         when {
             controller.busy -> controller.cancelConnect()
             controller.state == Tunnel.State.UP -> controller.disconnect()
@@ -276,6 +277,9 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
             controller.connect()
             return
         }
+        // Diagnostik: tanpa baris ini, alur "dialog izin VPN" tidak meninggalkan jejak
+        // apa pun dan tampak seperti sambungan yang menggantung.
+        VelumLog.d("Velum", "izin VPN diminta lewat dialog sistem")
         try {
             @Suppress("DEPRECATION")
             startActivityForResult(consent, REQ_VPN)

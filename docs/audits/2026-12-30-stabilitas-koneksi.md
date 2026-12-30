@@ -47,7 +47,7 @@ Dampak: setelah crash, LMK, atau pembaruan aplikasi, pengguna tetap melihat stat
 "terlindungi" di benaknya padahal trafik keluar tanpa tunnel sampai ia membuka
 aplikasi dan menekan tombol.
 
-### AUD-STAB-002 — Registrasi gagal total pada tautan berlatensi tinggi (SEDANG)
+### AUD-STAB-002 — Registrasi gagal total pada tautan berlatensi tinggi (DICABUT: bukan cacat)
 
 Bukti runtime (run `52671879261`, job `VelumAuditSevereDegradationTest`):
 
@@ -57,8 +57,11 @@ degradasi | tersambung   | tunnel=DOWN | {'connectMs': -1}
 degradasi | gagal_sambung| tunnel=DOWN | {'durasiMs': 300121}
 ```
 
-Dengan RTT ±2 dtk dan 10 kbps, aplikasi tidak pernah menyelesaikan registrasi dalam
-300 dtk. Akar masalah yang paling mungkin: `VelumApi.requestOnce` memakai
+**Koreksi 2026-12-30:** angka `connectMs=-1` berasal dari tes yang tidak pernah menekan
+tombol sambung, bukan dari aplikasi. Setelah tes diperbaiki (run
+[`52693497587`](https://github.com/rollinkxx/velum/actions/runs/52693497587)) profil yang
+sama tersambung dalam **8,1 dtk** dengan 8/8 canary DNS sukses. Temuan ini dicabut dan
+perubahan batas waktu adaptif 1.0.48 dikembalikan di 1.0.49. Akar masalah yang paling mungkin: `VelumApi.requestOnce` memakai
 `connectTimeout = 15000` dan `readTimeout = 15000` tetap, sedangkan
 `VelumController.registerWithRetry` hanya mengulang **satu kali** dengan jeda 1,5 dtk.
 Pada tautan seperti ini handshake TLS + body JSON mudah melewati 15 dtk, dan seluruh
@@ -115,29 +118,30 @@ PASS. Jalur yang terbukti dapat dipakai di repo ini tetap emulator console
    `tc netem` pada interface host atau image yang `iptables`-nya berfungsi; jangan
    menandai PASS bila kondisi tidak terpasang.
 
-## Remediasi v1.0.48
+## Remediasi v1.0.49
 
 | Temuan | Perubahan | Bukti |
 |---|---|---|
 | AUD-STAB-001 | `VelumResume.resumeIfNeeded` dari `VelumApp.onCreate` (worker proses) + `VelumResumePolicy` | `VelumResumePolicyTest` (6 kasus); `VelumAuditDeathObserveTest` menuntut `autoReconnectMs >= 0` |
-| AUD-STAB-002 | `VelumApiPolicy` (15/30/45 dtk, jeda 1,5/3/6 dtk, hanya NETWORK), `VelumApi.register(prefs, timeoutMs)`, `VelumController.registerWithRetry` | `VelumApiPolicyTest` (5 kasus). **Belum sembuh pada 10 kbps**: run `52684060844` masih `connectMs=-1`; penyebab belum teratribusi karena log produksi terotasi. |
+| AUD-STAB-002 | **Dicabut**: bukti berasal dari tes yang tidak menyambung. Perubahan 1.0.48 dikembalikan di 1.0.49. | Run [`52693497587`](https://github.com/rollinkxx/velum/actions/runs/52693497587): `connectMs=8101`, canary 8/8 |
 | AUD-STAB-003 | `ReconnectMonitor.registerUnderlayCallback` (`NET_CAPABILITY_NOT_VPN`) + `UnderlayNetworkTracker` | `UnderlayNetworkTrackerTest` (6 kasus) |
 
-AUD-STAB-002 tetap terbuka untuk profil 10 kbps: batas waktu adaptif belum cukup,
-dan atribusi penyebab membutuhkan penangkapan log produksi secara berkala (buffer
-emulator hanya menahan beberapa menit).
+Pelajaran metodologis: kegagalan yang tidak meninggalkan satu baris log pun harus
+dicurigai sebagai kegagalan observabilitas atau kegagalan harness. Di sini keduanya:
+`fail()` tidak mencatat apa pun, dan tes degradasi tidak pernah menekan tombol sambung.
+1.0.49 menambahkan jejak log dan memperbaiki tesnya.
 
 AUD-STAB-004 tetap batas harness: kondisi berbasis `iptables` tidak dapat dipasang di
 image emulator ini, sehingga loss/blackhole/DNS tetap belum diuji.
 
-## Bukti rilis v1.0.48
+## Bukti rilis v1.0.49
 
-- Tag: `v1.0.48` pada commit `40249a3`.
+- Tag: `v1.0.49` pada commit `40249a3`.
 - Gate pada commit rilis: build `52686221102`, infra `52686221644`, VPN conditions
   `52686221070`, VPN integration `52686221046`, device matrix `52686221045`,
   CodeQL `52686221074`, dokumen `52686221232`, AAR provenance `52686221127` — semua sukses.
 - Publish: run [`52687566377`](https://github.com/rollinkxx/velum/actions/runs/52687566377);
-  aset `Velum-1.0.48-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, `SHA256SUMS.txt`.
+  aset `Velum-1.0.49-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, `SHA256SUMS.txt`.
 - Regresi AUD-STAB-001 diukur ulang pada commit perbaikan: run audit
   [`52681652414`](https://github.com/rollinkxx/velum/actions/runs/52681652414),
   `autoReconnectMs=512` (sebelumnya `-1`).

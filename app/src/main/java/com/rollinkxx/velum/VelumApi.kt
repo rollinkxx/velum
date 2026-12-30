@@ -38,7 +38,7 @@ object VelumApi {
 
     /** Mendaftarkan perangkat baru dan menyimpan hasilnya ke [prefs]. */
     @Throws(IOException::class)
-    fun register(prefs: Prefs, timeoutMs: Int = VelumApiPolicy.timeoutMs(0)) {
+    fun register(prefs: Prefs) {
         val keyPair = KeyPair()
         val body = VelumRegistration.buildRequestBody(
             publicKey = keyPair.publicKey.toBase64(),
@@ -48,7 +48,7 @@ object VelumApi {
             model = runCatching { Build.MODEL }.getOrNull()
         )
 
-        val hasil = VelumRegistration.parse(request("POST", "/reg", body.toString(), null, timeoutMs))
+        val hasil = VelumRegistration.parse(request("POST", "/reg", body.toString(), null))
         VelumLog.d("Velum", "registrasi diterima, endpoint ${hasil.endpoint}")
 
         // Satu transaksi, bukan tujuh tulisan terpisah: proses yang mati di tengah
@@ -198,13 +198,7 @@ object VelumApi {
      * Penolakan dicatat dengan kode HTTP-nya supaya penyebab sulit sambung terlihat.
      */
     @Throws(IOException::class)
-    private fun request(
-        method: String,
-        path: String,
-        body: String?,
-        bearer: String?,
-        timeoutMs: Int = VelumApiPolicy.timeoutMs(0)
-    ): String =
+    private fun request(method: String, path: String, body: String?, bearer: String?): String =
         VelumUpstream.withProfiles(
             authenticated = bearer != null,
             start = preferredProfile,
@@ -217,7 +211,7 @@ object VelumApi {
                 }
                 preferredProfile = it
             }
-        ) { profile -> requestOnce(method, profile.base + path, body, bearer, profile.headers, timeoutMs) }
+        ) { profile -> requestOnce(method, profile.base + path, body, bearer, profile.headers) }
 
     @Throws(IOException::class)
     internal fun requestOnce(
@@ -225,8 +219,7 @@ object VelumApi {
         url: String,
         body: String?,
         bearer: String?,
-        headers: Map<String, String>,
-        timeoutMs: Int = VelumApiPolicy.timeoutMs(0)
+        headers: Map<String, String>
     ): String {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {

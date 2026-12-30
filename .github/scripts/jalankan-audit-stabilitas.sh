@@ -16,6 +16,13 @@ activity="$pkg/com.rollinkxx.velum.MainActivity"
 out="build/stability-audit"
 mkdir -p "$out"
 
+# Logcat kontinu: buffer emulator hanya menahan beberapa menit, sehingga dump di akhir
+# kehilangan justru baris kegagalan yang dicari.
+adb logcat -c >/dev/null 2>&1 || true
+adb logcat -v time -s Velum:V VelumAudit:I > "$out/logcat-live-$skenario.txt" 2>&1 &
+LOGCAT_PID=$!
+trap 'kill "$LOGCAT_PID" >/dev/null 2>&1 || true' EXIT
+
 adb shell appops set "$pkg" ACTIVATE_VPN allow >/dev/null 2>&1 || true
 adb shell svc wifi enable >/dev/null 2>&1 || true
 adb shell svc data enable >/dev/null 2>&1 || true
