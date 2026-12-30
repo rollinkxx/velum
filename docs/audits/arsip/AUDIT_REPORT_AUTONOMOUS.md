@@ -997,7 +997,7 @@ Status `BUG-CI-001`:
 | `app/src/test/java/com/rollinkxx/velum/VelumIoTest.kt` | **modified** | Ekspektasi sanitize IPv6 |
 | `app/src/test/java/com/rollinkxx/velum/VelumUpstreamTest.kt` | **modified** | 9 test upstream |
 | `tools/verify_pin_chain.sh` | **baru** | Verifikasi chain live vs pin |
-| `AUDIT_REPORT_AUTONOMOUS.md` | **baru** | Laporan audit ini |
+| `arsip/AUDIT_REPORT_AUTONOMOUS.md` | **baru** | Laporan audit ini |
 
 Working tree sebelum audit bersih. Tidak ada commit/push.
 
@@ -1020,7 +1020,7 @@ Tidak satu pun artefak tersebut masuk version control.
 | `docs/verifikasi-perangkat.md:64-66` | “deklarasi foreground service dihapus dari manifest” | Manifest mendeklarasikan `systemExempted` |
 | `third_party/wireguard-tunnel/README.md:9` | `systemExempted` pada Android 10+ | Patch memakai type hanya API 34+; API 29–33 memakai 2-arg |
 | `TODO.md` item 74 | “hapus deklarasi foreground service” | Manifest sekarang mendeklarasikan FGS |
-| `.audit-fixes.md:55` | Laporan `.audit-*.md` tersimpan | Berkas tersebut tidak ada di repository |
+| `arsip/.audit-fixes.md:55` | Laporan `.audit-*.md` tersimpan | Berkas tersebut tidak ada di repository |
 | `metadata.json` | `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API` | Tidak relevan dengan aplikasi Android |
 
 ---
