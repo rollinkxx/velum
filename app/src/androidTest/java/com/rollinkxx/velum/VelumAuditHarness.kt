@@ -79,7 +79,9 @@ internal class VelumAuditHarness(
                 socket.soTimeout = timeoutMs
                 socket.send(DatagramPacket(query, query.size, InetAddress.getByName("1.1.1.1"), 53))
                 val data = ByteArray(2048)
-                socket.receive(DatagramPacket(data, data.size)).length >= 12
+                val packet = DatagramPacket(data, data.size)
+                socket.receive(packet)
+                packet.length >= 12
             }
         } catch (_: Exception) {
             false
