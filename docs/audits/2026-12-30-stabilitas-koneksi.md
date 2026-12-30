@@ -145,3 +145,18 @@ image emulator ini, sehingga loss/blackhole/DNS tetap belum diuji.
 - Regresi AUD-STAB-001 diukur ulang pada commit perbaikan: run audit
   [`52681652414`](https://github.com/rollinkxx/velum/actions/runs/52681652414),
   `autoReconnectMs=512` (sebelumnya `-1`).
+
+## Bukti rilis v1.0.49
+
+- Tag `v1.0.49` pada commit `2b33d6d`; publish run
+  [`52698507819`](https://github.com/rollinkxx/velum/actions/runs/52698507819) —
+  `versionName=1.0.49 versionCode=84`, verifikasi versi & tanda tangan APK lulus.
+- Matriks audit lengkap pada commit perbaikan (run
+  [`52694570988`](https://github.com/rollinkxx/velum/actions/runs/52694570988)): keenam
+  skenario sukses. Angka kunci: degradasi `connectMs=34540` dengan 8/8 canary; death
+  `autoReconnectMs=513`; flap `recoveryMs=10` setelah 8 siklus dan 4110 ms setelah
+  airplane.
+- Gate `VPN network conditions` gagal sekali pada `2b33d6d`
+  ([`52695870051`](https://github.com/rollinkxx/velum/actions/runs/52695870051)) karena
+  canary DNS tes timeout; rerun job yang sama sukses tanpa perubahan kode. Dicatat
+  sebagai `AUD-STAB-005`.
