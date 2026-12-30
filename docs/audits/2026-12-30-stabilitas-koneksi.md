@@ -120,8 +120,12 @@ PASS. Jalur yang terbukti dapat dipakai di repo ini tetap emulator console
 | Temuan | Perubahan | Bukti |
 |---|---|---|
 | AUD-STAB-001 | `VelumResume.resumeIfNeeded` dari `VelumApp.onCreate` (worker proses) + `VelumResumePolicy` | `VelumResumePolicyTest` (6 kasus); `VelumAuditDeathObserveTest` menuntut `autoReconnectMs >= 0` |
-| AUD-STAB-002 | `VelumApiPolicy` (15/30/45 dtk, jeda 1,5/3/6 dtk, hanya NETWORK), `VelumApi.register(prefs, timeoutMs)`, `VelumController.registerWithRetry` | `VelumApiPolicyTest` (5 kasus) |
+| AUD-STAB-002 | `VelumApiPolicy` (15/30/45 dtk, jeda 1,5/3/6 dtk, hanya NETWORK), `VelumApi.register(prefs, timeoutMs)`, `VelumController.registerWithRetry` | `VelumApiPolicyTest` (5 kasus). **Belum sembuh pada 10 kbps**: run `52684060844` masih `connectMs=-1`; penyebab belum teratribusi karena log produksi terotasi. |
 | AUD-STAB-003 | `ReconnectMonitor.registerUnderlayCallback` (`NET_CAPABILITY_NOT_VPN`) + `UnderlayNetworkTracker` | `UnderlayNetworkTrackerTest` (6 kasus) |
+
+AUD-STAB-002 tetap terbuka untuk profil 10 kbps: batas waktu adaptif belum cukup,
+dan atribusi penyebab membutuhkan penangkapan log produksi secara berkala (buffer
+emulator hanya menahan beberapa menit).
 
 AUD-STAB-004 tetap batas harness: kondisi berbasis `iptables` tidak dapat dipasang di
 image emulator ini, sehingga loss/blackhole/DNS tetap belum diuji.
