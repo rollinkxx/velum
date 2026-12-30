@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Menjalankan satu skenario audit stabilitas pada emulator yang sudah boot.
+#
+# Argumen: nama metode kelas com.rollinkxx.velum.VelumStabilityAuditTest,
+# kecuali "death" yang menjalankan dua fase (siapkan sesi -> bunuh proses ->
+# amati pemulihan). Fase kematian proses memakai `am instrument` langsung,
+# bukan Gradle, karena `connectedDebugAndroidTest` mencopot APK di akhir run
+# sehingga memo niat (`wasUp`) hilang sebelum fase kedua.
+set -uo pipefail
+
+skenario="${1:?nama skenario wajib}"
+pkg="com.rollinkxx.velum.debug"
+test_pkg="com.rollinkxx.velum.debug.test"
+runner="androidx.test.runner.AndroidJUnitRunner"
+activity="$pkg/com.rollinkxx.velum.MainActivity"
+out="build/stability-audit"
+mkdir -p "$out"
+
+adb shell appops set "$pkg" ACTIVATE_VPN allow >/dev/null 2>&1 || true
+adb shell svc wifi enable >/dev/null 2>&1 || true
+adb shell svc data enable >/dev/null 2>&1 || true
+
+run_method() {
+  ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class="com.rollinkxx.velum.VelumStabilityAuditTest#$1"
+}
+
+case "$skenario" in
+  death)
+    ./gradlew --no-daemon :app:installDebug :app:installDebugAndroidTest
+    adb shell am instrument -w -e class \
+      "com.rollinkxx.velum.VelumStabilityAuditTest#preparePersistentSessionForProcessDeath" \
+      "$test_pkg/$runner" | tee "$out/am-instrument-fase1.txt"
+    rc1=${PIPESTATUS[0]}
+    adb logcat -d -s VelumAudit:I > "$out/logcat-death-fase1.txt" 2>&1 || true
+    adb shell am force-stop "$pkg"
+    sleep 2
+    adb shell am start -W -n "$activity" >/dev/null 2>&1
+    sleep 5
+    adb shell am instrument -w -e class \
+      "com.rollinkxx.velum.VelumStabilityAuditTest#observeProcessDeathReconnect" \
+      "$test_pkg/$runner" | tee "$out/am-instrument-fase2.txt"
+    rc2=${PIPESTATUS[0]}
+    rc=$((rc1 + rc2))
+    ;;
+  *)
+    run_method "$skenario"
+    rc=$?
+    ;;
+esac
+
+mkdir -p "$out/results"
+cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml "$out/results/" 2>/dev/null || true
+adb logcat -d -s VelumAudit:I > "$out/logcat-$skenario.txt" 2>&1 || true
+echo "skenario=$skenario rc=$rc"
+exit "$rc"
