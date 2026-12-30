@@ -62,5 +62,8 @@ esac
 mkdir -p "$out/results"
 cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml "$out/results/" 2>/dev/null || true
 adb logcat -d -s VelumAudit:I > "$out/logcat-$skenario.txt" 2>&1 || true
+# Log produksi (tag Velum) ikut disimpan: tanpa ini kegagalan sambung tidak dapat
+# diatribusikan ke registrasi, probe, atau backend.
+adb logcat -d -s Velum:V > "$out/logcat-velum-$skenario.txt" 2>&1 || true
 echo "skenario=$skenario rc=$rc"
 exit "$rc"
