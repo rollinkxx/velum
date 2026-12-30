@@ -12,12 +12,15 @@ import org.junit.Assert.assertTrue
  * Kerangka satu skenario audit stabilitas.
  *
  * Satu kelas = satu kondisi. Filter instrumentasi AGP hanya menerima nama kelas
- * (`Class#method` menghasilkan nol tes tanpa kegagalan), jadi pemisahan kelas adalah
+ * (`Kelas#metode` menghasilkan nol tes tanpa kegagalan), jadi pemisahan kelas adalah
  * satu-satunya cara menjalankan kondisi tertentu tanpa menjalankan seluruh suite.
  */
 abstract class VelumAuditScenario(private val label: String) {
     protected val context: Context = ApplicationProvider.getApplicationContext()
     protected val harness = VelumAuditHarness(context, label)
+
+    /** Skenario yang sengaja meninggalkan sesi hidup (uji kematian proses). */
+    protected open fun pertahankanSesi(): Boolean = false
 
     @After
     fun bersihkan() {
@@ -25,6 +28,7 @@ abstract class VelumAuditScenario(private val label: String) {
         runCatching { harness.shell("cmd connectivity airplane-mode disable") }
         runCatching { harness.shell("svc wifi enable") }
         runCatching { harness.shell("svc data enable") }
+        if (pertahankanSesi()) return
         runCatching { VelumTunnel.cancelIntent(Prefs.of(context)) }
         runCatching { ReconnectMonitor.stop(context) }
         runCatching { VelumTunnel.down(context) }

@@ -6,9 +6,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Blackhole endpoint 90 dtk: ukur kapan data mati dan berapa lama pulih setelah
- * jalur dibuka kembali. Angka ini menguji batas atas deteksi yang dijanjikan
- * watchdog handshake (300 dtk basi + cooldown 120 dtk).
+ * Blackhole seluruh ingress WARP selama 90 dtk: ukur kapan data mati dan berapa lama
+ * pulih setelah jalur dibuka. Angka ini menguji batas atas deteksi yang dijanjikan
+ * watchdog handshake (300 dtk basi + cooldown 120 dtk) tanpa harus menunggu 7 menit.
  */
 @RealNetwork
 @RunWith(AndroidJUnit4::class)
@@ -19,15 +19,12 @@ class VelumAuditEndpointTest : VelumAuditScenario("endpoint") {
         harness.resetState()
         sambung()
 
-        val host = harness.blackholeEndpoint()
-        if (host == null) {
-            harness.log("endpoint", "tidak_tersedia", "root" to harness.rootAvailable)
+        val terpasang = harness.blackholeWarp()
+        harness.log("endpoint", "blackhole", "terpasang" to terpasang)
+        if (!terpasang) {
+            harness.log("endpoint", "tidak_berpengaruh", "root" to harness.rootAvailable)
             return
         }
-        harness.log("endpoint", "terpasang", "endpoint" to host)
-
-        val mati = harness.measureUntil(60_000) { !harness.dnsCanary() }
-        harness.log("endpoint", "data_mati", "deteksiMs" to mati, "tunnel" to VelumTunnel.state.name)
 
         Thread.sleep(90_000)
         harness.log(
@@ -37,9 +34,9 @@ class VelumAuditEndpointTest : VelumAuditScenario("endpoint") {
             "handshakeAgeMs" to harness.handshakeAgeMs()
         )
 
-        harness.clearEndpointBlackhole(host)
+        harness.clearBlackholeWarp()
         val pulih = harness.measureUntil(300_000) { harness.dnsCanary() }
         harness.log("endpoint", "pulih", "recoveryMs" to pulih)
-        assertTrue("data tidak pulih setelah blackhole endpoint dilepas", pulih >= 0)
+        assertTrue("data tidak pulih setelah blackhole WARP dilepas", pulih >= 0)
     }
 }

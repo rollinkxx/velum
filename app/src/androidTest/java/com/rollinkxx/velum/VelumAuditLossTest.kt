@@ -7,7 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Packet loss 60% selama 30 dtk, lalu blackhole total jalur UDP endpoint 25 dtk.
+ * Packet loss 60%, lalu blackhole total jalur UDP WARP.
  *
  * Yang diuji bukan hanya "pulih", tetapi bahwa degradasi tidak membuat aplikasi
  * menurunkan tunnel sendiri (kepanikan) dan bahwa data kembali tanpa aksi pengguna.
@@ -24,36 +24,44 @@ class VelumAuditLossTest : VelumAuditScenario("loss") {
         val metode = harness.applyLoss(60)
         harness.log("loss", "terpasang", "metode" to (metode ?: "TIDAK_TERSEDIA"))
 
-        var sukses = 0
-        repeat(SAMPEL) {
-            Thread.sleep(2_500)
-            if (harness.dnsCanary()) sukses++
-        }
-        harness.log("loss", "sampel", "sukses" to sukses, "total" to SAMPEL)
-        assertTrue("tunnel turun saat packet loss 60%", VelumTunnel.state == Tunnel.State.UP)
-
         if (metode != null) {
+            var sukses = 0
+            repeat(SAMPEL) {
+                Thread.sleep(2_500)
+                if (harness.dnsCanary()) sukses++
+            }
+            harness.log("loss", "sampel", "sukses" to sukses, "total" to SAMPEL)
+            assertTrue("tunnel turun saat packet loss 60%", VelumTunnel.state == Tunnel.State.UP)
+
             harness.clearLoss()
             val pulih = harness.measureUntil(60_000) { harness.dnsCanary() }
             harness.log("loss", "pulih_setelah_loss", "recoveryMs" to pulih)
             assertTrue("data tidak pulih setelah loss dilepas", pulih >= 0)
+        } else {
+            // Modul loss tidak tersedia: uji tautan berkedip sebagai gantinya.
+            val sukses = harness.flakyLink(SIKLUS_KEDIP)
+            harness.log("loss", "tautan_berkedip", "sukses" to sukses, "total" to SIKLUS_KEDIP)
+            assertTrue("tunnel turun saat tautan berkedip", VelumTunnel.state == Tunnel.State.UP)
+            val pulih = harness.measureUntil(60_000) { harness.dnsCanary() }
+            harness.log("loss", "pulih_setelah_kedip", "recoveryMs" to pulih)
+            assertTrue("data tidak pulih setelah tautan berkedip", pulih >= 0)
         }
 
-        val host = harness.blackholeEndpoint()
-        if (host == null) {
-            harness.log("loss", "blackhole_tidak_tersedia", "root" to harness.rootAvailable)
+        val terpasang = harness.blackholeWarp()
+        if (!terpasang) {
+            harness.log("loss", "blackhole_tidak_berpengaruh")
             return
         }
-        harness.log("loss", "blackhole_terpasang", "endpoint" to host)
         Thread.sleep(25_000)
         harness.log("loss", "selama_blackhole", "tunnel" to VelumTunnel.state.name)
-        harness.clearEndpointBlackhole(host)
+        harness.clearBlackholeWarp()
         val pulih = harness.measureUntil(300_000) { harness.dnsCanary() }
         harness.log("loss", "pulih_setelah_blackhole", "recoveryMs" to pulih)
-        assertTrue("data tidak pulih setelah blackhole endpoint dilepas", pulih >= 0)
+        assertTrue("data tidak pulih setelah blackhole WARP dilepas", pulih >= 0)
     }
 
     private companion object {
         const val SAMPEL = 12
+        const val SIKLUS_KEDIP = 6
     }
 }

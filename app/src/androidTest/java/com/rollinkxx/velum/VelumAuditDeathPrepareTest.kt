@@ -13,6 +13,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class VelumAuditDeathPrepareTest : VelumAuditScenario("death") {
 
+    override fun pertahankanSesi(): Boolean = true
+
     @Test
     fun preparePersistentSessionForProcessDeath() {
         harness.resetState()

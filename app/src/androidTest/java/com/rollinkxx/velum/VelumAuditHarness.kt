@@ -16,13 +16,17 @@ import java.util.UUID
 /**
  * Harness audit stabilitas koneksi.
  *
- * Setiap kejadian ditulis ke logcat sebagai satu baris JSON berawalan tag [TAG] sehingga
- * workflow dapat mengubahnya menjadi tabel bukti tanpa menebak dari teks bebas.
+ * Setiap kejadian ditulis ke logcat sebagai satu baris JSON bertag [TAG] sehingga
+ * workflow dapat menyusun tabel bukti tanpa menebak dari teks bebas.
  *
  * Sinyal hidup yang dipakai adalah **data nyata lewat tunnel** (kueri DNS UDP ke
  * 1.1.1.1:53), bukan `latestHandshakeMs`: handshake WireGuard hanya diperbarui saat
  * rekey (±120 dtk) atau sesi baru, sehingga handshake segar bukan bukti jalur data
  * hidup dan handshake lama bukan bukti jalur data mati.
+ *
+ * Setiap kondisi yang dipasang diverifikasi ulang (`iptables -C`, `tc qdisc show`,
+ * atau efek nyata pada canary). Tanpa verifikasi itu, tes bisa "lulus" karena
+ * kondisinya tidak pernah benar-benar terpasang.
  */
 class VelumAuditHarness(
     private val context: Context,
@@ -53,7 +57,7 @@ class VelumAuditHarness(
     fun tunnelUp(): Boolean = VelumTunnel.state == Tunnel.State.UP
 
     /** Kueri DNS lewat tunnel; `true` berarti jalur data end-to-end hidup. */
-    fun dnsCanary(timeoutMs: Int = 5_000): Boolean {
+    fun dnsCanary(timeoutMs: Int = 3_000): Boolean {
         val name = "audit-" + UUID.randomUUID().toString().replace("-", "") + ".invalid"
         val id = java.security.SecureRandom().nextInt(0x10000)
         val query = ByteArrayOutputStream().apply {
@@ -101,68 +105,130 @@ class VelumAuditHarness(
 
     fun waitFor(timeoutMs: Long, probe: () -> Boolean): Boolean = measureUntil(timeoutMs, probe = probe) >= 0
 
-    // ---------- Aksi kondisi jaringan ----------
+    // ---------- Shell ----------
 
     fun shell(command: String): String {
         val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         return ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() }
     }
 
+    /** Menjalankan perintah sebagai root; stderr ikut ditangkap agar kegagalan terlihat. */
     fun root(command: String): String =
-        if (rootAvailable) shell("su 0 sh -c ${quote(command)}") else "ROOT_UNAVAILABLE"
+        if (rootAvailable) shell("su 0 sh -c ${quote("$command 2>&1")}") else "ROOT_UNAVAILABLE"
 
-    /** Interface fisik yang membawa trafik terenkapsulasi (bukan tun). */
+    fun ruleInstalled(check: String): Boolean = root(check).isBlank()
+
+    // ---------- Kondisi jaringan ----------
+
+    /**
+     * Interface fisik pembawa trafik terenkapsulasi (bukan tun). Dibaca dari
+     * `ip -o link show`, bukan ditebak dari nama tetap.
+     */
     fun underlyingInterface(): String? {
-        val candidates = listOf("wlan0", "eth0", "radio0", "eth1")
-        return candidates.firstOrNull { dev ->
-            val out = shell("ip link show $dev 2>/dev/null")
-            out.contains("state UP") || out.contains("<") && out.contains(",UP")
-        }
+        val out = shell("ip -o link show")
+        val kandidat = Regex("\\d+: (wlan0|eth0|radio0|eth1)[:@]")
+            .findAll(out)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+        return kandidat.firstOrNull { dev -> !shell("ip link show $dev").contains("state DOWN") }
     }
 
-    /** Mengembalikan metode yang benar-benar terpasang, atau `null` bila tidak ada. */
+    /**
+     * Packet loss sungguhan bila kernel mendukung netem; bila tidak, memakai modul
+     * `statistic` iptables. Hasil diverifikasi: aturan harus ada DAN canary harus
+     * gagal minimal sekali. `null` berarti tidak ada metode loss yang berpengaruh.
+     */
     fun applyLoss(percent: Int): String? {
         val dev = underlyingInterface()
         if (dev != null) {
-            val tc = root("tc qdisc add dev $dev root netem loss $percent%")
-            if (root("tc qdisc show dev $dev").contains("netem")) return "tc:$dev:$percent%"
-            if (tc.isNotBlank()) log("loss", "tc_gagal", "dev" to dev, "output" to tc)
+            root("tc qdisc add dev $dev root netem loss $percent%")
+            if (root("tc qdisc show dev $dev").contains("netem")) {
+                val berpengaruh = (1..8).any { Thread.sleep(400); !dnsCanary() }
+                if (berpengaruh) return "tc:$dev:$percent%"
+                log("loss", "tc_tanpa_efek", "dev" to dev)
+                root("tc qdisc del dev $dev root")
+            } else {
+                log("loss", "tc_tidak_tersedia", "dev" to dev)
+            }
+        } else {
+            log("loss", "interface_tidak_terdeteksi")
         }
-        val stat = root(
-            "iptables -I OUTPUT -p udp -m statistic --mode random --probability " +
-                (percent / 100.0) + " -j DROP"
+
+        val probabilitas = percent / 100.0
+        val aturan = "iptables -I OUTPUT -p udp -m statistic --mode random " +
+            "--probability $probabilitas -j DROP"
+        root(aturan)
+        val terpasang = ruleInstalled(
+            "iptables -C OUTPUT -p udp -m statistic --mode random " +
+                "--probability $probabilitas -j DROP"
         )
-        if (stat.isBlank()) return "iptables-statistic:$percent%"
-        log("loss", "statistic_gagal", "output" to stat)
+        if (terpasang) {
+            val berpengaruh = (1..8).any { Thread.sleep(400); !dnsCanary() }
+            if (berpengaruh) return "iptables-statistic:$percent%"
+            log("loss", "statistic_tanpa_efek", "probabilitas" to probabilitas)
+            root("iptables -D OUTPUT -p udp -m statistic --mode random " +
+                "--probability $probabilitas -j DROP")
+        } else {
+            log("loss", "statistic_tidak_tersedia")
+        }
         return null
     }
 
     fun clearLoss() {
         underlyingInterface()?.let { dev -> root("tc qdisc del dev $dev root") }
-        root("iptables -D OUTPUT -p udp -m statistic --mode random --probability 0.6 -j DROP")
-        root("iptables -D OUTPUT -p udp -m statistic --mode random --probability 0.5 -j DROP")
-        root("iptables -D OUTPUT -p udp -m statistic --mode random --probability 0.4 -j DROP")
+        for (probabilitas in listOf("0.6", "0.5", "0.4")) {
+            root("iptables -D OUTPUT -p udp -m statistic --mode random " +
+                "--probability $probabilitas -j DROP")
+        }
     }
 
-    /** Membuang semua paket UDP ke endpoint WARP aktif. `null` bila endpoint tak terbaca. */
-    fun blackholeEndpoint(): String? {
-        val host = runCatching {
-            Prefs.of(context).effectiveEndpoint?.let(VelumFormat::hostPart)
-        }.getOrNull() ?: return null
-        val tool = if (VelumFormat.isIpv6(host)) "ip6tables" else "iptables"
-        val out = root("$tool -I OUTPUT -p udp -d $host -j DROP")
-        return if (out.isBlank()) host else null
+    /**
+     * Memutus seluruh jalur UDP ke rentang ingress WARP (IPv4 consumer /24 dan
+     * IPv6 /48), bukan satu alamat: endpoint efektif dapat berpindah host selama
+     * pengujian, dan memblokir satu IP membuat blackhole tampak "tidak berpengaruh".
+     */
+    fun blackholeWarp(): Boolean {
+        if (!rootAvailable) return false
+        root("iptables -I OUTPUT -p udp -d 162.159.192.0/24 -j DROP")
+        root("ip6tables -I OUTPUT -p udp -d 2606:4700:d0::/48 -j DROP")
+        val v4 = ruleInstalled("iptables -C OUTPUT -p udp -d 162.159.192.0/24 -j DROP")
+        val mati = waitFor(20_000) { !dnsCanary() }
+        log("blackhole", "terpasang", "v4" to v4, "data_mati" to mati)
+        return v4 && mati
     }
 
-    fun clearEndpointBlackhole(host: String) {
-        val tool = if (VelumFormat.isIpv6(host)) "ip6tables" else "iptables"
-        root("$tool -D OUTPUT -p udp -d $host -j DROP")
+    fun clearBlackholeWarp() {
+        root("iptables -D OUTPUT -p udp -d 162.159.192.0/24 -j DROP")
+        root("ip6tables -D OUTPUT -p udp -d 2606:4700:d0::/48 -j DROP")
+    }
+
+    /**
+     * Tautan yang berkedip: 3 dtk putus, 2 dtk hidup, berulang. Dipakai bila packet
+     * loss tidak dapat dipasang; efeknya tetap "koneksi tidak stabil", bukan sepi tes.
+     */
+    fun flakyLink(siklus: Int): Int {
+        var sukses = 0
+        var total = 0
+        repeat(siklus) {
+            root("iptables -I OUTPUT -p udp -d 162.159.192.0/24 -j DROP")
+            root("ip6tables -I OUTPUT -p udp -d 2606:4700:d0::/48 -j DROP")
+            Thread.sleep(3_000)
+            root("iptables -D OUTPUT -p udp -d 162.159.192.0/24 -j DROP")
+            root("ip6tables -D OUTPUT -p udp -d 2606:4700:d0::/48 -j DROP")
+            total++
+            if (dnsCanary()) sukses++
+            Thread.sleep(2_000)
+        }
+        return if (total == 0) -1 else sukses
     }
 
     fun blockDns(): Boolean {
-        val udp = root("iptables -I OUTPUT -p udp --dport 53 -j DROP")
-        val tcp = root("iptables -I OUTPUT -p tcp --dport 53 -j DROP")
-        return udp.isBlank() && tcp.isBlank()
+        root("iptables -I OUTPUT -p udp --dport 53 -j DROP")
+        root("iptables -I OUTPUT -p tcp --dport 53 -j DROP")
+        val terpasang = ruleInstalled("iptables -C OUTPUT -p udp --dport 53 -j DROP")
+        val mati = waitFor(15_000) { !dnsCanary() }
+        return terpasang && mati
     }
 
     fun unblockDns() {
@@ -175,11 +241,7 @@ class VelumAuditHarness(
         if (!rootAvailable) return
         clearLoss()
         unblockDns()
-        runCatching {
-            val endpoint = Prefs.of(context).effectiveEndpoint?.let(VelumFormat::hostPart)
-            if (endpoint != null) clearEndpointBlackhole(endpoint)
-        }
-        root("iptables -D OUTPUT -p udp -d 162.159.192.1 -j DROP")
+        clearBlackholeWarp()
     }
 
     fun resetState() {
