@@ -303,14 +303,14 @@ Sejak 2026-12-12 workspace memakai 5 tim spesialis, satu conversation per tim, s
 | QAG | Kualitas & Uji | `d250ee0a-d940-4b1f-aa80-1074c53a37a6` | `kotlin-testing`, `kotlin-patterns`, `verification-loop`, `e2e-testing`, `tdd-workflow`, `systematic-debugging` |
 | OPS | Runtime, CI & Rilis | `e84c308b-5853-4a7c-b3a1-7516b52fd0af` | `coding-standards`, `architecture-decision-records`, `api-design`, `verification-loop` |
 
-Setiap tim menerima **76 skill publik + subset org skill** di atas, disuntikkan sebagai `agent_context.skills` saat pembuatan. Katalog publik saja (`GET /api/skills/catalog`) berisi 76 skill; skill org hanya ada di snapshot percakapan Manager (`base_state.json`) dan tidak bisa di-resolve server saat runtime — **kecuali** `verification-loop`, yang sejak 2026-12-13 dipasang ke katalog server dari plugin lokal ECC (`/var/openhands/skills/installed/verification-loop`) dan disalin ke `/workspace/project/.agents/skills/verification-loop/SKILL.md` agar ikut terversi di workspace.
+Setiap tim menerima **76 skill publik + subset org skill** di atas, disuntikkan sebagai `agent_context.skills` saat pembuatan. Skill yang bisa di-resolve saat runtime adalah katalog publik, katalog akun (repositori `rollinkxx/.agents`, tempat `verification-loop` dan skill gate lainnya berada sejak 2026-12-30), dan skill project di `.agents/skills/` bila repo memilikinya — repo ini tidak lagi punya direktori itu karena skill duplikat dihapus pada PR #224.
 
-Dua skill gate Manager juga terpasang di `/workspace/project/.agents/skills/` dan wajib dipakai tim sebelum melapor selesai (lihat `team-charters/_KONTRAK-UMUM.md` §3):
+Dua skill gate Manager tersedia dari katalog akun dan wajib dipakai tim sebelum melapor selesai (lihat `team-charters/_KONTRAK-UMUM.md` §3 di deployment tim; direktori itu tidak ada di repo ini):
 
 - `verification-before-completion` — tidak ada klaim selesai tanpa bukti segar.
 - `definition-of-done` — status resmi `IMPLEMENTED`/`REVIEW_PENDING`/`CI_PENDING`/`MERGED`/`RELEASED`/`VERIFIED`/`PARTIAL`/`BLOCKED`; verdict pada commit A tidak berlaku untuk commit B.
 
-Jumlah skill per percakapan bertambah mengikuti skill project yang aktif; angka 79–83 hanya berlaku untuk konfigurasi sebelum 2026-12-13.
+Jumlah skill per percakapan mengikuti katalog akun dan skill project yang aktif, jadi angka pasti tidak dicatat di sini karena berubah setiap kali katalog diperbarui.
 
 Fakta teknis yang memengaruhi charter: UI Velum berbasis **Android Views/XML** (`res/layout/*.xml`, `AppCompatActivity`), bukan Jetpack Compose — 0 referensi `androidx.compose` di `app/src` dan file build (diverifikasi 2026-12-12).
 

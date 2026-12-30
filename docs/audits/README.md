@@ -54,3 +54,22 @@ Sumber kebenaran status adalah [`findings.md`](findings.md). Ringkasan pada tabe
 - `Fixed (...)` — remediasi ada; qualifier menyebut bukti (`CI verification passed`, `CI verification pending`, `device verification pending`, `static verification`, atau commit perbaikan).
 - `Documented (...)` — temuan sudah diselidiki/diterima (`not a defect`, `removal deferred`, `deferred`, atau `superseded by ...`).
 - `Potential (...)` — indikasi kredibel tanpa bukti runtime (`not verified` atau skenario yang sudah diuji dengan matrix perangkat pending).
+
+## Arsip laporan lama
+
+Laporan berikut berasal dari periode sebelum direktori ini menjadi arsip resmi, sehingga
+namanya tidak mengikuti pola bertanggal dan disimpan di `arsip/`. Isinya tetap dipertahankan
+sebagai riwayat, tetapi temuannya tidak lagi dipelihara: rujuk `findings.md` untuk status
+terkini.
+
+| Berkas | Tanggal audit | Cakupan |
+|---|---|---|
+| `arsip/AUDIT_REPORT.md` | 2026-09-14 | Audit dan perbaikan menyeluruh pada basis `8c5cb64` |
+| `arsip/.audit-fixes.md` | 2026-09-19 | Correctness jaringan, state machine, persistence, lifecycle, validasi build |
+| `arsip/AUDIT_REPORT_DEEP.md` | 2026-09-20 | Audit forensik mendalam |
+| `arsip/AUDIT_REPORT_FORENSIK_2026-09-20.md` | 2026-09-20 | Audit forensik |
+| `arsip/AUDIT_REPORT_NOTIFIKASI_LINTAS_ANDROID_2026-09-20.md` | 2026-09-20 | Notifikasi status bar lintas versi Android |
+| `arsip/AUDIT_REPORT_AUTONOMOUS.md` | 2026-12-01 | Audit otonom menyeluruh (laporan terpanjang, 99 KB) |
+
+Laporan bertanggal di direktori ini tetap menjadi acuan utama; tabel di atas hanya untuk
+berkas warisan yang dipindahkan dari akar repositori pada 2026-12-30.
