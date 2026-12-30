@@ -49,13 +49,17 @@ di sana — bukan di Activity, bukan di controller. Alasannya: umur data harus s
 umur pemiliknya. Durasi adalah sifat koneksi, maka disimpan bersama koneksi.
 
 **2. Satu kunci untuk semua transisi tunnel.**
-`up()`, `down()`, `restart()`, dan `refreshState()` memakai monitor object yang sama
-(`@Synchronized`). Pasangan down+up **wajib** lewat `restart()`, yang membaca ulang niat
-pengguna *di dalam kunci* setelah `down()` — sehingga pelaku lain yang memutus di tengah
-operasi tidak diabaikan. `traffic()` sengaja **tidak** ikut dikunci: ia dipanggil berulang
-dari `awaitHandshake` dan tiker UI, dan mengantre di belakang `up()` yang lambat (bisa
-2 detik menunggu VpnService + sampai 10×1 detik retry DNS di backend) akan membuat
-penantian handshake macet.
+`up()`, `down()`, dan `restart()` memakai monitor object yang sama (`@Synchronized`).
+Pasangan down+up **wajib** lewat `restart()`, yang membaca ulang niat pengguna *di dalam
+kunci* setelah `down()` — sehingga pelaku lain yang memutus di tengah operasi tidak
+diabaikan.
+
+`refreshState()` dan `traffic()` sengaja **tidak** ikut dikunci. `refreshState()` hanya
+membaca status backend lalu menjalankan bookkeeping `onStateChange`; menguncinya
+menciptakan urutan kunci VT→RM yang berlawanan dengan RM→VT di `ReconnectMonitor.stop`
+(temuan `AUD-STAB-001`). `traffic()` dipanggil berulang dari `awaitHandshake` dan tiker UI;
+mengantre di belakang `up()` yang lambat (bisa 2 detik menunggu VpnService + sampai
+10×1 detik retry DNS di backend) akan membuat penantian handshake macet.
 
 **3. Batas kunci itu dinyatakan eksplisit, tidak dilebihkan.**
 Kunci hanya menjamin *transisi tunnel* tidak saling menyela. Ia **tidak** melindungi memo

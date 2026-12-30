@@ -193,8 +193,9 @@ object VelumTunnel : Tunnel {
             previous = state
             state = newState
             if (newState == Tunnel.State.UP) {
-                // Hanya diisi bila belum terisi: pantulan down->up yang cepat tidak boleh
-                // mereset durasi yang sudah berjalan.
+                // Hanya diisi bila belum terisi: event UP berulang (mis. `refreshState`
+                // membaca UP saat state lokal sudah UP) tidak boleh mereset durasi yang
+                // sudah berjalan. Bounce down->up memang memulai sesi baru (ADR 003).
                 if (upSinceElapsedMs == 0L) {
                     upSinceElapsedMs = SystemClock.elapsedRealtime()
                     upSinceEpochMs = System.currentTimeMillis()
