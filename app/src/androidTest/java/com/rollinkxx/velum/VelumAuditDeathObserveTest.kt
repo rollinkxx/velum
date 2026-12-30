@@ -24,6 +24,8 @@ class VelumAuditDeathObserveTest : VelumAuditScenario("death") {
         harness.log("death", "mulai_observasi", "wasUp" to memo, "tunnel" to VelumTunnel.state.name)
 
         val pulih = harness.measureUntil(90_000) { harness.tunnelUp() && harness.dnsCanary() }
+        val jejakResume = harness.shell("logcat -d -s Velum:I | grep -c 'resume:'").trim()
+        harness.log("death", "jejak_resume", "baris" to jejakResume)
         harness.log(
             "death",
             "selesai_observasi",
