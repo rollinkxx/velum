@@ -1,0 +1,106 @@
+# Audit forensik stabilitas koneksi — bukan gate rilis.
+#
+# Menjalankan skenario koneksi yang belum tercakup gate `VPN network conditions`:
+# badai pantulan Wi-Fi, packet loss, blackhole endpoint, gangguan DNS, dan
+# kematian proses. Setiap skenario berjalan di job terpisah agar kegagalan satu
+# kondisi tidak menutup bukti kondisi lain.
+#
+# Semua pengukuran ditulis tes sebagai JSON bertag `VelumAudit` di logcat, lalu
+# diringkas `tools/ringkas_audit_stabilitas.py` menjadi tabel di ringkasan job.
+name: VPN stability audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["audit/stabilitas-*"]
+    # Perubahan dokumen tidak boleh menjalankan enam job emulator.
+    paths:
+      - "app/src/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/vpn-stability-audit.yml"
+      - ".github/scripts/jalankan-audit-stabilitas.sh"
+      - ".github/scripts/periksa-audit.py"
+      - "tools/ringkas_audit_stabilitas.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: "Stabilitas: ${{ matrix.skenario }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        skenario:
+          - VelumAuditFlapTest
+          - VelumAuditLossTest
+          - VelumAuditEndpointTest
+          - VelumAuditDnsTest
+          - VelumAuditSevereDegradationTest
+          - death
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: "platform-tools platforms;android-37.2 build-tools;36.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Verifikasi KVM
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo "::error::/dev/kvm tidak tersedia"; exit 1; }
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Jalankan skenario pada emulator
+        timeout-minutes: 60
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/scripts/jalankan-audit-stabilitas.sh ${{ matrix.skenario }}
+
+      - name: Tolak hasil kosong
+        if: always()
+        run: python3 .github/scripts/periksa-audit.py ${{ matrix.skenario }}
+
+      - name: Ringkas bukti
+        if: always()
+        run: python3 tools/ringkas_audit_stabilitas.py
+
+      - name: Unggah artefak
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stabilitas-${{ matrix.skenario }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            build/stability-audit/
+          if-no-files-found: warn

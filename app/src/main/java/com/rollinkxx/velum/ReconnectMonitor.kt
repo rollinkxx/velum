@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.SystemClock
 import java.util.concurrent.ExecutorService
@@ -39,6 +40,14 @@ object ReconnectMonitor {
     @Volatile private var activeConnection: VelumAsyncConnection.Operation? = null
     @Volatile private var activeRetry: ScheduledFuture<*>? = null
     @Volatile private var callback: ConnectivityManager.NetworkCallback? = null
+
+    /**
+     * Callback jaringan **di bawah** VPN (AUD-STAB-003). Callback default berhenti
+     * melaporkan Wi-Fi/seluler begitu tunnel menjadi jaringan default, sehingga tanpa
+     * callback ini handover hanya terdeteksi oleh watchdog 300 dtk.
+     */
+    @Volatile private var underlayCallback: ConnectivityManager.NetworkCallback? = null
+    private val underlayTracker = UnderlayNetworkTracker()
     @Volatile private var lastBounceMs = 0L
     @Volatile private var appContext: Context? = null
     @Volatile private var lastValidated = false
@@ -142,6 +151,7 @@ object ReconnectMonitor {
             return
         }
         callback = cb
+        registerUnderlayCallback(app, cm)
         recoverIfNeeded(app, VelumRecoveryDecision.Trigger.BOOT_OR_UPDATE)
     }
 
@@ -155,6 +165,7 @@ object ReconnectMonitor {
         // memegang monitor ini saat cancel membentuk urutan RM→VT yang berlawanan
         // dengan VT→RM di `VelumTunnel.refreshState` (temuan `AUD-STAB-001`).
         val cb: ConnectivityManager.NetworkCallback?
+        val bawah: ConnectivityManager.NetworkCallback?
         val koneksi: VelumAsyncConnection.Operation?
         val ulang: ScheduledFuture<*>?
         val pekerja: ExecutorService?
@@ -163,6 +174,9 @@ object ReconnectMonitor {
         synchronized(this) {
             cb = callback
             callback = null
+            bawah = underlayCallback
+            underlayCallback = null
+            underlayTracker.reset()
             koneksi = activeConnection
             activeConnection = null
             ulang = activeRetry
@@ -176,13 +190,14 @@ object ReconnectMonitor {
             lastValidated = false
             token = bouncing.currentToken()
         }
-        if (cb != null) {
-            try {
-                context.applicationContext
-                    .getSystemService(ConnectivityManager::class.java)
-                    ?.unregisterNetworkCallback(cb)
-            } catch (e: Exception) {
-                VelumLog.w(TAG, "gagal melepas network callback", e)
+        if (cb != null || bawah != null) {
+            val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)
+            for (lepas in listOfNotNull(cb, bawah)) {
+                try {
+                    cm?.unregisterNetworkCallback(lepas)
+                } catch (e: Exception) {
+                    VelumLog.w(TAG, "gagal melepas network callback", e)
+                }
             }
         }
         koneksi?.cancel()
@@ -239,6 +254,45 @@ object ReconnectMonitor {
             }
         }) {
             releaseClaim(token)
+        }
+    }
+
+    /**
+     * Mendaftarkan pemantau jaringan bawah (bukan VPN). Kegagalan registrasi tidak
+     * boleh menggagalkan monitor utama: tanpa pemantau ini aplikasi tetap pulih lewat
+     * callback default dan watchdog, hanya lebih lambat.
+     */
+    private fun registerUnderlayCallback(app: Context, cm: ConnectivityManager) {
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                if (fromOwnTunnel(app, network)) return
+                val validated = cm.getNetworkCapabilities(network)
+                    ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+                if (underlayTracker.onAvailable(validated)) scheduleBounce(app, "bawah-tersedia")
+            }
+
+            override fun onLost(network: Network) {
+                if (fromOwnTunnel(app, network)) return
+                if (underlayTracker.onLost()) scheduleBounce(app, "bawah-hilang")
+            }
+
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                if (fromOwnTunnel(app, network)) return
+                val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                if (underlayTracker.onCapabilitiesChanged(validated)) {
+                    scheduleBounce(app, "bawah-validasi")
+                }
+            }
+        }
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        try {
+            cm.registerNetworkCallback(request, cb)
+            underlayCallback = cb
+        } catch (e: Exception) {
+            VelumLog.w(TAG, "gagal mendaftar pemantau jaringan bawah", e)
         }
     }
 
