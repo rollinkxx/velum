@@ -65,5 +65,7 @@ adb logcat -d -s VelumAudit:I > "$out/logcat-$skenario.txt" 2>&1 || true
 # Log produksi (tag Velum) ikut disimpan: tanpa ini kegagalan sambung tidak dapat
 # diatribusikan ke registrasi, probe, atau backend.
 adb logcat -d -s Velum:V > "$out/logcat-velum-$skenario.txt" 2>&1 || true
+# Buffer bisa terotasi; dump penuh dipakai saat mengejar kegagalan sambung.
+adb logcat -d > "$out/logcat-penuh-$skenario.txt" 2>&1 || true
 echo "skenario=$skenario rc=$rc"
 exit "$rc"
