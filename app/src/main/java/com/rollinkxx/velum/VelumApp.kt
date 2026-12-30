@@ -15,6 +15,9 @@ class VelumApp : Application() {
     override fun onCreate() {
         super.onCreate()
         VelumAlwaysOn.install(this)
+        // Satu jalur pemulihan per proses: tanpa ini, sesi yang mati bersama proses
+        // tidak pernah kembali meski pengguna masih menginginkan VPN (AUD-STAB-001).
+        VelumAsync.worker.execute { runCatching { VelumResume.resumeIfNeeded(this) } }
         registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             private var started = 0
 

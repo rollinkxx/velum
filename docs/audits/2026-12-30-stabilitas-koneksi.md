@@ -114,3 +114,14 @@ PASS. Jalur yang terbukti dapat dipakai di repo ini tetap emulator console
 4. Bila kondisi loss/blackhole ingin menjadi bukti, jalankan di runner dengan
    `tc netem` pada interface host atau image yang `iptables`-nya berfungsi; jangan
    menandai PASS bila kondisi tidak terpasang.
+
+## Remediasi v1.0.48
+
+| Temuan | Perubahan | Bukti |
+|---|---|---|
+| AUD-STAB-001 | `VelumResume.resumeIfNeeded` dari `VelumApp.onCreate` (worker proses) + `VelumResumePolicy` | `VelumResumePolicyTest` (6 kasus); `VelumAuditDeathObserveTest` menuntut `autoReconnectMs >= 0` |
+| AUD-STAB-002 | `VelumApiPolicy` (15/30/45 dtk, jeda 1,5/3/6 dtk, hanya NETWORK), `VelumApi.register(prefs, timeoutMs)`, `VelumController.registerWithRetry` | `VelumApiPolicyTest` (5 kasus) |
+| AUD-STAB-003 | `ReconnectMonitor.registerUnderlayCallback` (`NET_CAPABILITY_NOT_VPN`) + `UnderlayNetworkTracker` | `UnderlayNetworkTrackerTest` (6 kasus) |
+
+AUD-STAB-004 tetap batas harness: kondisi berbasis `iptables` tidak dapat dipasang di
+image emulator ini, sehingga loss/blackhole/DNS tetap belum diuji.

@@ -1,4 +1,15 @@
 # Changelog
+## 1.0.48 — 2026-12-30
+### Fixed
+- AUD-STAB-001: sesi dipulihkan saat proses dimulai. `VelumApp.onCreate` menjalankan `VelumResume.resumeIfNeeded` pada worker proses; resume hanya berjalan bila `wasUp=true`, registrasi lengkap, izin VPN masih ada, tunnel belum UP, dan monitor belum aktif (`VelumResumePolicy`). Sebelumnya proses yang mati (crash/LMK/force-stop) meninggalkan `wasUp=true` tanpa pemulihan, sehingga pengguna mengira terlindungi padahal trafik keluar tanpa tunnel.
+- AUD-STAB-002: batas waktu API adaptif dan ulangan berjeda. `VelumApiPolicy` memakai batas 15/30/45 dtk per percobaan dan jeda 1,5/3/6 dtk; hanya `VelumError.Kind.NETWORK` yang diulang. Sebelumnya batas 15 dtk tetap dengan satu ulangan, sehingga registrasi gagal total pada tautan berlatensi tinggi.
+- AUD-STAB-003: pemantau jaringan bawah VPN. `ReconnectMonitor` mendaftarkan `NetworkRequest` dengan `NET_CAPABILITY_NOT_VPN`; kemunculan/hilangnya jaringan bawah dan perubahan status tervalidasi memicu pantulan (tetap tunduk pada debounce 3 dtk) lewat `UnderlayNetworkTracker`. Sebelumnya callback default hanya melihat jaringan VPN sehingga handover tidak terdeteksi sampai watchdog 300 dtk.
+### Tests
+- Baru: `VelumResumePolicyTest` (6 kasus matriks resume), `VelumApiPolicyTest` (batas waktu, jeda, kebijakan ulangan), `UnderlayNetworkTrackerTest` (transisi jaringan bawah).
+- `VelumAuditDeathObserveTest` kini menuntut pemulihan otomatis setelah proses dibunuh (regresi AUD-STAB-001).
+### Docs
+- `docs/audits/2026-12-30-stabilitas-koneksi.md`: bagian remediasi.
+- `docs/audits/findings.md`: AUD-STAB-001/002/003 diperbarui.
 ## 1.0.47 — 2026-12-24
 ### Fixed
 - D-01: `ReconnectMonitor` membatalkan future retry lama (`activeRetry?.cancel(false)`) sebelum setiap penjadwalan baru di jalur backoff dan retry lambat, sehingga hanya satu task retry aktif. Helper `activeRetryForTest()` dan unit test `ReconnectMonitorActiveRetryTest` (scheduler nyata).

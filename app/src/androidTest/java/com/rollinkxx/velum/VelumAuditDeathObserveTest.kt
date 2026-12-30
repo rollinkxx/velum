@@ -36,5 +36,7 @@ class VelumAuditDeathObserveTest : VelumAuditScenario("death") {
             fail("tunnel UP tanpa data lewat jalur (state tidak konsisten)")
         }
         assertTrue("memo niat hilang setelah proses dibunuh", memo)
+        // Regresi AUD-STAB-001: niat tersimpan harus benar-benar memulihkan sesi.
+        assertTrue("tidak pulih otomatis setelah proses dibunuh (wasUp=$memo)", pulih >= 0)
     }
 }

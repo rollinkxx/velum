@@ -418,19 +418,27 @@ class VelumController(context: Context, private val ui: Ui) {
      * mengulang permintaan ke klien yang ditolak tidak ada gunanya.
      */
     private fun registerWithRetry() {
-        try {
-            VelumApi.register(prefs)
-            return
-        } catch (first: Exception) {
-            if (VelumError.kindOf(first) != VelumError.Kind.NETWORK) throw first
-            VelumLog.i(TAG, "registrasi gagal, mengulang sekali setelah jeda", first)
+        var attempt = 0
+        while (true) {
+            try {
+                VelumApi.register(prefs, VelumApiPolicy.timeoutMs(attempt))
+                return
+            } catch (e: Exception) {
+                val kind = VelumError.kindOf(e)
+                if (!VelumApiPolicy.shouldRetry(attempt, kind)) throw e
+                VelumLog.i(
+                    TAG,
+                    "registrasi gagal ($kind), percobaan ${attempt + 2}/${VelumApiPolicy.maxAttempts}",
+                    e
+                )
+                try {
+                    Thread.sleep(VelumApiPolicy.backoffMs(attempt))
+                } catch (_: InterruptedException) {
+                    throw IOException("registrasi dibatalkan")
+                }
+                attempt++
+            }
         }
-        try {
-            Thread.sleep(REGISTER_RETRY_MS)
-        } catch (_: InterruptedException) {
-            throw IOException("registrasi dibatalkan")
-        }
-        VelumApi.register(prefs)
     }
 
     fun disconnect() = disconnectInternal(cancelled = false)
@@ -874,6 +882,5 @@ class VelumController(context: Context, private val ui: Ui) {
         const val TEST_RETRY_MS = 1500L
         const val MAX_TEST_ATTEMPTS = 2
         /** Jeda sebelum registrasi diulang satu kali. */
-        const val REGISTER_RETRY_MS = 1500L
     }
 }
