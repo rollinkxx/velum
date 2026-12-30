@@ -24,7 +24,7 @@ import java.util.UUID
  * rekey (±120 dtk) atau sesi baru, sehingga handshake segar bukan bukti jalur data
  * hidup dan handshake lama bukan bukti jalur data mati.
  */
-internal class VelumAuditHarness(
+class VelumAuditHarness(
     private val context: Context,
     private val scenario: String
 ) {
