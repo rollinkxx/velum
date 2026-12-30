@@ -4,7 +4,7 @@ Audit forensik terfokus pada **stabilitas koneksi**, dijalankan pada emulator An
 di GitHub Actions. Semua angka di bawah berasal dari logcat yang dipancarkan tes
 (`VelumAudit`), bukan dari pembacaan kode saja.
 
-- Komit yang diuji: `886384b` + perbaikan harness sampai `audit/stabilitas-2026-12-30`.
+- Komit yang diuji: `b111b5d` (branch `audit/stabilitas-2026-12-30`).
 - Workflow: `.github/workflows/vpn-stability-audit.yml` (bukan gate rilis).
 - Run final: [`52671879261`](https://github.com/rollinkxx/velum/actions/runs/52671879261).
 - Artefak: `stabilitas-<kelas>` (logcat JSON, `TEST-*.xml`, `am-instrument-fase*.txt`).

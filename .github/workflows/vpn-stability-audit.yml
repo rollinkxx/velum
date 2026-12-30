@@ -13,6 +13,16 @@ on:
   workflow_dispatch:
   push:
     branches: ["audit/stabilitas-*"]
+    # Perubahan dokumen tidak boleh menjalankan enam job emulator.
+    paths:
+      - "app/src/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/vpn-stability-audit.yml"
+      - ".github/scripts/jalankan-audit-stabilitas.sh"
+      - ".github/scripts/periksa-audit.py"
+      - "tools/ringkas_audit_stabilitas.py"
 
 permissions:
   contents: read
