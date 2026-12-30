@@ -22,6 +22,7 @@ class VelumAuditLossTest : VelumAuditScenario("loss") {
         sambung()
 
         val metode = harness.applyLoss(60)
+        harness.log("loss", "diagnostik", "output" to harness.root("iptables -L OUTPUT -n -v | head -5"))
         harness.log("loss", "terpasang", "metode" to (metode ?: "TIDAK_TERSEDIA"))
 
         if (metode != null) {

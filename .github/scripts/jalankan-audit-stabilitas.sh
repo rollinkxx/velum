@@ -41,6 +41,18 @@ case "$skenario" in
     rc2=${PIPESTATUS[0]}
     rc=$((rc1 + rc2))
     ;;
+  VelumAuditSevereDegradationTest)
+    # Delay 1000 ms + throttle 10 kbps dipasang dari host: emulator console tidak
+    # mendukung packet loss/blackhole, jadi ini kondisi terburuk yang deterministik.
+    adb emu network delay 1000
+    adb emu network speed 10:10
+    ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \
+      -Pandroid.testInstrumentationRunnerArguments.class="com.rollinkxx.velum.$skenario" \
+      -Pandroid.testInstrumentationRunnerArguments.velumDelay=1000
+    rc=$?
+    adb emu network delay none
+    adb emu network speed full
+    ;;
   *)
     run_kelas "$skenario"
     rc=$?
