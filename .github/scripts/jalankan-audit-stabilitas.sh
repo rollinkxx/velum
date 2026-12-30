@@ -16,16 +16,109 @@ activity="$pkg/com.rollinkxx.velum.MainActivity"
 out="build/stability-audit"
 mkdir -p "$out"
 
+# ---------- Kondisi jaringan dari host ----------
+# `executeShellCommand` di dalam proses tes berjalan di domain SELinux aplikasi sehingga
+# `su` ditolak; dari host `adb shell su 0 iptables` bekerja (probe 52751021629). Karena
+# itu tes hanya meminta lewat logcat dan menunggu penanda, sedangkan pemasangan dan
+# verifikasinya terjadi di sini.
+
+permintaan_kondisi() {
+  adb shell run-as "$pkg" cat files/kondisi-permintaan 2>/dev/null | tr -d '\r'
+}
+
+jawab_kondisi() {
+  local nilai="$1"
+  adb shell "run-as $pkg sh -c 'echo $nilai > files/kondisi-siap'" >/dev/null 2>&1 || true
+}
+
+pasang_kondisi() {
+  case "$1" in
+    blackhole)
+      adb shell su 0 iptables -I OUTPUT -p udp -d 162.159.192.0/24 -j DROP || return 1
+      adb shell su 0 ip6tables -I OUTPUT -p udp -d 2606:4700:d0::/48 -j DROP || true
+      adb shell su 0 iptables -C OUTPUT -p udp -d 162.159.192.0/24 -j DROP || return 1
+      ;;
+    dns)
+      adb shell su 0 iptables -I OUTPUT -p udp --dport 53 -j DROP || return 1
+      adb shell su 0 iptables -I OUTPUT -p tcp --dport 53 -j DROP || return 1
+      adb shell su 0 iptables -C OUTPUT -p udp --dport 53 -j DROP || return 1
+      ;;
+    loss)
+      adb shell su 0 iptables -I OUTPUT -p udp -m statistic --mode random \
+        --probability 0.6 -j DROP || return 1
+      adb shell su 0 iptables -C OUTPUT -p udp -m statistic --mode random \
+        --probability 0.6 -j DROP || return 1
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+lepas_kondisi() {
+  case "$1" in
+    blackhole)
+      adb shell su 0 iptables -D OUTPUT -p udp -d 162.159.192.0/24 -j DROP || true
+      adb shell su 0 ip6tables -D OUTPUT -p udp -d 2606:4700:d0::/48 -j DROP || true
+      ;;
+    dns)
+      adb shell su 0 iptables -D OUTPUT -p udp --dport 53 -j DROP || true
+      adb shell su 0 iptables -D OUTPUT -p tcp --dport 53 -j DROP || true
+      ;;
+    loss)
+      adb shell su 0 iptables -D OUTPUT -p udp -m statistic --mode random \
+        --probability 0.6 -j DROP || true
+      ;;
+  esac
+}
+
+bersihkan_kondisi() {
+  lepas_kondisi blackhole
+  lepas_kondisi dns
+  lepas_kondisi loss
+}
+
+pantau_kondisi() {
+  local berhenti="$1" terakhir=""
+  while [ ! -f "$berhenti" ]; do
+    local sekarang
+    sekarang=$(permintaan_kondisi)
+    if [ -n "$sekarang" ] && [ "$sekarang" != "$terakhir" ]; then
+      terakhir="$sekarang"
+      case "$sekarang" in
+        lepas:*)
+          local k="${sekarang#lepas:}"
+          lepas_kondisi "$k"
+          jawab_kondisi "lepas:$k"
+          echo "kondisi $k dilepas"
+          ;;
+        *)
+          if pasang_kondisi "$sekarang"; then
+            jawab_kondisi "$sekarang"
+            echo "kondisi $sekarang dipasang"
+          else
+            echo "::error::gagal memasang kondisi $sekarang"
+          fi
+          ;;
+      esac
+    fi
+    sleep 1
+  done
+}
+
 # Logcat kontinu: buffer emulator hanya menahan beberapa menit, sehingga dump di akhir
 # kehilangan justru baris kegagalan yang dicari.
 adb logcat -c >/dev/null 2>&1 || true
 adb logcat -v time -s Velum:V VelumAudit:I > "$out/logcat-live-$skenario.txt" 2>&1 &
 LOGCAT_PID=$!
-trap 'kill "$LOGCAT_PID" >/dev/null 2>&1 || true' EXIT
+BERHENTI="$out/berhenti-pantau-$skenario"
+rm -f "$BERHENTI"
+pantau_kondisi "$BERHENTI" &
+PANTAU_PID=$!
+trap 'touch "$BERHENTI"; kill "$PANTAU_PID" "$LOGCAT_PID" >/dev/null 2>&1 || true; bersihkan_kondisi' EXIT
 
 adb shell appops set "$pkg" ACTIVATE_VPN allow >/dev/null 2>&1 || true
 adb shell svc wifi enable >/dev/null 2>&1 || true
 adb shell svc data enable >/dev/null 2>&1 || true
+
 
 run_kelas() {
   ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest \

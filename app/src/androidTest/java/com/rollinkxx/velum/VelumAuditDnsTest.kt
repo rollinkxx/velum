@@ -16,17 +16,13 @@ class VelumAuditDnsTest : VelumAuditScenario("dns") {
         harness.resetState()
         sambung()
 
-        if (!harness.blockDns()) {
-            harness.log("dns", "tidak_tersedia", "root" to harness.rootAvailable)
-            return
-        }
-        harness.log("dns", "terpasang")
+        assertTrue("host tidak memasang blokir DNS", harness.mintaKondisi("dns"))
         Thread.sleep(30_000)
 
         val up = VelumTunnel.state == Tunnel.State.UP
         harness.log("dns", "selama_outage", "tunnel" to VelumTunnel.state.name, "up" to up)
 
-        harness.unblockDns()
+        assertTrue("host tidak melepas blokir DNS", harness.lepasKondisi("dns"))
         val pulih = harness.measureUntil(90_000) { harness.dnsCanary() }
         harness.log("dns", "pulih", "recoveryMs" to pulih)
 

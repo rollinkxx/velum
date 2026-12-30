@@ -19,12 +19,7 @@ class VelumAuditEndpointTest : VelumAuditScenario("endpoint") {
         harness.resetState()
         sambung()
 
-        val terpasang = harness.blackholeWarp()
-        harness.log("endpoint", "blackhole", "terpasang" to terpasang)
-        if (!terpasang) {
-            harness.log("endpoint", "tidak_berpengaruh", "root" to harness.rootAvailable)
-            return
-        }
+        assertTrue("host tidak memasang blackhole", harness.mintaKondisi("blackhole"))
 
         Thread.sleep(90_000)
         harness.log(
@@ -34,7 +29,7 @@ class VelumAuditEndpointTest : VelumAuditScenario("endpoint") {
             "handshakeAgeMs" to harness.handshakeAgeMs()
         )
 
-        harness.clearBlackholeWarp()
+        assertTrue("host tidak melepas blackhole", harness.lepasKondisi("blackhole"))
         val pulih = harness.measureUntil(300_000) { harness.dnsCanary() }
         harness.log("endpoint", "pulih", "recoveryMs" to pulih)
         assertTrue("data tidak pulih setelah blackhole WARP dilepas", pulih >= 0)

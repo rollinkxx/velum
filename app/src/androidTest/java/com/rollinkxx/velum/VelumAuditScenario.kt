@@ -24,7 +24,6 @@ abstract class VelumAuditScenario(private val label: String) {
 
     @After
     fun bersihkan() {
-        harness.cleanupNetworkConditions()
         runCatching { harness.shell("cmd connectivity airplane-mode disable") }
         runCatching { harness.shell("svc wifi enable") }
         runCatching { harness.shell("svc data enable") }

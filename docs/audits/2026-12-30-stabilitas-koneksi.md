@@ -160,3 +160,25 @@ image emulator ini, sehingga loss/blackhole/DNS tetap belum diuji.
   ([`52695870051`](https://github.com/rollinkxx/velum/actions/runs/52695870051)) karena
   canary DNS tes timeout; rerun job yang sama sukses tanpa perubahan kode. Dicatat
   sebagai `AUD-STAB-005`.
+
+## Kondisi jaringan nyata (harness, tanpa perubahan kode produk)
+
+Probe `52751021629` membuktikan `adb shell su 0 iptables` bekerja pada image
+`target: default` api 35 (tambah/verifikasi/hapus OK, `tc` ada, SELinux Enforcing),
+sedangkan `executeShellCommand` dari proses tes tidak bisa memakai `su` maupun membaca
+logcat karena berjalan di domain SELinux aplikasi.
+
+Perbaikan harness: tes menulis permintaan kondisi ke `filesDir`, script host membacanya
+lewat `run-as`, memasang aturan, memverifikasi dengan `iptables -C`, lalu menulis
+jawaban. Hasil run [`52753827843`](https://github.com/rollinkxx/velum/actions/runs/52753827843):
+
+| Kondisi | Perilaku terukur |
+|---|---|
+| Packet loss 60% (12 sampel) | tunnel tetap UP, 2/12 canary sukses, pulih 10 ms setelah dilepas |
+| Blackhole UDP WARP 90 dtk | tunnel tetap UP, pulih 11 ms setelah dilepas |
+| DNS diblokir 30 dtk | tunnel tetap UP, pulih 10 ms setelah dilepas |
+
+Catatan desain: deteksi jalur data yang mati **berkelanjutan** tetap bergantung pada
+watchdog handshake 300 dtk + cooldown 120 dtk, jadi outage 90 dtk memang tidak memicu
+pantulan. Itu perilaku sesuai desain, bukan cacat; bila ingin lebih cepat, ambang
+`TunnelHealthPolicy` perlu ditinjau terpisah.
