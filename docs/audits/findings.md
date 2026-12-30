@@ -104,3 +104,15 @@ This ledger tracks findings across audit and remediation commits. A finding is n
 - **Potential (...)** — indikasi kredibel tanpa bukti runtime; qualifier: `not verified` atau `tested lifecycle scenarios resolved; physical-device matrix pending`.
 
 When a finding changes, preserve the previous status in the commit history and update this ledger with the new evidence and commit hash. Do not delete historical findings because they were fixed.
+
+## Audit stabilitas koneksi (2026-12-30)
+
+Bukti runtime dari workflow `VPN stability audit` (emulator API 35). Laporan penuh:
+`docs/audits/2026-12-30-stabilitas-koneksi.md`.
+
+| ID | Finding | Found in commit | Remediation | Verification | Status |
+|---|---|---|---|---|---|
+| `AUD-STAB-001` | Setelah proses aplikasi mati (force-stop/LMK/crash), VPN tidak pulih sendiri meskipun `wasUp=true`. Tidak ada jalur resume saat proses/Activity mulai; `BootReceiver` dihapus di v1.0.32; Always-on hanya menolong bila diaktifkan pengguna. | `886384b` | Belum diperbaiki (audit tidak mengubah kode produksi). | Run [`52671879261`](https://github.com/rollinkxx/velum/actions/runs/52671879261) job `death`: `wasUp=true`, `tunnel=DOWN`, `autoReconnectMs=-1` setelah 90 dtk observasi. | **Potential (runtime reproduced; fix not applied)** |
+| `AUD-STAB-002` | Registrasi gagal total pada tautan delay 1000 ms + 10 kbps: `connectTimeout`/`readTimeout` API 15 dtk tetap dan hanya satu ulangan 1,5 dtk, sehingga sambungan tidak pernah terbentuk dalam 300 dtk. | `886384b` | Belum diperbaiki. | Run [`52671879261`](https://github.com/rollinkxx/velum/actions/runs/52671879261) job `VelumAuditSevereDegradationTest`: `connectMs=-1`, `durasiMs=300121`. | **Potential (runtime reproduced; fix not applied)** |
+| `AUD-STAB-003` | Perubahan jaringan di bawah VPN tidak terdeteksi: hanya `registerDefaultNetworkCallback`, dan callback jaringan VPN dibuang `fromOwnTunnel`. Deteksi bergantung pada keepalive WireGuard 25 dtk atau watchdog 300 dtk + cooldown 120 dtk. | `886384b` | Belum diperbaiki. | Statis `ReconnectMonitor.kt:139`, `TunnelHealthPolicy.kt:15-16`, `VelumTunnel.buildConfig`; runtime: badai 8× Wi-Fi pulih 9 ms (jalur tidak putus), airplane 3,5–60,6 dtk (run `52670845837`, `52671879261`). | **Potential (static + runtime indication)** |
+| `AUD-STAB-004` | Harness audit tidak dapat memasang packet loss/blackhole/DNS di image emulator: `iptables -C` melaporkan aturan ada tetapi `iptables -L OUTPUT` kosong dan canary tetap sukses. | `886384b` | Harness mencatat `capability=false`; kondisi berbasis filter paket belum diuji. | Run `52671879261` job `VelumAuditLossTest`/`EndpointTest`/`DnsTest`: `statistic_tanpa_efek`, `data_mati=false`, `diagnostik=''`. | **Documented (harness limitation)** |
