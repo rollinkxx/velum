@@ -129,3 +129,15 @@ emulator hanya menahan beberapa menit).
 
 AUD-STAB-004 tetap batas harness: kondisi berbasis `iptables` tidak dapat dipasang di
 image emulator ini, sehingga loss/blackhole/DNS tetap belum diuji.
+
+## Bukti rilis v1.0.48
+
+- Tag: `v1.0.48` pada commit `40249a3`.
+- Gate pada commit rilis: build `52686221102`, infra `52686221644`, VPN conditions
+  `52686221070`, VPN integration `52686221046`, device matrix `52686221045`,
+  CodeQL `52686221074`, dokumen `52686221232`, AAR provenance `52686221127` — semua sukses.
+- Publish: run [`52687566377`](https://github.com/rollinkxx/velum/actions/runs/52687566377);
+  aset `Velum-1.0.48-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, `SHA256SUMS.txt`.
+- Regresi AUD-STAB-001 diukur ulang pada commit perbaikan: run audit
+  [`52681652414`](https://github.com/rollinkxx/velum/actions/runs/52681652414),
+  `autoReconnectMs=512` (sebelumnya `-1`).
