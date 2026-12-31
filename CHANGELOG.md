@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+### Tests
+- `VpnDegradedNetworkTest` (gate `VPN network conditions`) mencatat **RTT terukur dan kode respons DNS** pada setiap percobaan canary, dan memverifikasi ID transaksi + bit QR sebelum menghitung canary sebagai sukses. Sebelumnya kegagalan hanya tercatat sebagai "timeout", sehingga "DNS putus" dan "tautan lambat" tidak bisa dibedakan, dan paket asing yang datang di jalur lambat bisa lolos sebagai jawaban DNS sah (issue #222).
+- `VpnNetworkConditionTest`: `sendDnsCanary`/`exchangeDns` dihapus — fungsi itu tidak pernah dipanggil (kode mati) setelah canary dipindahkan ke `VpnDegradedNetworkTest`.
+- `.github/workflows/vpn-conditions.yml`: `adb logcat -c` sebelum setiap skenario agar artifact `logcat-*.txt` hanya memuat skenario itu.
 ## 1.0.50 — 2026-12-31
 ### Fixed
 - **N-01** — metrik `Puncak` tidak lagi dihitung dari jendela laju yang tidak sah. Sebelumnya laju memakai `delta / elapsed` dengan `elapsed` dipaksa minimal 1 ms dan `peak` diambil dari laju yang **tidak** disupresi; sampel 10 KB dalam 1 ms tercatat 10.240.000 B/s dan menetap sebagai Puncak sepanjang sesi (~1000x laju nyata). Kini baseline total dan baseline laju dipisahkan: byte sampel pendek/tersupresi tetap masuk total dan tetap terhitung pada laju berikutnya, sedangkan Puncak hanya dihitung dari sampel tidak tersupresi dengan jendela >= 250 ms (`VelumTrafficAccumulator.MIN_RATE_WINDOW_MS`).
