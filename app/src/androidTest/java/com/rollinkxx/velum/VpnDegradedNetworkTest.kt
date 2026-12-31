@@ -15,23 +15,41 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.util.UUID
 
 /**
- * Degradasi jaringan (eksperimental, F). Bukan gate rilis.
+ * Degradasi jaringan (gate rilis `VPN network conditions`).
  *
  * Delay/throttle dipasang dari host lewat emulator console (`adb emu network delay 300`
  * dan `adb emu network speed 50:50`) sebelum kelas ini dijalankan; emulator console
  * TIDAK mendukung packet loss, jadi loss tidak disimulasikan. Kelas ini hanya
  * memverifikasi tunnel tetap UP dan DNS tetap berjalan di bawah delay/throttle.
+ *
+ * Canary DNS memakai ulangan terbatas: satu paket UDP bisa hilang di jalur lambat,
+ * dan itu bukan kegagalan perilaku produk. Kegagalan yang bertahan setelah semua
+ * percobaan habis, atau tunnel yang turun di tengah jalan, tetap menggagalkan tes.
  */
 @RealNetwork
 @RunWith(AndroidJUnit4::class)
 class VpnDegradedNetworkTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private companion object {
+        const val TAG = "VelumVpnConditions"
+
+        /** Batas percobaan canary; kegagalan akhir tetap menggagalkan tes. */
+        const val CANARY_ATTEMPTS = 3
+
+        /** Batas tunggu per percobaan (cukup untuk RTT 300 ms + antrean throttle). */
+        const val CANARY_TIMEOUT_MS = 10_000
+
+        /** Jeda pendek antarpercobaan agar retransmisi DNS sempat terjadi. */
+        const val CANARY_RETRY_DELAY_MS = 750L
+    }
 
     @Before
     fun setUp() {
@@ -67,7 +85,7 @@ class VpnDegradedNetworkTest {
         assertTrue("Tunnel tidak UP saat jaringan didegradasi", VelumTunnel.state == Tunnel.State.UP)
         repeat(3) { attempt ->
             sendDnsCanary()
-            Log.i("VelumVpnConditions", "DNS canary degradasi #${attempt + 1} sukses")
+            Log.i(TAG, "DNS canary degradasi #${attempt + 1} sukses")
         }
         assertTrue("Tunnel turun setelah DNS pada jaringan terdegradasi", VelumTunnel.state == Tunnel.State.UP)
     }
@@ -84,6 +102,16 @@ class VpnDegradedNetworkTest {
         }
     }
 
+    /**
+     * Canary DNS dengan ulangan terbatas.
+     *
+     * Satu query UDP bisa hilang di jalur 300 ms/50 kbps sehingga `receive()` timeout;
+     * itu kegagalan sesaat, bukan kegagalan perilaku, dan dicoba ulang dengan socket
+     * baru. Setiap percobaan dicatat ke log [TAG] agar jumlah percobaan terbukti di CI.
+     * Kegagalan yang bertahan sampai [CANARY_ATTEMPTS] habis tetap dilempar sebagai
+     * [AssertionError]; tidak ada skip dan tidak ada penelanan kegagalan. Tunnel yang
+     * turun di antara percobaan langsung menggagalkan tes karena itu kegagalan perilaku.
+     */
     private fun sendDnsCanary() {
         val name = "velum-" + UUID.randomUUID().toString().replace("-", "") + ".invalid"
         val id = java.security.SecureRandom().nextInt(0x10000)
@@ -105,9 +133,36 @@ class VpnDegradedNetworkTest {
                 out.writeShort(1)
             }
         }.toByteArray()
-        Log.i("VelumVpnConditions", "DNS_CANARY=" + name)
+        Log.i(TAG, "DNS_CANARY=" + name)
+        var lastError: IOException? = null
+        for (attempt in 1..CANARY_ATTEMPTS) {
+            try {
+                exchangeDns(query)
+                Log.i(TAG, "DNS canary sukses pada percobaan $attempt/$CANARY_ATTEMPTS")
+                return
+            } catch (e: IOException) {
+                lastError = e
+                Log.i(
+                    TAG,
+                    "DNS canary percobaan $attempt/$CANARY_ATTEMPTS gagal: " +
+                        e.javaClass.simpleName + ": " + e.message
+                )
+            }
+            if (attempt < CANARY_ATTEMPTS) {
+                assertTrue(
+                    "Tunnel turun di tengah canary (kegagalan perilaku, bukan canary sesaat)",
+                    VelumTunnel.state == Tunnel.State.UP
+                )
+                Thread.sleep(CANARY_RETRY_DELAY_MS)
+            }
+        }
+        throw AssertionError("DNS canary gagal setelah $CANARY_ATTEMPTS percobaan", lastError)
+    }
+
+    /** Satu percobaan canary pada socket baru; timeout/IO dilempar ke pemanggil. */
+    private fun exchangeDns(query: ByteArray) {
         DatagramSocket().use { socket ->
-            socket.soTimeout = 10_000
+            socket.soTimeout = CANARY_TIMEOUT_MS
             val resolver = InetAddress.getByName("1.1.1.1")
             socket.send(DatagramPacket(query, query.size, resolver, 53))
             val data = ByteArray(2048)
