@@ -8,26 +8,29 @@
 # `adb shell su 0 tc` dan dibaca kembali dengan `tc qdisc show`, mengikuti pola
 # AUD-STAB-004 (`adb shell su 0 iptables` + verifikasi `-C`, probe 52751021629).
 #
-# Tiga kendala image emulator yang membentuk skrip ini (probe 52967667715):
+# Kendala image emulator yang membentuk skrip ini:
 #   - policy routing Android: `ip route show default` (tabel `main`) kosong dan
 #     trafik keluar lewat `wlan0` di tabel per-interface. Interface karena itu
 #     dibaca dari `ip route get <tujuan>`, bukan dari tabel `main`.
-#   - `distribution normal` butuh `/usr/lib/tc/normal.dist` yang tidak ada di
-#     Android; `tc` berhenti SEBELUM memasang qdisc, jadi opsi itu dibuang.
-#   - root qdisc pada `wlan0` yang default-nya `noqueue` bisa ditolak; karena itu
-#     qdisc dicoba sebagai root langsung, lalu sebagai anak `prio`.
+#   - `/usr/lib/tc` tidak ada di Android, sehingga `distribution normal` mematikan
+#     `tc` SEBELUM qdisc terpasang (probe 52967667715). Opsi itu tidak dipakai.
+#   - `sch_netem` built-in dan bisa dipasang sebagai root qdisc pada `wlan0`
+#     (probe 52969931293, kernel 6.6.30-android15: `add dev wlan0 root netem
+#     delay 300ms` rc=0). Tidak adanya `/sys/module/sch_netem` bukan bukti.
+#   - root qdisc bisa sudah ada (sisa run sebelumnya); `add` yang gagal ditutup
+#     dengan `replace`.
 #
 # Ruang lingkup yang diklaim HANYA latensi (netem `delay`): gate ini membuktikan
-# latensi terdegradasi terukur pada jalur tunnel. Rate/bandwidth tidak dipasang
-# dan tidak diklaim — dukungannya belum pernah terbukti pada `su 0` + toybox `tc`.
+# latensi terdegradasi terukur pada jalur tunnel. Rate/bandwidth tidak dipasang:
+# `tbf rate 50Kbit` memang bisa dipasang (probe 52969931293), tetapi burst token
+# bucket melewatkan aliran sekecil canary DNS tanpa serialisasi, sehingga
+# memasangnya tanpa asersi throughput sendiri tidak membuktikan apa pun.
 #
 # Subperintah: iface | probe | pasang | verifikasi | hapus
 set -euo pipefail
 
 DELAY="300ms"
 JITTER="50ms"
-PRIO_HANDLE="1:"
-NETEM_HANDLE="10:"
 
 # Token setelah `dev` pada keluaran `ip route`.
 token_dev() {
@@ -66,33 +69,27 @@ iface() {
   return 1
 }
 
-# Memasang netem $2.. pada $1: root langsung lebih dulu, lalu anak `prio` bila root
-# ditolak. Opsi netem diteruskan apa adanya.
+# Memasang netem $2.. pada $1: `add` lebih dulu, `replace` bila root qdisc sudah
+# ada. Opsi netem diteruskan apa adanya; `distribution` tidak dipakai karena
+# `/usr/lib/tc` tidak ada di Android.
 pasang_netem() {
   local dev="$1" keluaran
   shift
+
+  if keluaran=$(adb shell su 0 tc qdisc add dev "$dev" root netem "$@" 2>&1 | tr -d '\r'); then
+    echo "perintah: adb shell su 0 tc qdisc add dev $dev root netem $*"
+    echo "keluaran=${keluaran:-<kosong>}"
+    return 0
+  fi
+  echo "add_gagal=${keluaran:-<kosong>}"
 
   if keluaran=$(adb shell su 0 tc qdisc replace dev "$dev" root netem "$@" 2>&1 | tr -d '\r'); then
     echo "perintah: adb shell su 0 tc qdisc replace dev $dev root netem $*"
     echo "keluaran=${keluaran:-<kosong>}"
     return 0
   fi
-  echo "root_gagal=${keluaran:-<kosong>}"
-
-  if ! keluaran=$(adb shell su 0 tc qdisc replace dev "$dev" root handle "$PRIO_HANDLE" prio 2>&1 |
-    tr -d '\r'); then
-    echo "::error::gagal memasang qdisc prio pada $dev: ${keluaran:-<kosong>}" >&2
-    return 1
-  fi
-  echo "perintah: adb shell su 0 tc qdisc replace dev $dev root handle $PRIO_HANDLE prio"
-  if ! keluaran=$(adb shell su 0 tc qdisc replace dev "$dev" parent "${PRIO_HANDLE}1" \
-    handle "$NETEM_HANDLE" netem "$@" 2>&1 | tr -d '\r'); then
-    echo "::error::gagal memasang netem anak pada $dev ${PRIO_HANDLE}1: ${keluaran:-<kosong>}" >&2
-    adb shell su 0 tc qdisc del dev "$dev" root >/dev/null 2>&1 || true
-    return 1
-  fi
-  echo "perintah: adb shell su 0 tc qdisc replace dev $dev parent ${PRIO_HANDLE}1 handle $NETEM_HANDLE netem $*"
-  echo "keluaran=${keluaran:-<kosong>}"
+  echo "::error::gagal memasang netem pada $dev (add maupun replace): ${keluaran:-<kosong>}" >&2
+  return 1
 }
 
 # Membuktikan dukungan netem pada interface egress sebelum gate bergantung padanya.
@@ -155,7 +152,6 @@ verifikasi() {
 }
 
 # Idempoten: dipanggil juga saat tidak ada shaping tertinggal (mis. pasang gagal).
-# `del root` mencabut seluruh subtree, termasuk prio + netem anak.
 hapus() {
   local dev
   dev=$(iface) || return 1
