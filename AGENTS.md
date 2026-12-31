@@ -47,14 +47,15 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.50` (`versionCode=85`); dirilis sebagai `v1.0.50`.
-- Latest public release: `v1.0.50` (commit merge `bb95df7b064f2f345ff769b116ebd3b5209f3b6b`,
-  tag `v1.0.50`, publish run `52957505075`). Gate rilis pada SHA tag: build
-  `52956244360`, infra `52956244735`, VPN integration `52956244269`, kondisi jaringan
-  `52956244326`, provenance AAR `52956244328`, device matrix `52956244192`, CodeQL
-  `52956244403`, dokumen `52956244281`. Merge PR #228 (N-01…N-07, `POT-NET-002`,
-  `AUD-DEAD-001`, `AUD-STAB-005`). APK ketiga ABI cocok dengan `SHA256SUMS.txt`,
-  `versionCode=85`, signer `651e09a6…`.
+- Current source version: `1.0.51` (`versionCode=86`); dirilis sebagai `v1.0.51`.
+- Latest public release: `v1.0.51` (commit merge `5fc7703063e01f8b9c776e85cce906b91f51ce1d`,
+  tag `v1.0.51`, publish run `52978820237`). Gate rilis pada SHA tag: build
+  `52976915360`, infra `52976916089`, VPN integration `52976915412`, kondisi jaringan
+  `52976915338`, provenance AAR `52976915383`, device matrix `52976915362`, CodeQL
+  `52976915415`, dokumen `52976915470`. Merge PR #232 (`AUD-COND-001`, issue #231).
+  APK ketiga ABI cocok dengan `SHA256SUMS.txt`, `versionCode=86`, signer `651e09a6…`.
+  Rilis ini **tanpa perubahan perilaku aplikasi**: isinya perbaikan gate (shaping netem
+  terverifikasi) + ambang RTT degradasi.
 - Rilis `v1.0.46` (merge `ebacac7b3adaf41a68df563298a502a443f01bd7`, publish run
   `51655569445`): gate build `51654482750`, infra `51654483140`, VPN `51654482689`,
   kondisi jaringan `51655785057`, AAR `51654482650`, device matrix `51654482682`,
