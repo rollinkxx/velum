@@ -69,12 +69,15 @@ object TunnelHealthMonitor {
             }
             val epochMs = System.currentTimeMillis()
             val elapsedMs = SystemClock.elapsedRealtime()
+            val upSinceMs = VelumTunnel.upSinceElapsedMs
+            val sessionAgeMs = if (upSinceMs > 0L) (elapsedMs - upSinceMs).coerceAtLeast(0L) else 0L
             val action = TunnelHealthPolicy.evaluate(
                 nowEpochMs = epochMs,
                 nowElapsedMs = elapsedMs,
                 prevEpochMs = prevEpochMs,
                 prevElapsedMs = prevElapsedMs,
                 latestHandshakeMs = VelumTunnel.traffic(app)?.latestHandshakeMs ?: 0L,
+                sessionAgeMs = sessionAgeMs,
                 tunnelUp = VelumTunnel.state == Tunnel.State.UP,
                 networkValidated = networkValidated(app),
                 deviceIdle = deviceIdle(app),
@@ -89,7 +92,7 @@ object TunnelHealthMonitor {
                 }
                 TunnelHealthPolicy.HealthAction.RECOVER -> {
                     lastRecoveryMs = epochMs
-                    VelumLog.w(TAG, "watchdog: handshake basi, meminta recovery")
+                    VelumLog.w(TAG, "watchdog: handshake basi atau tidak pernah ada, meminta recovery")
                     ReconnectMonitor.requestRecovery("watchdog-handshake")
                 }
                 TunnelHealthPolicy.HealthAction.NONE -> Unit
