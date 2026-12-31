@@ -27,7 +27,14 @@ import java.util.concurrent.TimeUnit
  */
 object ReconnectMonitor {
     private const val TAG = "Velum"
-    private const val DEBOUNCE_MS = 3000L
+    internal const val DEBOUNCE_MS = 3000L
+    /**
+     * Jarak minimum antar-recovery saat tunnel DOWN (POT-NET-002). Cukup panjang untuk
+     * menahan badai callback jaringan, cukup pendek agar kejadian "jaringan kembali"
+     * setelah kegagalan cepat tidak tertunda lama. Kejadian pertama setelah jeda tenang
+     * selalu langsung diproses, jadi kasus normal tidak mendapat tambahan latensi.
+     */
+    internal const val DOWN_RECOVERY_MIN_MS = 5_000L
     internal const val SLOW_RETRY_MS = 300_000L
     internal val BACKOFF_MS = longArrayOf(2000, 5000, 10000, 30000, 60000, 120000, 300000)
 
@@ -48,7 +55,7 @@ object ReconnectMonitor {
      */
     @Volatile private var underlayCallback: ConnectivityManager.NetworkCallback? = null
     private val underlayTracker = UnderlayNetworkTracker()
-    @Volatile private var lastBounceMs = 0L
+    private val bounceGate = BounceGate(DEBOUNCE_MS, DOWN_RECOVERY_MIN_MS)
     @Volatile private var appContext: Context? = null
     @Volatile private var lastValidated = false
 
@@ -143,7 +150,7 @@ object ReconnectMonitor {
                 if (!fromOwnTunnel(app, network)) scheduleBounce(app, "hilang")
             }
         }
-        lastBounceMs = SystemClock.elapsedRealtime()
+        bounceGate.markUp(SystemClock.elapsedRealtime())
         try {
             cm.registerDefaultNetworkCallback(cb)
         } catch (e: Exception) {
@@ -213,7 +220,7 @@ object ReconnectMonitor {
         val app = context.applicationContext
         val token = bouncing.tryClaim()
         if (token == 0L) return
-        lastBounceMs = SystemClock.elapsedRealtime()
+        bounceGate.markUp(SystemClock.elapsedRealtime())
         val gen = VelumTunnel.currentIntent
         if (!submit {
             try {
@@ -319,15 +326,16 @@ object ReconnectMonitor {
     }
 
     private fun bounce(app: Context, reason: String, respectDebounce: Boolean) {
+        val now = SystemClock.elapsedRealtime()
         if (VelumTunnel.state != com.wireguard.android.backend.Tunnel.State.UP) {
+            if (!bounceGate.allow(now, tunnelUp = false, respectDebounce = respectDebounce)) return
             recoverIfNeeded(app, VelumRecoveryDecision.Trigger.NETWORK)
             return
         }
-        val now = SystemClock.elapsedRealtime()
-        if (respectDebounce && now - lastBounceMs < DEBOUNCE_MS) return
+        if (!bounceGate.allow(now, tunnelUp = true, respectDebounce = respectDebounce)) return
         val token = bouncing.tryClaim()
         if (token == 0L) return
-        lastBounceMs = now
+        bounceGate.markUp(now)
         val gen = VelumTunnel.currentIntent
         if (!submit {
             try {
@@ -388,7 +396,7 @@ object ReconnectMonitor {
         ) { connected ->
             activeConnection = null
             if (connected && !VelumTunnel.intentStale(gen)) {
-                lastBounceMs = SystemClock.elapsedRealtime()
+                bounceGate.markUp(SystemClock.elapsedRealtime())
                 VelumLog.i(TAG, "sambung ulang latar berhasil")
             } else if (VelumIntentPolicy.shouldDownAfterFailedConnect(
                     VelumTunnel.intentStale(gen), VelumTunnel.desiredUp
@@ -458,7 +466,7 @@ object ReconnectMonitor {
                             ) { connected ->
                                 activeConnection = null
                                 if (connected && !VelumTunnel.intentStale(gen)) {
-                                    lastBounceMs = SystemClock.elapsedRealtime()
+                                    bounceGate.markUp(SystemClock.elapsedRealtime())
                                     VelumLog.i(TAG, "pantulan tunnel berhasil")
                                     releaseClaim(token)
                                 } else {
@@ -520,7 +528,7 @@ object ReconnectMonitor {
                             ) { connected ->
                                 activeConnection = null
                                 if (connected && !VelumTunnel.intentStale(gen)) {
-                                    lastBounceMs = SystemClock.elapsedRealtime()
+                                    bounceGate.markUp(SystemClock.elapsedRealtime())
                                     VelumLog.i(TAG, "retry lambat berhasil")
                                     releaseClaim(token)
                                 } else {
@@ -541,5 +549,45 @@ object ReconnectMonitor {
         } catch (_: RejectedExecutionException) {
             // Scheduler sudah mati (stop); tidak ada yang perlu dijadwalkan.
         }
+    }
+}
+
+/**
+ * Pagar frekuensi pantulan jaringan (POT-NET-002), dipisahkan sebagai kelas murni agar
+ * keputusan waktunya dapat diuji di JVM.
+ *
+ * Saat tunnel UP, pantulan sudah dibatasi tiap [ReconnectMonitor.DEBOUNCE_MS].
+ * Saat tunnel DOWN, dulu setiap callback jaringan langsung memanggil `recoverIfNeeded`
+ * sebelum pemeriksaan apa pun, sehingga jaringan yang berkedip memicu siklus probe/connect
+ * berulang — claim recovery hanya mencegah tumpang-tindih, bukan frekuensi.
+ */
+internal class BounceGate(
+    private val debounceMs: Long,
+    private val downRecoveryMinMs: Long
+) {
+    @Volatile private var lastUpMs = 0L
+
+    /** `null` = belum pernah ada recovery DOWN; kejadian pertama harus langsung diproses. */
+    @Volatile private var lastDownMs: Long? = null
+
+    /** Mencatat pantulan tunnel UP yang benar-benar dijalankan (setelah claim dimenangkan). */
+    fun markUp(nowMs: Long) {
+        lastUpMs = nowMs
+    }
+
+    /**
+     * Apakah kejadian jaringan ini boleh memicu pekerjaan. Cabang DOWN mencatat waktunya
+     * sendiri saat mengizinkan, sehingga pemanggilnya tidak perlu bookkeeping tambahan.
+     */
+    fun allow(nowMs: Long, tunnelUp: Boolean, respectDebounce: Boolean): Boolean {
+        if (!respectDebounce) return true
+        if (tunnelUp) return nowMs - lastUpMs >= debounceMs
+        // POT-NET-002: cabang DOWN kini ikut dibatasi. Kejadian pertama (belum pernah ada
+        // recovery DOWN) selalu lolos, jadi pemulihan saat jaringan benar-benar kembali
+        // tidak mendapat latensi tambahan pada kasus normal.
+        val last = lastDownMs
+        if (last != null && nowMs - last < downRecoveryMinMs) return false
+        lastDownMs = nowMs
+        return true
     }
 }
