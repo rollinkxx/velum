@@ -1,9 +1,13 @@
 # Changelog
-## Unreleased
+## 1.0.51 — 2026-12-31
 ### Tests
-- `VpnDegradedNetworkTest` (gate `VPN network conditions`) mencatat **RTT terukur dan kode respons DNS** pada setiap percobaan canary, dan memverifikasi ID transaksi + bit QR sebelum menghitung canary sebagai sukses. Sebelumnya kegagalan hanya tercatat sebagai "timeout", sehingga "DNS putus" dan "tautan lambat" tidak bisa dibedakan, dan paket asing yang datang di jalur lambat bisa lolos sebagai jawaban DNS sah (issue #222).
-- `VpnNetworkConditionTest`: `sendDnsCanary`/`exchangeDns` dihapus — fungsi itu tidak pernah dipanggil (kode mati) setelah canary dipindahkan ke `VpnDegradedNetworkTest`.
-- `.github/workflows/vpn-conditions.yml`: `adb logcat -c` sebelum setiap skenario agar artifact `logcat-*.txt` hanya memuat skenario itu.
+- Gate `VPN network conditions` kini membuktikan degradasi benar-benar terpasang, bukan mengasumsikannya. `adb emu network delay 300` + `adb emu network speed 50:50` dibuang: emulator membalas `OK` tetapi canary DNS di dalam tunnel tetap mengukur `rtt=13..25ms` (run `52961511545`), sehingga gate berisiko menguji tautan normal dua kali. Penggantinya `tc netem delay 300ms 50ms` di interface egress (`wlan0`, dibaca lewat `ip route get`), diverifikasi dengan `tc qdisc show` sebelum tes degradasi berjalan (issue #231, pola `AUD-STAB-004`).
+- `VelumDnsCanary` (helper bersama baru): canary DNS dengan ulangan pada socket baru, validasi ID transaksi + bit QR, log `rtt=`/`rcode=` per percobaan, dan ambang RTT minimum opsional. Ambang degradasi **200 ms** — `tc netem` menunda egress satu interface sehingga RTT naik ~300 ms sekali (bukan 600 ms); ambang 400 ms akan merah palsu pada RTT terukur 310–324 ms.
+- `VpnNetworkConditionTest` mencatat canary **baseline** tanpa asersi besaran, sehingga artifact run yang sama memuat RTT normal dan RTT terdegradasi.
+- Kegagalan "shaping tidak terpasang" dilaporkan dengan awalan `HARNESS-SHAPING:` agar tidak dikira bug produk.
+- `.github/scripts/pasang-shaping.sh` (baru) dengan subperintah `iface`/`probe`/`pasang`/`verifikasi`/`hapus`; gate gagal keras bila netem tidak bisa dipasang atau tidak terbaca, dan `adb logcat -c` dijalankan sebelum setiap skenario.
+### Catatan
+- Rate/bandwidth tidak di-shape dan tidak diklaim: `netem rate` belum diprobe. Yang diklaim hanya latensi terdegradasi yang terukur.
 ## 1.0.50 — 2026-12-31
 ### Fixed
 - **N-01** — metrik `Puncak` tidak lagi dihitung dari jendela laju yang tidak sah. Sebelumnya laju memakai `delta / elapsed` dengan `elapsed` dipaksa minimal 1 ms dan `peak` diambil dari laju yang **tidak** disupresi; sampel 10 KB dalam 1 ms tercatat 10.240.000 B/s dan menetap sebagai Puncak sepanjang sesi (~1000x laju nyata). Kini baseline total dan baseline laju dipisahkan: byte sampel pendek/tersupresi tetap masuk total dan tetap terhitung pada laju berikutnya, sedangkan Puncak hanya dihitung dari sampel tidak tersupresi dengan jendela >= 250 ms (`VelumTrafficAccumulator.MIN_RATE_WINDOW_MS`).
