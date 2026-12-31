@@ -258,7 +258,7 @@ class VelumAsyncConnection(
                             if (reconnect) {
                                 VelumTunnel.restart(context, prefs, shouldContinue = { !isCancelled() })
                             } else {
-                                VelumTunnel.up(context, prefs)
+                                VelumTunnel.up(context, prefs, shouldContinue = { !isCancelled() })
                             }
                         }
                         Stage.PORT, Stage.HOST_PORT -> {

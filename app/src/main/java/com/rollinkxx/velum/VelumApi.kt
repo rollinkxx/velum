@@ -24,6 +24,20 @@ object VelumApi {
     /** Kode & pesan HTTP yang gagal, supaya UI bisa membedakan penolakan klien. */
     class HttpError(val code: Int, message: String) : IOException(message)
 
+    /**
+     * Permintaan dihentikan karena **niat pengguna berubah** (batal/putus) saat permintaan
+     * berjalan. Turunan [IOException] agar pemanggil lama yang sudah menangani kegagalan
+     * I/O tidak perlu diubah.
+     *
+     * Sengaja dipisahkan dari habisnya anggaran waktu: anggaran habis dilempar sebagai
+     * [IOException] dengan pesan batas waktu yang jelas ("anggaran waktu … habis"),
+     * sedangkan pembatalan tidak pernah ditampilkan sebagai galat karena pemanggil
+     * memeriksa `stale(gen)` lebih dulu.
+     */
+    class CancelledException(
+        message: String = "niat pengguna berubah saat permintaan API berjalan"
+    ) : IOException(message)
+
     private const val USER_AGENT = VelumUpstream.USER_AGENT
     const val DEFAULT_ENDPOINT = VelumUpstream.DEFAULT_ENDPOINT
 
@@ -36,9 +50,21 @@ object VelumApi {
         runCatching { System.setProperty("http.keepAlive", "false") }
     }
 
-    /** Mendaftarkan perangkat baru dan menyimpan hasilnya ke [prefs]. */
+    /**
+     * Mendaftarkan perangkat baru dan menyimpan hasilnya ke [prefs].
+     *
+     * [cancelled] diperiksa sebelum/sesudah permintaan dan sebelum hasil dikomit, sehingga
+     * sambungan yang dibatalkan pengguna tidak meninggalkan registrasi tanpa pemilik.
+     * [budgetMs] membatasi total waktu: tanpa itu, jaringan blackhole bisa menahan UI
+     * selama batas waktu per-permintaan × jumlah profil (N-02).
+     */
     @Throws(IOException::class)
-    fun register(prefs: Prefs) {
+    fun register(
+        prefs: Prefs,
+        cancelled: () -> Boolean = { false },
+        budgetMs: Long = REQUEST_BUDGET_MS
+    ) {
+        val deadlineMs = nowMs() + budgetMs
         val keyPair = KeyPair()
         val body = VelumRegistration.buildRequestBody(
             publicKey = keyPair.publicKey.toBase64(),
@@ -48,7 +74,10 @@ object VelumApi {
             model = runCatching { Build.MODEL }.getOrNull()
         )
 
-        val hasil = VelumRegistration.parse(request("POST", "/reg", body.toString(), null))
+        val text = request("POST", "/reg", body.toString(), null, cancelled, deadlineMs)
+        if (cancelled()) throw CancelledException()
+        val hasil = VelumRegistration.parse(text)
+        if (cancelled()) throw CancelledException()
         VelumLog.d("Velum", "registrasi diterima, endpoint ${hasil.endpoint}")
 
         // Satu transaksi, bukan tujuh tulisan terpisah: proses yang mati di tengah
@@ -198,7 +227,14 @@ object VelumApi {
      * Penolakan dicatat dengan kode HTTP-nya supaya penyebab sulit sambung terlihat.
      */
     @Throws(IOException::class)
-    private fun request(method: String, path: String, body: String?, bearer: String?): String =
+    private fun request(
+        method: String,
+        path: String,
+        body: String?,
+        bearer: String?,
+        cancelled: () -> Boolean = { false },
+        deadlineMs: Long = Long.MAX_VALUE
+    ): String =
         VelumUpstream.withProfiles(
             authenticated = bearer != null,
             start = preferredProfile,
@@ -211,7 +247,12 @@ object VelumApi {
                 }
                 preferredProfile = it
             }
-        ) { profile -> requestOnce(method, profile.base + path, body, bearer, profile.headers) }
+        ) { profile ->
+            // Pemeriksaan antar-profil: permintaan yang sudah dibatalkan tidak boleh
+            // menghabiskan anggaran waktu pada profil berikutnya.
+            if (cancelled()) throw CancelledException()
+            requestOnce(method, profile.base + path, body, bearer, profile.headers, cancelled, deadlineMs)
+        }
 
     @Throws(IOException::class)
     internal fun requestOnce(
@@ -220,7 +261,24 @@ object VelumApi {
         body: String?,
         bearer: String?,
         headers: Map<String, String>
+    ): String = requestOnce(method, url, body, bearer, headers, { false }, Long.MAX_VALUE)
+
+    @Throws(IOException::class)
+    internal fun requestOnce(
+        method: String,
+        url: String,
+        body: String?,
+        bearer: String?,
+        headers: Map<String, String>,
+        cancelled: () -> Boolean,
+        deadlineMs: Long
     ): String {
+        // Dua titik pemeriksaan: sebelum jaringan disentuh, dan sesudah respons terbaca.
+        // Yang kedua mencegah hasil permintaan yang sudah tidak relevan dipakai pemanggil.
+        if (cancelled()) throw CancelledException()
+        val remainingMs = deadlineMs - nowMs()
+        if (remainingMs <= 0L) throw IOException("anggaran waktu permintaan API habis")
+        val perStageMs = minOf(REQUEST_TIMEOUT_MS, remainingMs).coerceAtLeast(1L).toInt()
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
@@ -228,8 +286,10 @@ object VelumApi {
             // Selain menyamarkan perubahan endpoint, redirect dapat membawa header
             // Authorization ke tujuan yang tidak dimaksudkan.
             conn.instanceFollowRedirects = false
-            conn.connectTimeout = 15000
-            conn.readTimeout = 15000
+            // Batas per tahap tidak boleh melampaui sisa anggaran: satu permintaan
+            // menggantung tidak boleh memakan seluruh jatah registrasi.
+            conn.connectTimeout = perStageMs
+            conn.readTimeout = perStageMs
             // Header API hidup di satu tempat (VelumUpstream.PROFILES) dan dijaga
             // unit test — jangan menambah header registrasi di sini secara terpisah.
             for ((nama, nilai) in headers) conn.setRequestProperty(nama, nilai)
@@ -244,6 +304,7 @@ object VelumApi {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.use { VelumIo.readUtf8Bounded(it, API_MAX_BYTES) } ?: ""
+            if (cancelled()) throw CancelledException()
             if (code !in 200..299) {
                 throw if (VelumUpstream.isClientRejected(code)) {
                     HttpError(code, "HTTP $code")
@@ -262,6 +323,23 @@ object VelumApi {
         fmt.timeZone = TimeZone.getTimeZone("UTC")
         return fmt.format(Date())
     }
+
+    /**
+     * Jam monoton untuk anggaran waktu permintaan. `System.nanoTime()` dipakai, bukan
+     * `SystemClock`: nilainya tidak terpengaruh perubahan jam dinding dan jalur API tetap
+     * murni JVM sehingga batas waktu dapat diuji tanpa Android.
+     */
+    private fun nowMs(): Long = System.nanoTime() / 1_000_000L
+
+    /** Batas satu tahap (koneksi/baca) sebuah permintaan API. */
+    internal const val REQUEST_TIMEOUT_MS = 15_000L
+
+    /**
+     * Anggaran total satu registrasi (termasuk satu ulangan di controller). Dipilih
+     * di bawah ambang "UI menggantung": registrasi normal selesai < 2 detik, sedangkan
+     * jaringan blackhole dulu bisa menahan 15 detik × 3 profil × 2 percobaan.
+     */
+    internal const val REQUEST_BUDGET_MS = 20_000L
 
     private const val TRACE_TIMEOUT_MS = 4_000
     private const val TRACE_MAX_BYTES = 64 * 1024

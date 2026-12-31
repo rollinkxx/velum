@@ -51,7 +51,7 @@ class VelumAsyncConnectionTest {
         every { prefs.effectiveEndpoint } returns "primary.example:2408"
         every { prefs.workingEndpoint } returns null
         every { VelumTunnel.traffic(any()) } returns null
-        every { VelumTunnel.up(any(), any()) } just runs
+        every { VelumTunnel.up(any(), any(), any()) } just runs
         every { VelumTunnel.restart(any(), any(), any()) } just runs
         every { VelumEndpointFallback.rankedEndpointCandidates(any()) } returns emptyList()
         every { EndpointProbe.applyCandidate(any(), any(), any()) } returns true
@@ -311,7 +311,7 @@ class VelumAsyncConnectionTest {
         assertFalse(result.get())
         assertTrue(completions.get() == 1)
         assertTrue(awaitCalls.get() == 0)
-        verify(exactly = 0) { VelumTunnel.up(any(), any()) }
+        verify(exactly = 0) { VelumTunnel.up(any(), any(), any()) }
         verify(exactly = 0) { VelumTunnel.restart(any(), any(), any()) }
     }
 
@@ -361,7 +361,7 @@ class VelumAsyncConnectionTest {
         assertFalse(result.get())
         assertEquals(1, completions.get())
         assertEquals(0, awaitCalls.get())
-        verify(exactly = 0) { VelumTunnel.up(any(), any()) }
+        verify(exactly = 0) { VelumTunnel.up(any(), any(), any()) }
     }
 
 

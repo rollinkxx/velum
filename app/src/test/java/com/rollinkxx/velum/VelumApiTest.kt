@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -144,6 +145,66 @@ class VelumApiTest {
         }
 
         assertEquals("HTTP 302", error.message)
+    }
+
+    @Test
+    fun requestOnceMembatalkanSebelumPermintaanDikirim() {
+        val serverTersentuh = java.util.concurrent.atomic.AtomicBoolean(false)
+        respond("/batal-sebelum", 200, "ok") { _, _ -> serverTersentuh.set(true) }
+
+        assertThrows(VelumApi.CancelledException::class.java) {
+            VelumApi.requestOnce(
+                method = "GET",
+                url = "$baseUrl/batal-sebelum",
+                body = null,
+                bearer = null,
+                headers = emptyMap(),
+                cancelled = { true },
+                deadlineMs = Long.MAX_VALUE
+            )
+        }
+
+        assertFalse("permintaan yang sudah dibatalkan tidak boleh menyentuh jaringan", serverTersentuh.get())
+    }
+
+    @Test
+    fun requestOnceMembatalkanHasilYangDatangSetelahNiatBerubah() {
+        respond("/batal-sesudah", 200, "ok")
+        val pemeriksaan = java.util.concurrent.atomic.AtomicInteger(0)
+        // Pemeriksaan sebelum permintaan lolos; pemeriksaan sesudah respons membatalkan.
+        val cancelled = { pemeriksaan.incrementAndGet() > 1 }
+
+        assertThrows(VelumApi.CancelledException::class.java) {
+            VelumApi.requestOnce(
+                method = "GET",
+                url = "$baseUrl/batal-sesudah",
+                body = null,
+                bearer = null,
+                headers = emptyMap(),
+                cancelled = cancelled,
+                deadlineMs = Long.MAX_VALUE
+            )
+        }
+    }
+
+    @Test
+    fun requestOnceMenolakPermintaanSetelahAnggaranHabis() {
+        val serverTersentuh = java.util.concurrent.atomic.AtomicBoolean(false)
+        respond("/anggaran-habis", 200, "ok") { _, _ -> serverTersentuh.set(true) }
+
+        assertThrows(IOException::class.java) {
+            VelumApi.requestOnce(
+                method = "GET",
+                url = "$baseUrl/anggaran-habis",
+                body = null,
+                bearer = null,
+                headers = emptyMap(),
+                cancelled = { false },
+                deadlineMs = 0L
+            )
+        }
+
+        assertFalse("anggaran habis harus gagal sebelum menyentuh jaringan", serverTersentuh.get())
     }
 
     @Test
