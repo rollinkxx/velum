@@ -69,6 +69,12 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     private var suppressNextRateSample = false
     private var storageFailed = false
 
+    /**
+     * Pesan sah terakhir di baris pesan (hasil uji atau hint keadaan). Pesan kemajuan uji
+     * tidak pernah menimpanya, sehingga baris itu dapat dipulihkan saat uji batal.
+     */
+    private var validMessage: CharSequence = ""
+
     private val dashboardTicker = object : Runnable {
         override fun run() {
             if (!dashboardActive) return
@@ -104,6 +110,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         statusView = findViewById(R.id.status)
         endpointView = findViewById(R.id.endpoint)
         messageView = findViewById(R.id.message)
+        validMessage = messageView.text
         statusDotView = findViewById(R.id.statusDot)
         statusIconView = findViewById(R.id.statusIcon)
         statePillView = findViewById(R.id.statePill)
@@ -249,13 +256,15 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     /** Pesan yang hilang setelah rotasi: `prevState` dimulai dari state sebenarnya. */
     private fun restoreMessage() {
         if (storageFailed || !::controller.isInitialized) return
-        messageView.text = if (controller.state == Tunnel.State.UP) {
-            runCatching { Prefs.of(this).lastTest }.getOrNull()
-                ?.let { controller.testMessage(it) }
-                ?: getString(R.string.ui_hint_connected)
-        } else {
-            getString(R.string.ui_hint_off)
-        }
+        setValidMessage(
+            if (controller.state == Tunnel.State.UP) {
+                runCatching { Prefs.of(this).lastTest }.getOrNull()
+                    ?.let { controller.testMessage(it) }
+                    ?: getString(R.string.ui_hint_connected)
+            } else {
+                getString(R.string.ui_hint_off)
+            }
+        )
     }
 
     private fun openSettings() {
@@ -312,21 +321,41 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     }
 
     override fun setMessageRes(resId: Int) {
-        messageView.setText(resId)
+        setValidMessage(getString(resId))
     }
 
     override fun setMessage(text: String) {
-        messageView.text = if (text.isEmpty() && controller.connectionState == ConnectionUiState.CONNECTING) {
-            getString(R.string.ui_hint_connecting)
+        setValidMessage(
+            if (text.isEmpty() && controller.connectionState == ConnectionUiState.CONNECTING) {
+                getString(R.string.ui_hint_connecting)
+            } else {
+                text
+            }
+        )
+    }
+
+    /**
+     * Pesan kemajuan uji bersifat sementara: ia mengisi baris pesan tanpa menggantikan
+     * [validMessage], sehingga baris itu bisa kembali ke hasil sah terakhir saat uji
+     * selesai atau dibatalkan.
+     */
+    override fun setTestTextRes(resId: Int) {
+        messageView.setText(resId)
+    }
+
+    override fun showTest(result: VelumTestResult?) {
+        if (result != null) {
+            setValidMessage(controller.testMessage(result))
         } else {
-            text
+            // Uji batal/tunnel turun sebelum ada hasil: jangan tinggalkan pesan kemajuan.
+            messageView.text = validMessage
         }
     }
 
-    override fun setTestTextRes(resId: Int) = Unit
-
-    override fun showTest(result: VelumTestResult?) {
-        if (result != null) messageView.text = controller.testMessage(result)
+    /** Menulis pesan sah (hasil uji/keadaan) dan menyimpannya sebagai acuan pemulihan. */
+    private fun setValidMessage(text: CharSequence) {
+        validMessage = text
+        messageView.text = text
     }
 
     override fun render(state: Tunnel.State) {
@@ -385,7 +414,7 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
         )
         trafficView.setActive(up && phase == ConnectionUiState.IDLE)
         if (phase == ConnectionUiState.CONNECTING && messageView.text.isBlank()) {
-            messageView.setText(R.string.ui_hint_connecting)
+            setValidMessage(getString(R.string.ui_hint_connecting))
         }
         if (up && !VelumTrafficSession.snapshot().active) beginTrafficSession()
         refreshStaticInfo()
@@ -395,13 +424,13 @@ class MainActivity : AppCompatActivity(), VelumController.Ui {
     override fun onConnectedVisual() {
         beginTrafficSession()
         trafficView.setActive(true)
-        messageView.setText(R.string.ui_hint_connected)
+        setValidMessage(getString(R.string.ui_hint_connected))
     }
 
     override fun onDisconnectedVisual() {
         trafficView.setActive(false)
         trafficView.clearSamples()
-        messageView.setText(R.string.ui_hint_off)
+        setValidMessage(getString(R.string.ui_hint_off))
     }
 
     override fun onBeforeDisconnect() {
