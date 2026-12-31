@@ -105,9 +105,10 @@ internal object VelumDnsCanary {
                 )
                 if (rttMinimumMs != null && hasil.rttMs < rttMinimumMs) {
                     throw AssertionError(
-                        "RTT canary DNS ${hasil.rttMs}ms di bawah ambang degradasi ${rttMinimumMs}ms: " +
-                            "shaping tidak diterapkan / tautan tidak benar-benar terdegradasi " +
-                            "(profil delay 300 ms seharusnya memberi RTT >= ${rttMinimumMs}ms)"
+                        "HARNESS-SHAPING: RTT canary DNS ${hasil.rttMs}ms di bawah ambang degradasi " +
+                            "${rttMinimumMs}ms: shaping tidak diterapkan / tautan tidak benar-benar " +
+                            "terdegradasi, jadi nilai ini konsisten dengan tautan normal (kegagalan " +
+                            "harness, bukan produk)"
                     )
                 }
                 return
