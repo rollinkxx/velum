@@ -47,7 +47,7 @@
   remediasi dirilis sebagai `v1.0.5`)
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
-- Current source version: `1.0.47` (`versionCode=82`); dirilis sebagai `v1.0.47`.
+- Current source version: `1.0.50` (`versionCode=85`); dirilis sebagai `v1.0.50`.
 - Latest public release: `v1.0.47` (commit merge `548a52f3982af6af806199c2befe6612d8f66d29`,
   tag `v1.0.47`, publish run `51745351325`). Gate rilis pada SHA tag: build
   `51744373591`, infra `51744374096`, VPN integration `51744373575`, kondisi jaringan
