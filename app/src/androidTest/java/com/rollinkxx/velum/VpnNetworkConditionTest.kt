@@ -18,13 +18,24 @@ import org.junit.runner.RunWith
  * Skenario kondisi jaringan (eksperimental, F). Bukan gate rilis.
  *
  * Menghubungkan WARP nyata lalu menguji: (1) airplane mode on/off, (2) Wi-Fi off/on.
- * Degradasi delay/throttle diuji terpisah di [VpnDegradedNetworkTest] lewat emulator
- * console (host side, tanpa root). Tidak ada skip: kondisi yang tidak tersedia = gagal.
+ * Degradasi delay/throttle diuji terpisah di [VpnDegradedNetworkTest]. Tidak ada skip:
+ * kondisi yang tidak tersedia = gagal.
+ *
+ * Kelas ini juga mencatat satu canary DNS **baseline** pada tautan yang tidak di-shape,
+ * tanpa asersi besaran. Tujuannya agar artifact run yang sama memuat RTT normal dan RTT
+ * terdegradasi, sehingga kontrasnya bisa dibuktikan alih-alih diasumsikan.
  */
 @RealNetwork
 @RunWith(AndroidJUnit4::class)
 class VpnNetworkConditionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private companion object {
+        /** Tag yang sama dengan [VpnDegradedNetworkTest] agar satu filter logcat cukup. */
+        const val TAG = "VelumVpnConditions"
+
+        const val CANARY_TIMEOUT_MS = 10_000L
+    }
 
     @Before
     fun setUp() {
@@ -40,6 +51,15 @@ class VpnNetworkConditionTest {
         val pkg = context.packageName
         shell("appops set $pkg ACTIVATE_VPN allow")
         connect()
+
+        VelumDnsCanary.jalankan(
+            tag = TAG,
+            percobaan = 1,
+            timeoutMs = CANARY_TIMEOUT_MS,
+            jedaMs = 0L,
+            rttMinimumMs = null,
+            syaratTunnelUp = null
+        )
     }
 
     @After
