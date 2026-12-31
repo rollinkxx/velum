@@ -14,20 +14,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.InetAddress
-import java.util.UUID
 
 /**
  * Degradasi jaringan (gate rilis `VPN network conditions`).
  *
- * Delay/throttle dipasang dari host lewat emulator console (`adb emu network delay 300`
- * dan `adb emu network speed 50:50`) sebelum kelas ini dijalankan; emulator console
- * TIDAK mendukung packet loss, jadi loss tidak disimulasikan. Kelas ini hanya
- * memverifikasi tunnel tetap UP dan DNS tetap berjalan di bawah delay/throttle.
+ * Delay/throttle dipasang dari host sebelum kelas ini dijalankan. Bentuknya harus
+ * shaping yang terbukti terpasang: `adb emu network delay/speed` hanya menjawab `OK`
+ * di console tanpa jaminan berlaku, sehingga gate pernah menguji tautan normal dua kali.
+ * Kelas ini memverifikasi tunnel tetap UP dan DNS tetap berjalan **pada tautan yang
+ * benar-benar lambat**.
+ *
+ * RTT canary dituntut minimal [MIN_DEGRADED_RTT_MS]: pada tautan normal RTT ~20 ms,
+ * sehingga nilai di bawah ambang berarti shaping tidak terpasang dan skenario degradasi
+ * tidak pernah diuji. Asersi ini membuat gate gagal, bukan hijau palsu.
  *
  * Canary DNS memakai ulangan terbatas: satu paket UDP bisa hilang di jalur lambat,
  * dan itu bukan kegagalan perilaku produk. Kegagalan yang bertahan setelah semua
@@ -45,10 +44,18 @@ class VpnDegradedNetworkTest {
         const val CANARY_ATTEMPTS = 3
 
         /** Batas tunggu per percobaan (cukup untuk RTT 300 ms + antrean throttle). */
-        const val CANARY_TIMEOUT_MS = 10_000
+        const val CANARY_TIMEOUT_MS = 10_000L
 
         /** Jeda pendek antarpercobaan agar retransmisi DNS sempat terjadi. */
         const val CANARY_RETRY_DELAY_MS = 750L
+
+        /**
+         * Ambang RTT minimum pada tautan terdegradasi.
+         *
+         * Delay 300 ms per arah memberi RTT ~600 ms; ambang 400 ms menyisakan ruang
+         * untuk variasi antrean tetapi tetap jauh di atas RTT tautan normal (~20 ms).
+         */
+        const val MIN_DEGRADED_RTT_MS = 400L
     }
 
     @Before
@@ -84,7 +91,14 @@ class VpnDegradedNetworkTest {
 
         assertTrue("Tunnel tidak UP saat jaringan didegradasi", VelumTunnel.state == Tunnel.State.UP)
         repeat(3) { attempt ->
-            sendDnsCanary()
+            VelumDnsCanary.jalankan(
+                tag = TAG,
+                percobaan = CANARY_ATTEMPTS,
+                timeoutMs = CANARY_TIMEOUT_MS,
+                jedaMs = CANARY_RETRY_DELAY_MS,
+                rttMinimumMs = MIN_DEGRADED_RTT_MS,
+                syaratTunnelUp = { VelumTunnel.state == Tunnel.State.UP }
+            )
             Log.i(TAG, "DNS canary degradasi #${attempt + 1} sukses")
         }
         assertTrue("Tunnel turun setelah DNS pada jaringan terdegradasi", VelumTunnel.state == Tunnel.State.UP)
@@ -101,100 +115,6 @@ class VpnDegradedNetworkTest {
             assertTrue("Registrasi/handshake gagal sebelum skenario degradasi", connected)
         }
     }
-
-    /**
-     * Canary DNS dengan ulangan terbatas.
-     *
-     * Satu query UDP bisa hilang di jalur 300 ms/50 kbps sehingga `receive()` timeout;
-     * itu kegagalan sesaat, bukan kegagalan perilaku, dan dicoba ulang dengan socket
-     * baru. Setiap percobaan dicatat ke log [TAG] beserta RTT terukur dan kode respons
-     * DNS, sehingga kegagalan berikutnya bisa dibedakan antara "DNS putus" (timeout
-     * penuh, tanpa jawaban) dan "tautan lambat" (jawaban datang tetapi lambat).
-     * Kegagalan yang bertahan sampai [CANARY_ATTEMPTS] habis tetap dilempar sebagai
-     * [AssertionError]; tidak ada skip dan tidak ada penelanan kegagalan. Tunnel yang
-     * turun di antara percobaan langsung menggagalkan tes karena itu kegagalan perilaku.
-     */
-    private fun sendDnsCanary() {
-        val name = "velum-" + UUID.randomUUID().toString().replace("-", "") + ".invalid"
-        val id = java.security.SecureRandom().nextInt(0x10000)
-        val query = ByteArrayOutputStream().apply {
-            java.io.DataOutputStream(this).use { out ->
-                out.writeShort(id)
-                out.writeShort(0x0100)
-                out.writeShort(1)
-                out.writeShort(0)
-                out.writeShort(0)
-                out.writeShort(0)
-                name.split('.').forEach { label ->
-                    val bytes = label.toByteArray(Charsets.US_ASCII)
-                    out.writeByte(bytes.size)
-                    out.write(bytes)
-                }
-                out.writeByte(0)
-                out.writeShort(1)
-                out.writeShort(1)
-            }
-        }.toByteArray()
-        Log.i(TAG, "DNS_CANARY=" + name)
-        var lastError: IOException? = null
-        for (attempt in 1..CANARY_ATTEMPTS) {
-            val startedNs = System.nanoTime()
-            try {
-                val answer = exchangeDns(query, id)
-                Log.i(
-                    TAG,
-                    "DNS canary percobaan $attempt/$CANARY_ATTEMPTS sukses: " +
-                        "rtt=${answer.rttMs}ms rcode=${answer.rcode}"
-                )
-                return
-            } catch (e: IOException) {
-                lastError = e
-                val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000
-                Log.i(
-                    TAG,
-                    "DNS canary percobaan $attempt/$CANARY_ATTEMPTS gagal setelah ${elapsedMs}ms: " +
-                        e.javaClass.simpleName + ": " + e.message
-                )
-            }
-            if (attempt < CANARY_ATTEMPTS) {
-                assertTrue(
-                    "Tunnel turun di tengah canary (kegagalan perilaku, bukan canary sesaat)",
-                    VelumTunnel.state == Tunnel.State.UP
-                )
-                Thread.sleep(CANARY_RETRY_DELAY_MS)
-            }
-        }
-        throw AssertionError("DNS canary gagal setelah $CANARY_ATTEMPTS percobaan", lastError)
-    }
-
-    /**
-     * Satu percobaan canary pada socket baru; timeout/IO dilempar ke pemanggil.
-     *
-     * Paket apa pun yang datang bukan bukti DNS menjawab, jadi ID transaksi dan bit QR
-     * diverifikasi: jawaban asing atau paket rusak di jalur lambat diperlakukan sebagai
-     * percobaan gagal (dan diulang), bukan sebagai canary sukses.
-     */
-    private fun exchangeDns(query: ByteArray, expectedId: Int): DnsAnswer {
-        val startedNs = System.nanoTime()
-        DatagramSocket().use { socket ->
-            socket.soTimeout = CANARY_TIMEOUT_MS
-            val resolver = InetAddress.getByName("1.1.1.1")
-            socket.send(DatagramPacket(query, query.size, resolver, 53))
-            val data = ByteArray(2048)
-            val packet = DatagramPacket(data, data.size)
-            socket.receive(packet)
-            val rttMs = (System.nanoTime() - startedNs) / 1_000_000
-            if (packet.length < 12) throw IOException("respons DNS terlalu pendek: ${packet.length} byte")
-            val responseId = ((data[0].toInt() and 0xFF) shl 8) or (data[1].toInt() and 0xFF)
-            if (responseId != expectedId) {
-                throw IOException("ID transaksi DNS tidak cocok: kirim=$expectedId terima=$responseId")
-            }
-            if ((data[2].toInt() and 0x80) == 0) throw IOException("paket bukan respons DNS (QR=0)")
-            return DnsAnswer(rttMs = rttMs, rcode = data[3].toInt() and 0x0F)
-        }
-    }
-
-    private data class DnsAnswer(val rttMs: Long, val rcode: Int)
 
     private fun shell(command: String): String {
         val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
