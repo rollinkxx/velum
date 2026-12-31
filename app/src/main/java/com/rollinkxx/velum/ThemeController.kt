@@ -130,6 +130,11 @@ object ThemeController {
             .setNegativeButton(R.string.btn_cancel, null)
             .create()
         lastDialog = dialog
+        // Referensi ini hanya untuk membaca dialog yang sedang hidup; tanpa pelepasan,
+        // Activity pemilik dialog tertahan sampai proses mati.
+        dialog.setOnDismissListener {
+            if (lastDialog === dialog) lastDialog = null
+        }
         dialog.show()
     }
 
