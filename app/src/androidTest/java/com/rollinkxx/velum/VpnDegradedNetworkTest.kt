@@ -52,10 +52,14 @@ class VpnDegradedNetworkTest {
         /**
          * Ambang RTT minimum pada tautan terdegradasi.
          *
-         * Delay 300 ms per arah memberi RTT ~600 ms; ambang 400 ms menyisakan ruang
-         * untuk variasi antrean tetapi tetap jauh di atas RTT tautan normal (~20 ms).
+         * `tc netem` memasang delay pada **egress** satu interface, jadi satu sampel delay
+         * (300±50 ms) menambah RTT sekali, bukan dua kali. Perkiraan RTT terdegradasi:
+         * 10..17 ms baseline + 250..350 ms delay + ~30 ms serialisasi throttle 50 kbps
+         * = ~290..400 ms. Ambang 200 ms duduk di tengah celah itu: ~10x di atas baseline
+         * terukur (10..17 ms) sehingga tautan normal tidak mungkin lolos, dan ~90 ms di
+         * bawah lantai terdegradasi sehingga jitter -50 ms tidak membuat gate merah palsu.
          */
-        const val MIN_DEGRADED_RTT_MS = 400L
+        const val MIN_DEGRADED_RTT_MS = 200L
     }
 
     @Before

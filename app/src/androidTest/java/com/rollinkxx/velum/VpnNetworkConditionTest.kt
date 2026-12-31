@@ -35,6 +35,15 @@ class VpnNetworkConditionTest {
         const val TAG = "VelumVpnConditions"
 
         const val CANARY_TIMEOUT_MS = 10_000L
+
+        /**
+         * Satu paket UDP bisa hilang di tautan mana pun; baseline memakai ulangan yang sama
+         * dengan canary degradasi supaya kehilangan sesaat tidak menggagalkan `setUp` dengan
+         * alasan yang tidak ada hubungannya dengan skenario kondisi jaringan.
+         */
+        const val CANARY_ATTEMPTS = 3
+
+        const val CANARY_RETRY_DELAY_MS = 750L
     }
 
     @Before
@@ -54,9 +63,9 @@ class VpnNetworkConditionTest {
 
         VelumDnsCanary.jalankan(
             tag = TAG,
-            percobaan = 1,
+            percobaan = CANARY_ATTEMPTS,
             timeoutMs = CANARY_TIMEOUT_MS,
-            jedaMs = 0L,
+            jedaMs = CANARY_RETRY_DELAY_MS,
             rttMinimumMs = null,
             syaratTunnelUp = null
         )

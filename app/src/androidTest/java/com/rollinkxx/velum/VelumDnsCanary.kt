@@ -80,10 +80,13 @@ internal object VelumDnsCanary {
      *
      * [rttMinimumMs] menuntut tautan benar-benar terdegradasi: percobaan sukses yang
      * lebih cepat dari ambang dilempar sebagai [AssertionError] karena artinya shaping
-     * tidak diterapkan dan tautan yang diuji bukan tautan yang diklaim. [syaratTunnelUp]
-     * diperiksa sebelum jeda antarpercobaan; tunnel yang turun di tengah canary adalah
-     * kegagalan perilaku. Kegagalan yang bertahan sampai [percobaan] habis juga
-     * [AssertionError]; tidak ada skip dan tidak ada penelanan kegagalan.
+     * tidak diterapkan dan tautan yang diuji bukan tautan yang diklaim. Parameter ini
+     * **hanya sah untuk profil latensi**; pada profil packet loss RTT tidak naik, jadi
+     * ambang apa pun akan merah pada tautan yang justru terdegradasi — biarkan `null`
+     * di sana. [syaratTunnelUp] diperiksa sebelum jeda antarpercobaan; tunnel yang turun
+     * di tengah canary adalah kegagalan perilaku. Kegagalan yang bertahan sampai
+     * [percobaan] habis juga [AssertionError]; tidak ada skip dan tidak ada penelanan
+     * kegagalan.
      */
     fun jalankan(
         tag: String,
@@ -105,9 +108,10 @@ internal object VelumDnsCanary {
                 )
                 if (rttMinimumMs != null && hasil.rttMs < rttMinimumMs) {
                     throw AssertionError(
-                        "RTT canary DNS ${hasil.rttMs}ms di bawah ambang degradasi ${rttMinimumMs}ms: " +
-                            "shaping tidak diterapkan / tautan tidak benar-benar terdegradasi " +
-                            "(profil delay 300 ms seharusnya memberi RTT >= ${rttMinimumMs}ms)"
+                        "HARNESS-SHAPING: RTT canary DNS ${hasil.rttMs}ms di bawah ambang degradasi " +
+                            "${rttMinimumMs}ms: shaping tidak diterapkan / tautan tidak benar-benar " +
+                            "terdegradasi, jadi nilai ini konsisten dengan tautan normal (kegagalan " +
+                            "harness, bukan produk)"
                     )
                 }
                 return
