@@ -1,24 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Layar cukup tinggi: logo header ukuran penuh. -->
-    <dimen name="header_logo_height">148dp</dimen>
-
-    <!-- Layar tinggi: proporsi mendekati mockup referensi. -->
-    <dimen name="hero_header_height">42dp</dimen>
-    <dimen name="hero_logo_size">40dp</dimen>
-    <dimen name="hero_title_size">26sp</dimen>
-    <dimen name="hero_icon_size">116dp</dimen>
-    <dimen name="hero_icon_top_margin">18dp</dimen>
-    <dimen name="hero_status_top_margin">8dp</dimen>
-    <dimen name="hero_status_text_size">28sp</dimen>
-    <dimen name="hero_meta_top_margin">6dp</dimen>
-    <dimen name="hero_message_top_margin">6dp</dimen>
-    <dimen name="hero_pill_top_margin">8dp</dimen>
-    <dimen name="hero_cards_top_margin">12dp</dimen>
-    <dimen name="hero_live_card_height">174dp</dimen>
-    <dimen name="hero_total_card_height">92dp</dimen>
-    <dimen name="hero_action_height">58dp</dimen>
-    <dimen name="hero_action_orb_size">64dp</dimen>
-    <dimen name="hero_action_top_margin">6dp</dimen>
+    <!-- Layar tinggi: tinggi kartu PEMAKAIAN DATA mengikuti kontrak 84dp. -->
     <dimen name="prism_ledger_height">84dp</dimen>
 </resources>
