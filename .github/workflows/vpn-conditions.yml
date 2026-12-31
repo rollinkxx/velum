@@ -2,8 +2,13 @@
 #
 # Skenario kondisi jaringan pada emulator:
 #   1) airplane mode + Wi-Fi off/on (VpnNetworkConditionTest)
-#   2) degradasi delay + throttle lewat emulator console (VpnDegradedNetworkTest)
-# Emulator console TIDAK mendukung packet loss; loss tidak disimulasikan.
+#   2) degradasi latensi lewat netem `tc` dari host (VpnDegradedNetworkTest)
+# `adb emu network delay/speed` tidak lagi dipakai: emulator membalas `OK` tetapi
+# canary DNS di tunnel tetap mengukur rtt 13..25 ms (run 52961511545), jadi shaping
+# tidak terbukti diterapkan. Shaping dipasang `adb shell su 0 tc` dan diverifikasi
+# `tc qdisc show` (pola AUD-STAB-004), dimulai dengan probe dukungan netem.
+# Hanya latensi yang di-shape; rate/bandwidth tidak diklaim, packet loss tidak
+# disimulasikan.
 # Workflow ini wajib untuk rilis: publish-release.yml menuntut run sukses pada SHA tag.
 name: VPN network conditions
 
@@ -69,20 +74,23 @@ jobs:
           script: >-
             set +e;
             mkdir -p build/vpn-conditions/results-conditions;
+            bash .github/scripts/pasang-shaping.sh probe;
+            rc_probe=$?;
+            test "$rc_probe" -eq 0 || echo "::error::netem tidak didukung image emulator ini; shaping latensi tidak akan terpasang";
             adb logcat -c;
             ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnNetworkConditionTest;
             rc1=$?;
             adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat-conditions.txt 2>&1;
             cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml build/vpn-conditions/results-conditions/ 2>/dev/null;
-            adb emu network delay 300;
-            adb emu network speed 50:50;
+            bash .github/scripts/pasang-shaping.sh pasang && bash .github/scripts/pasang-shaping.sh verifikasi;
+            rc_shape=$?;
+            adb shell su 0 tc qdisc show > build/vpn-conditions/qdisc-degraded.txt 2>&1;
             adb logcat -c;
             ./gradlew --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.rollinkxx.velum.VpnDegradedNetworkTest -Pandroid.testInstrumentationRunnerArguments.velumDegraded=true;
             rc2=$?;
             mkdir -p build/vpn-conditions/results-degraded;
             cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml build/vpn-conditions/results-degraded/ 2>/dev/null;
-            adb emu network delay none;
-            adb emu network speed full;
+            bash .github/scripts/pasang-shaping.sh hapus;
             adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat-degraded.txt 2>&1;
             mkdir -p build/vpn-conditions/results-doze;
             adb logcat -c;
@@ -90,8 +98,8 @@ jobs:
             rc3=$?;
             cp app/build/outputs/androidTest-results/connected/debug/TEST-*.xml build/vpn-conditions/results-doze/ 2>/dev/null;
             adb logcat -d -s VelumVpnConditions:I > build/vpn-conditions/logcat-doze.txt 2>&1;
-            echo "conditions=$rc1 degraded=$rc2 doze=$rc3";
-            test "$rc1" -eq 0 -a "$rc2" -eq 0 -a "$rc3" -eq 0
+            echo "probe=$rc_probe conditions=$rc1 shaping=$rc_shape degraded=$rc2 doze=$rc3";
+            test "$rc_probe" -eq 0 -a "$rc1" -eq 0 -a "$rc_shape" -eq 0 -a "$rc2" -eq 0 -a "$rc3" -eq 0
 
       - name: Reject skipped or failed instrumented tests
         if: always()
