@@ -15,9 +15,14 @@ internal data class VelumTrafficReading(
 
 internal class VelumTrafficAccumulator {
     private var active = false
+    // Baseline total: diperbarui setiap sampel agar byte tidak pernah hilang.
     private var lastRx = -1L
     private var lastTx = -1L
-    private var lastAtMs = 0L
+    // Baseline laju: hanya diperbarui sampel yang layak untuk laju, sehingga byte
+    // sampel pendek/tersupresi ikut terhitung pada laju sampel berikutnya.
+    private var lastRateRx = -1L
+    private var lastRateTx = -1L
+    private var lastRateAtMs = 0L
     private var totalRx = 0L
     private var totalTx = 0L
     private var peakRx = 0L
@@ -31,7 +36,9 @@ internal class VelumTrafficAccumulator {
         peakTx = 0L
         lastRx = rxBytes.takeIf { it >= 0L } ?: -1L
         lastTx = txBytes.takeIf { it >= 0L } ?: -1L
-        lastAtMs = nowMs
+        lastRateRx = lastRx
+        lastRateTx = lastTx
+        lastRateAtMs = nowMs
     }
 
     fun sample(
@@ -44,11 +51,12 @@ internal class VelumTrafficAccumulator {
         if (lastRx < 0L || lastTx < 0L) {
             lastRx = rxBytes
             lastTx = txBytes
-            lastAtMs = nowMs
+            lastRateRx = rxBytes
+            lastRateTx = txBytes
+            lastRateAtMs = nowMs
             return snapshot()
         }
 
-        val elapsed = (nowMs - lastAtMs).coerceAtLeast(1L)
         // Penghitung dapat kembali ke nol bila interface dibuat ulang. Delta negatif
         // tidak boleh mengurangi total sesi atau menghasilkan kecepatan negatif.
         val rxDelta = if (rxBytes >= lastRx) rxBytes - lastRx else 0L
@@ -57,16 +65,24 @@ internal class VelumTrafficAccumulator {
         totalTx = saturatingAdd(totalTx, txDelta)
         lastRx = rxBytes
         lastTx = txBytes
-        lastAtMs = nowMs
 
-        // suppressRate hanya menahan spike pada rate sesaat. Statistik tetap memakai
-        // delta/elapsed agar byte suppressed juga punya durasi aktif yang sepadan.
-        val statsRxRate = bytesPerSecond(rxDelta, elapsed)
-        val statsTxRate = bytesPerSecond(txDelta, elapsed)
-        val rxRate = if (suppressRate) 0L else statsRxRate
-        val txRate = if (suppressRate) 0L else statsTxRate
-        peakRx = maxOf(peakRx, statsRxRate)
-        peakTx = maxOf(peakTx, statsTxRate)
+        // Jendela di bawah ambang (mis. sampel susulan 1 ms) atau yang ditandai
+        // pemanggil tidak layak dipercaya: byte tetap masuk total, tetapi tidak
+        // menghasilkan laju maupun Puncak.
+        val rateWindowMs = nowMs - lastRateAtMs
+        if (suppressRate || rateWindowMs < MIN_RATE_WINDOW_MS) {
+            return VelumTrafficReading(totalRx, totalTx, 0L, 0L, peakRx, peakTx)
+        }
+
+        val rateRxDelta = if (rxBytes >= lastRateRx) rxBytes - lastRateRx else 0L
+        val rateTxDelta = if (txBytes >= lastRateTx) txBytes - lastRateTx else 0L
+        val rxRate = bytesPerSecond(rateRxDelta, rateWindowMs)
+        val txRate = bytesPerSecond(rateTxDelta, rateWindowMs)
+        peakRx = maxOf(peakRx, rxRate)
+        peakTx = maxOf(peakTx, txRate)
+        lastRateRx = rxBytes
+        lastRateTx = txBytes
+        lastRateAtMs = nowMs
         return VelumTrafficReading(
             totalRx,
             totalTx,
@@ -97,6 +113,11 @@ internal class VelumTrafficAccumulator {
 
     private fun saturatingAdd(left: Long, right: Long): Long =
         if (Long.MAX_VALUE - left < right) Long.MAX_VALUE else left + right
+
+    companion object {
+        /** Jendela minimum agar laju/Puncak tidak dihitung dari selisih waktu yang terlalu rapat. */
+        internal const val MIN_RATE_WINDOW_MS = 250L
+    }
 }
 
 /** State sesi berada di level proses agar rotasi/recreation Activity tidak menghapus total. */
