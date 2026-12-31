@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,7 @@ class ThemeControllerRobolectricTest {
         controller?.get()?.finish()
         controller = null
         ThemeController.prefsOverride = null
+        ThemeController.lastDialog = null
         SettingsActivity.prefsOverride = null
         SplitTunnelRestart.resetForTest()
     }
@@ -189,6 +191,54 @@ class ThemeControllerRobolectricTest {
         hit.performClick()
         shadowOf(Looper.getMainLooper()).idle()
         assertNotNull("wrapper 48dp harus membuka dialog yang sama", ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun dialogTemaTerisiSelamaTampilDanDilepasSetelahDitutup() {
+        ThemeController.prefsOverride = prefs
+        SettingsActivity.prefsOverride = prefs
+        val activity = launchHost()
+        activity.setContentView(R.layout.activity_main)
+        val chip = activity.findViewById<TextView>(R.id.themeChip)
+        ThemeController.bindThemeChip(activity, chip)
+
+        chip.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val dialog = requireNotNull(ThemeController.lastDialog) {
+            "dialog yang hidup harus dapat dibaca uji instrumentasi"
+        }
+        assertTrue("dialog tema harus tampil", dialog.isShowing)
+
+        dialog.dismiss()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertNull(
+            "referensi dialog tidak boleh menahan Activity setelah ditutup",
+            ThemeController.lastDialog
+        )
+    }
+
+    @Test
+    fun memilihTemaMelepasReferensiDialog() {
+        ThemeController.prefsOverride = prefs
+        SettingsActivity.prefsOverride = prefs
+        val activity = launchHost()
+        activity.setContentView(R.layout.activity_main)
+        val chip = activity.findViewById<TextView>(R.id.themeChip)
+        ThemeController.bindThemeChip(activity, chip)
+
+        chip.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val dialog = requireNotNull(ShadowDialog.getLatestDialog())
+        val list = requireNotNull(firstListView(dialog.window?.decorView))
+        list.performItemClick(list.adapter.getView(1, null, list), 1, 1)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(AppTheme.HARDWARE, prefs.theme)
+        assertNull(
+            "dialog yang ditutup oleh pilihan tema harus melepas referensinya",
+            ThemeController.lastDialog
+        )
     }
 
     private fun firstListView(view: View?): ListView? {

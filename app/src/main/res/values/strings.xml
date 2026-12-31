@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Velum</string>
-    <string name="app_tagline">Privat. Presisi. Tanpa kompromi.</string>
     <string name="cd_app_logo">Logo Velum</string>
-    <string name="status_disconnected">Terputus</string>
     <string name="status_connecting">Menyambung…</string>
-    <string name="status_connected">Tersambung</string>
     <string name="status_disconnecting">Memutus…</string>
     <string name="status_cancelling">Membatalkan…</string>
     <string name="msg_connect_cancelled">Koneksi dibatalkan.</string>
@@ -13,59 +10,14 @@
     <string name="status_probing">Mencari endpoint tercepat…</string>
     <string name="btn_connect">Aktifkan</string>
     <string name="btn_disconnect">Putuskan</string>
-    <string name="btn_test">Uji koneksi</string>
     <string name="btn_reset">Setel ulang</string>
     <string name="btn_back">Kembali</string>
     <string name="btn_cancel">Batal</string>
-    <string name="update_dialog_title">Pembaruan tersedia</string>
-    <string name="update_label_version">VERSI</string>
-    <string name="update_label_size">UKURAN</string>
-    <string name="update_label_changelog">RINGKASAN</string>
-    <string name="update_size_unknown">Tidak diketahui</string>
-    <string name="update_changelog_empty">Tidak ada ringkasan rilis.</string>
-    <string name="update_download">Unduh</string>
-    <string name="update_later">Nanti</string>
-    <string name="update_cancel_download">Batal</string>
-    <string name="update_downloading">Mengunduh…</string>
-    <string name="update_downloading_percent">Mengunduh… %1$d%%</string>
-    <string name="update_verifying">Memverifikasi SHA-256…</string>
-    <string name="update_checksum_missing">Checksum APK tidak ditemukan. Unduhan dibatalkan.</string>
-    <string name="update_checksum_mismatch">Checksum APK tidak cocok. Unduhan dibatalkan.</string>
-    <string name="update_network_failed">Unduhan gagal karena jaringan.</string>
-    <string name="update_file_failed">Unduhan gagal disimpan.</string>
-    <string name="update_download_cancelled">Unduhan dibatalkan.</string>
-    <string name="update_install_permission">Izinkan instalasi dari Velum, lalu kembali.</string>
-    <string name="update_install_settings">Membuka pengaturan izin…</string>
-    <string name="update_install_opening">Membuka pemasang…</string>
-    <string name="update_install_failed">Tidak dapat membuka pemasang aplikasi.</string>
-    <string name="update_apk_invalid">Berkas pembaruan tidak valid atau bukan APK Velum.</string>
-    <string name="update_apk_package">APK pembaruan bukan untuk aplikasi ini.</string>
-    <string name="update_apk_not_newer">APK pembaruan bukan versi yang lebih baru.</string>
-    <string name="update_apk_signer">Tanda tangan APK pembaruan tidak cocok dengan aplikasi ini.</string>
     <string name="reset_confirm_title">Setel ulang koneksi?</string>
     <string name="reset_confirm_body">Registrasi perangkat, endpoint manual, dan daftar pengecualian dihapus. Sambungan diputus; Velum akan mendaftar ulang saat Anda menekan Aktifkan Velum.</string>
-    <string name="btn_vpn_settings">Selalu aktif</string>
-    <string name="btn_copy_diag">Salin diagnostik</string>
-    <string name="btn_exclusions">Kecualikan aplikasi</string>
     <!-- Subjudul baris aksi: menjelaskan akibat tiap baris sebelum ditekan. -->
-    <string name="sub_reset">Daftarkan ulang perangkat ini</string>
     <string name="sub_vpn_settings">Pengaturan VPN sistem</string>
-    <string name="sub_vpn_settings_on">Aktif · tersambung otomatis</string>
-    <string name="sub_vpn_settings_on_lockdown">Aktif · blokir tanpa VPN</string>
-    <string name="sub_vpn_settings_off">Nonaktif</string>
-    <string name="sub_exclusions">Lewatkan tunnel untuk aplikasi tertentu</string>
     <!-- Baris & dialog endpoint manual: memaksa satu endpoint dan melewati proba. -->
-    <string name="btn_endpoint_manual">Endpoint manual</string>
-    <string name="sub_endpoint_manual">Otomatis · utamakan endpoint terbukti</string>
-    <string name="endpoint_dialog_title">Endpoint manual</string>
-    <string name="endpoint_dialog_body">Isi host:port untuk memaksa Velum memakai endpoint itu — proba otomatis dilewati sepenuhnya. Kosongkan (atau Hapus) untuk kembali ke pemilihan otomatis.</string>
-    <string name="endpoint_hint">mis. 162.159.192.1:2408</string>
-    <string name="endpoint_invalid">Format tidak sah. Gunakan host:port, mis. 162.159.192.1:2408 atau [2606:4700:d0::a29f:c001]:2408.</string>
-    <string name="endpoint_saved">Endpoint manual disimpan; berlaku pada penyambungan berikutnya.</string>
-    <string name="endpoint_saved_restarting">Endpoint manual disimpan · menyambungkan ulang…</string>
-    <string name="endpoint_cleared">Endpoint manual dihapus; pemilihan otomatis dipakai lagi.</string>
-    <string name="endpoint_clear">Hapus</string>
-    <string name="sub_copy_diag">Ringkasan tanpa kunci &amp; alamat IP Anda</string>
     <string name="title_excluded">Kecualikan aplikasi</string>
     <string name="btn_save">Simpan</string>
     <string name="excluded_saved">Daftar pengecualian disimpan.</string>
@@ -95,30 +47,17 @@
     <string name="split_tunnel_manage_desc">Pilih aplikasi yang boleh melewati tunnel</string>
     <string name="cd_manage_apps">Kelola aplikasi yang dikecualikan</string>
     <string name="cd_vpn_settings">Buka pengaturan VPN sistem</string>
-    <string name="tile_label">Velum</string>
-    <string name="diag_copied">Ringkasan disalin (tanpa kunci &amp; alamat IP Anda)</string>
     <string name="err_no_settings">Pengaturan VPN tidak tersedia di perangkat ini</string>
     <string name="test_waiting">Menunggu data…</string>
     <string name="test_searching">Mencari endpoint lain…</string>
     <string name="test_running">Menguji…</string>
     <string name="test_on">VPN aktif — koneksi terenkripsi</string>
     <string name="test_off">Belum aktif</string>
-    <string name="test_on_dc">DC %1$s · %2$s</string>
-    <string name="test_off_time">Belum aktif · %1$s</string>
-    <string name="test_failed">Gagal menguji</string>
-    <string name="test_no_data_time">Belum ada data · %1$s</string>
     <!-- Ditampilkan saat tunnel "tersambung" tetapi tidak ada satu pun data yang lewat
          (handshake belum terjadi). Sengaja tidak menyebut "kesalahan jaringan": pada
          keadaan ini galat yang muncul hanyalah gejala, dan menyalahkan jaringan pengguna
          berkali-kali sudah terbukti menyesatkan. -->
     <string name="test_no_data_hint">Tunnel tersambung, tetapi belum ada data yang lewat — biasanya jaringan ini tidak meneruskan WARP. Coba Putuskan lalu Sambungkan, atau pindah ke Wi-Fi/jaringan seluler lain.</string>
-    <string name="info_duration">Durasi</string>
-    <string name="info_endpoint">Endpoint</string>
-    <string name="info_last_test">Uji terakhir</string>
-    <string name="info_data">Data</string>
-    <string name="data_format">↓ %1$s/s · ↑ %2$s/s</string>
-    <string name="data_total_format">Total ↓ %1$s · ↑ %2$s</string>
-    <string name="stale_warn">Tersambung, tetapi tidak ada lalu lintas. Coba Putuskan lalu Sambungkan.</string>
     <string name="value_none">—</string>
     <string name="err_vpn_denied">Izin VPN ditolak</string>
     <string name="err_register">Registrasi gagal: %1$s</string>
@@ -142,25 +81,14 @@
     <string name="ui_status_connecting">Menyambung…</string>
     <string name="ui_status_disconnecting">Memutuskan…</string>
     <string name="ui_status_connected">Koneksi terlindungi</string>
-    <string name="ui_action_connect">Sambung</string>
-    <string name="ui_action_disconnect">Putuskan</string>
-    <string name="ui_action_cancel">Batalkan</string>
-    <string name="ui_endpoint">Endpoint: %1$s</string>
     <string name="ui_endpoint_none">otomatis</string>
     <string name="ui_hint_off">Aktifkan Velum untuk melindungi koneksi Anda.</string>
     <string name="ui_hint_connected">Koneksi aman dan terenkripsi</string>
 
     <!-- Dashboard utama Velum 1.0.2 -->
-    <string name="ui_live_now">LIVE SEKARANG</string>
     <string name="ui_status_dot" translatable="false">●</string>
-    <string name="ui_separator" translatable="false">·</string>
-    <string name="ui_arrow_down" translatable="false">↓</string>
-    <string name="ui_arrow_up" translatable="false">↑</string>
-    <string name="ui_total_session">SESI SAAT INI</string>
-    <string name="ui_card_status">Perlindungan aktif</string>
     <string name="ui_card_idle">Belum ada telemetri</string>
     <string name="ui_card_connecting">Menyiapkan koneksi</string>
-    <string name="ui_card_transfer">Aktivitas sesi</string>
     <string name="ui_pill_connect">SIAP DIAKTIFKAN</string>
     <string name="ui_pill_waiting">MENUNGGU</string>
     <string name="ui_pill_active">TERLINDUNGI</string>
@@ -172,43 +100,20 @@
     <string name="ui_android_version">Android %1$s</string>
     <string name="ui_device_identity">%1$s · Android %2$s</string>
     <string name="ui_footer_separator" translatable="false">·</string>
-    <string name="ui_duration_label">DURASI SESI</string>
-    <string name="ui_endpoint_label">ENDPOINT AKTIF</string>
     <string name="ui_download_label">DOWNLOAD</string>
     <string name="ui_upload_label">UPLOAD</string>
-    <string name="ui_current_speed">KECEPATAN SAAT INI</string>
-    <string name="ui_session_total">TOTAL TRANSFER SESI INI</string>
-    <string name="ui_graph_title">Grafik Koneksi</string>
-    <string name="ui_graph_legend">Hijau: ↓  ·  Biru: ↑</string>
-    <string name="ui_graph_download_legend">● Download</string>
-    <string name="ui_graph_upload_legend">● Upload</string>
-    <string name="ui_graph_auto_hint">Data kecepatan diperbarui otomatis</string>
-    <string name="ui_graph_description">Grafik kecepatan download dan upload selama sesi VPN.</string>
-    <string name="ui_rate_suffix">%1$s/s</string>
     <string name="ui_version_value">VELUM %1$s</string>
     <string name="ui_power_connect">Sambungkan VPN</string>
     <string name="ui_power_disconnect">Putuskan VPN</string>
     <string name="ui_power_cancel">Batalkan proses koneksi</string>
-    <string name="ui_power_connect_hint">KETUK UNTUK MENYAMBUNGKAN</string>
-    <string name="ui_power_disconnect_hint">KETUK UNTUK MEMUTUSKAN</string>
-    <string name="ui_power_cancel_hint">KETUK UNTUK MEMBATALKAN</string>
-    <string name="ui_reset_connection">Setel ulang koneksi</string>
 
     <string name="ui_power_disconnecting">Sedang memutuskan VPN</string>
-    <string name="ui_power_disconnecting_hint">SEDANG MEMUTUSKAN VPN…</string>
     <string name="ui_duration_zero">00:00</string>
-    <string name="ui_power_symbol" translatable="false">⏻</string>
-    <string name="ui_graph_info_symbol" translatable="false">ⓘ</string>
-    <string name="ui_graph_check_symbol" translatable="false">✓</string>
 
     <!-- Prism premium dashboard -->
     <string name="ui_brand_kicker">SECURE NETWORK CLIENT</string>
-    <string name="ui_status_label">STATUS JARINGAN</string>
     <string name="ui_live_telemetry">LIVE TELEMETRY</string>
     <string name="ui_session_ledger">PEMAKAIAN DATA</string>
-    <string name="ui_quick_actions">QUICK ACTIONS</string>
-    <string name="ui_secure_tunnel">TUNNEL TERENKRIPSI</string>
-    <string name="ui_signal">SINYAL</string>
     <string name="ui_test_action">Uji koneksi</string>
     <string name="ui_settings_action">Pengaturan</string>
     <string name="ui_reset_action">Setel ulang koneksi</string>
@@ -217,8 +122,6 @@
     <string name="ui_orb_aria">Status orb Velum</string>
     <string name="ui_test_aria">Uji koneksi VPN</string>
     <string name="ui_settings_aria">Buka pengaturan Velum</string>
-    <string name="ui_latency_value">%1$s ms</string>
-    <string name="ui_latency_unknown">—</string>
     <string name="ui_peak_placeholder">Puncak —</string>
     <string name="ui_peak_value">Puncak %1$s</string>
     <string name="ui_window_60s">60 dtk</string>

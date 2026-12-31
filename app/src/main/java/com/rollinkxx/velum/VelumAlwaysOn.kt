@@ -3,11 +3,17 @@ package com.rollinkxx.velum
 import android.content.Context
 import android.net.VpnService
 import com.wireguard.android.backend.GoBackend
+import java.util.concurrent.Executor
 
 /** Keputusan murni agar jalur Always-on dapat diuji tanpa Android/service. */
 internal object VelumAlwaysOnPolicy {
     fun canStart(registered: Boolean, consentMissing: Boolean): Boolean =
         registered && !consentMissing
+}
+
+/** Titik sambung jalur Always-on; seam uji menggantikannya tanpa VPN nyata. */
+internal interface VelumAlwaysOnConnector {
+    fun connect(context: Context, prefs: Prefs, intentGen: Int, onResult: (Boolean) -> Unit)
 }
 
 /**
@@ -23,13 +29,24 @@ internal object VelumAlwaysOnPolicy {
 internal object VelumAlwaysOn {
     private const val TAG = "Velum"
 
+    /** Seam uji: kerja Always-on dijalankan di sini (bawaan: worker proses). */
+    internal var executor: Executor = VelumAsync.worker
+
+    /** Seam uji: pembuka [Prefs] (AndroidKeyStore tidak tersedia di JVM). */
+    internal var prefsLoader: (Context) -> Prefs = { Prefs.of(it) }
+
+    /** Seam uji: gerbang persetujuan VPN sistem. */
+    internal var consentMissing: (Context) -> Boolean = { VpnService.prepare(it) != null }
+
+    /** Seam uji: penyambung tunnel. */
+    internal var connector: VelumAlwaysOnConnector = ProductionConnector
+
     fun install(context: Context) {
         val app = context.applicationContext
         try {
             GoBackend.setAlwaysOnCallback {
-                // onStartCommand berjalan di main thread; koordinator memindahkan kerja
-                // berat ke worker proses sehingga main thread tidak diblokir.
-                start(app)
+                // onStartCommand berjalan di main thread; callback hanya mengantre.
+                startAsync(app)
             }
         } catch (t: Throwable) {
             // Application.onCreate tidak boleh gagal total hanya karena integrasi opsional ini.
@@ -37,9 +54,19 @@ internal object VelumAlwaysOn {
         }
     }
 
+    /**
+     * Titik masuk callback Always-on. Pembukaan [Prefs], gerbang
+     * [VelumAlwaysOnPolicy], `bumpIntent`, dan penyambungan berjalan di [executor],
+     * sehingga pemanggil (main thread `onStartCommand`) kembali tanpa I/O maupun binder.
+     */
+    internal fun startAsync(context: Context) {
+        val app = context.applicationContext
+        executor.execute { start(app) }
+    }
+
     private fun start(context: Context) {
         val prefs = try {
-            Prefs.of(context)
+            prefsLoader(context)
         } catch (e: KeystoreUnavailableException) {
             VelumLog.w(TAG, "Always-on dibatalkan: penyimpanan aman tidak tersedia", e)
             return
@@ -49,7 +76,7 @@ internal object VelumAlwaysOn {
         }
         if (!VelumAlwaysOnPolicy.canStart(
                 registered = prefs.isRegistered,
-                consentMissing = VpnService.prepare(context) != null
+                consentMissing = consentMissing(context)
             )
         ) {
             VelumLog.w(TAG, "Always-on dilewati: belum terdaftar atau persetujuan VPN tidak ada")
@@ -59,12 +86,7 @@ internal object VelumAlwaysOn {
         // dijalankan tidak boleh membatalkan niat Putuskan pengguna yang sedang berjalan.
         val gen = VelumTunnel.bumpIntent()
 
-        VelumAsync.connection().connect(
-            context = context,
-            prefs = prefs,
-            maxWaitMs = VelumConnectionContract.HANDSHAKE_WAIT_MS,
-            externallyCancelled = { VelumTunnel.intentStale(gen) }
-        ) { connected ->
+        connector.connect(context, prefs, gen) { connected ->
             if (VelumTunnel.intentStale(gen)) return@connect
             if (connected) {
                 if (!VelumTunnel.markUpIfCurrent(prefs, gen)) {
@@ -87,6 +109,31 @@ internal object VelumAlwaysOn {
                     VelumRecoveryDecision.Trigger.TUNNEL_DOWN
                 )
             }
+        }
+    }
+
+    /** Mengembalikan seam ke keadaan produksi (dipakai tes). */
+    internal fun resetForTest() {
+        executor = VelumAsync.worker
+        prefsLoader = { Prefs.of(it) }
+        consentMissing = { VpnService.prepare(it) != null }
+        connector = ProductionConnector
+    }
+
+    private object ProductionConnector : VelumAlwaysOnConnector {
+        override fun connect(
+            context: Context,
+            prefs: Prefs,
+            intentGen: Int,
+            onResult: (Boolean) -> Unit
+        ) {
+            VelumAsync.connection().connect(
+                context = context,
+                prefs = prefs,
+                maxWaitMs = VelumConnectionContract.HANDSHAKE_WAIT_MS,
+                externallyCancelled = { VelumTunnel.intentStale(intentGen) },
+                onComplete = onResult
+            )
         }
     }
 }

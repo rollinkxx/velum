@@ -67,6 +67,18 @@ class VelumController(context: Context, private val ui: Ui) {
     /** Terpisah dari [worker] agar uji yang lambat tidak menahan Sambungkan/Putuskan. */
     private val testWorker: ExecutorService = Executors.newSingleThreadExecutor()
 
+    /**
+     * Pekerjaan shutdown (`down`/reset) berjalan di executor SENDIRI (N-02).
+     *
+     * Sebelumnya `down` mengantre di [worker] yang sama dengan registrasi/proba, sehingga
+     * menekan "Putuskan" saat fase "Mendaftarkan"/"Menguji endpoint" tetap berstatus
+     * DISCONNECTING sampai permintaan HTTP selesai — puluhan detik pada jaringan blackhole.
+     * Pemisahan ini tidak membuka balapan baru: seluruh penulisan keadaan tetap dijaga
+     * `stale(gen)`, `markUpIfCurrent` menolak generasi lama, dan `VelumTunnel.down()` sudah
+     * `@Synchronized` sehingga transisi tunnel tetap berurutan.
+     */
+    private val shutdownWorker: ExecutorService = Executors.newSingleThreadExecutor()
+
     private val connectionUi = ConnectionUiStateMachine()
 
     val busy: Boolean get() = connectionUi.busy
@@ -157,6 +169,7 @@ class VelumController(context: Context, private val ui: Ui) {
         cancelPendingTest()
         worker.shutdown()
         testWorker.shutdown()
+        shutdownWorker.shutdown()
     }
 
     /**
@@ -274,9 +287,12 @@ class VelumController(context: Context, private val ui: Ui) {
                 if (!prefs.isRegistered) {
                     onUi { ui.setStatusText(R.string.status_registering) }
                     try {
-                        registerWithRetry()
+                        registerWithRetry { stale(gen) }
                         pendingNewRegistration = prefs.deviceId to prefs.token
                     } catch (e: Exception) {
+                        // Niat yang lebih baru (batal/putus) sudah memenangkan jalur ini:
+                        // kegagalan registrasi tidak boleh menulis state UI lagi.
+                        if (stale(gen)) return@submit
                         fail(R.string.err_register, e)
                         return@submit
                     }
@@ -417,21 +433,15 @@ class VelumController(context: Context, private val ui: Ui) {
      * Jaringan yang baru saja bangun (habis boot, baru ganti Wi-Fi/data) sering gagal
      * pada percobaan pertama; penolakan dari server tidak pernah diulang karena
      * mengulang permintaan ke klien yang ditolak tidak ada gunanya.
+     *
+     * [cancelled] diteruskan ke jalur HTTP dan ke jeda, dan total waktunya dibatasi
+     * [VelumRegistrationRetry.BUDGET_MS] agar UI tidak menunggu puluhan detik (N-02).
      */
-    private fun registerWithRetry() {
-        try {
-            VelumApi.register(prefs)
-            return
-        } catch (first: Exception) {
-            if (VelumError.kindOf(first) != VelumError.Kind.NETWORK) throw first
-            VelumLog.i(TAG, "registrasi gagal, mengulang sekali setelah jeda", first)
-        }
-        try {
-            Thread.sleep(REGISTER_RETRY_MS)
-        } catch (_: InterruptedException) {
-            throw IOException("registrasi dibatalkan")
-        }
-        VelumApi.register(prefs)
+    private fun registerWithRetry(cancelled: () -> Boolean) {
+        VelumRegistrationRetry.run(
+            cancelled = cancelled,
+            register = { remainingMs -> VelumApi.register(prefs, cancelled, remainingMs) }
+        )
     }
 
     fun disconnect() = disconnectInternal(cancelled = false)
@@ -478,7 +488,7 @@ class VelumController(context: Context, private val ui: Ui) {
             )
         }
         ReconnectMonitor.stop(app)
-        submit(worker) {
+        submit(shutdownWorker) {
             if (VelumTunnel.intentStale(gen)) return@submit
             val persisted = VelumTunnel.clearUpIfCurrent(prefs, gen)
             if (VelumTunnel.intentStale(gen)) return@submit
@@ -533,7 +543,7 @@ class VelumController(context: Context, private val ui: Ui) {
         setConnectionUiState(ConnectionUiState.DISCONNECTING)
         cancelPendingTest()
         ReconnectMonitor.stop(app)
-        submit(worker) {
+        submit(shutdownWorker) {
             if (VelumTunnel.intentStale(gen)) return@submit
             VelumTunnel.clearUpIfCurrent(prefs, gen)
             if (VelumTunnel.intentStale(gen)) return@submit
@@ -869,7 +879,6 @@ class VelumController(context: Context, private val ui: Ui) {
         const val HANDSHAKE_WAIT_MS = VelumConnectionContract.HANDSHAKE_WAIT_MS
         /** Validasi handshake saat connect memakai batas yang sama dengan uji otomatis. */
         const val CONNECT_HANDSHAKE_WAIT_MS = VelumConnectionContract.HANDSHAKE_WAIT_MS
-        const val REGISTER_RETRY_MS = 1500L
         /**
          * Percobaan kedua menunggu lebih lama: tunnel baru saja dibangun ulang dengan
          * endpoint yang berbeda, jadi wajar bila handshake-nya butuh beberapa detik lagi.
@@ -878,6 +887,63 @@ class VelumController(context: Context, private val ui: Ui) {
         /** Jeda ulangan bila hasil uji negatif padahal tunnel masih UP. */
         const val TEST_RETRY_MS = 1500L
         const val MAX_TEST_ATTEMPTS = 2
-        /** Jeda sebelum registrasi diulang satu kali. */
+    }
+}
+
+/**
+ * Registrasi dengan satu ulangan berjeda dan batas waktu total (N-02).
+ *
+ * Dipisahkan dari [VelumController] agar keputusan waktunya dapat diuji di JVM: `nowMs`
+ * dan `sleepMs` diinjeksi, sedangkan produksi memakai jam monoton dan `Thread.sleep`.
+ *
+ * Aturan yang dijaga:
+ * - ulangan HANYA untuk kegagalan jaringan (penolakan server tidak diulang),
+ * - pembatalan diperiksa sebelum percobaan, selama jeda, dan sebelum ulangan,
+ * - total waktu tidak pernah melampaui [BUDGET_MS].
+ */
+internal object VelumRegistrationRetry {
+    private const val TAG = "Velum"
+    const val BUDGET_MS = VelumApi.REQUEST_BUDGET_MS
+    private const val RETRY_DELAY_MS = 1500L
+    /** Jeda diperiksa bertahap supaya pembatalan tidak menunggu satu `sleep` penuh. */
+    private const val POLL_MS = 200L
+
+    fun run(
+        cancelled: () -> Boolean,
+        register: (remainingMs: Long) -> Unit,
+        nowMs: () -> Long = { SystemClock.elapsedRealtime() },
+        sleepMs: (Long) -> Unit = { Thread.sleep(it) }
+    ) {
+        if (cancelled()) throw VelumApi.CancelledException()
+        val deadlineMs = nowMs() + BUDGET_MS
+        try {
+            register(sisaAnggaran(deadlineMs, nowMs))
+            return
+        } catch (first: Exception) {
+            // Pembatalan bukan kegagalan jaringan: jangan diulang, dan jangan dilaporkan
+            // sebagai galat registrasi oleh pemanggil.
+            if (first is VelumApi.CancelledException) throw first
+            if (cancelled()) throw VelumApi.CancelledException()
+            if (VelumError.kindOf(first) != VelumError.Kind.NETWORK) throw first
+            VelumLog.i(TAG, "registrasi gagal, mengulang sekali setelah jeda", first)
+        }
+        // Jeda dipecah menjadi potongan pendek supaya pembatalan tidak menunggu satu
+        // `sleep` penuh (dulu 1,5 detik penuh tanpa pemeriksaan apa pun).
+        val retryAtMs = minOf(deadlineMs, nowMs() + RETRY_DELAY_MS)
+        while (true) {
+            if (cancelled()) throw VelumApi.CancelledException()
+            val leftMs = retryAtMs - nowMs()
+            if (leftMs <= 0L) break
+            sleepMs(minOf(leftMs, POLL_MS))
+        }
+        if (cancelled()) throw VelumApi.CancelledException()
+        register(sisaAnggaran(deadlineMs, nowMs))
+    }
+
+    /** Sisa anggaran untuk satu percobaan; melempar bila sudah habis. */
+    private fun sisaAnggaran(deadlineMs: Long, nowMs: () -> Long): Long {
+        val leftMs = deadlineMs - nowMs()
+        if (leftMs <= 0L) throw IOException("anggaran waktu registrasi habis")
+        return leftMs
     }
 }

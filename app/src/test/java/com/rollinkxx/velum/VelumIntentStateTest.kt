@@ -38,4 +38,30 @@ class VelumIntentStateTest {
         assertFalse(VelumTunnel.desiredUp)
         assertFalse(VelumTunnel.intentStale(gen))
     }
+
+    @Test
+    fun markUpIfCurrentTidakBisaMenangSetelahNiatDibatalkan() {
+        val prefs = Prefs.forTest(FakeSharedPreferences())
+        val gen = VelumTunnel.bumpIntent(true)
+        // Pengguna membatalkan sambungan saat operasi lama masih berjalan.
+        VelumTunnel.bumpIntent(false)
+
+        assertFalse(
+            "operasi basi tidak boleh menyimpan memo UP",
+            VelumTunnel.markUpIfCurrent(prefs, gen)
+        )
+        assertFalse("tunnel tidak boleh tercatat diniatkan UP", prefs.wasUp)
+    }
+
+    @Test
+    fun clearUpIfCurrentTidakMenimpaNiatSambungYangLebihBaru() {
+        val prefs = Prefs.forTest(FakeSharedPreferences())
+        prefs.wasUp = true
+        val genPutus = VelumTunnel.bumpIntent(false)
+        // Pengguna berubah pikiran dan menyambung lagi sebelum pekerjaan putus selesai.
+        VelumTunnel.bumpIntent(true)
+
+        assertFalse(VelumTunnel.clearUpIfCurrent(prefs, genPutus))
+        assertTrue("niat sambung yang lebih baru tidak boleh dihapus", prefs.wasUp)
+    }
 }

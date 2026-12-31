@@ -283,10 +283,19 @@ object VelumTunnel : Tunnel {
         return s
     }
 
-    /** Menyalakan tunnel. Blocking; panggil dari thread latar. */
+    /**
+     * Menyalakan tunnel. Blocking; panggil dari thread latar.
+     *
+     * [shouldContinue] dievaluasi **di dalam kunci** (seluruh badan fungsi `@Synchronized`),
+     * sama seperti [restart]. Pemeriksaan di luar kunci tidak cukup: operasi connect bisa
+     * lolos pemeriksaan pembatalan, lalu `down()` pelaku lain memenangkan monitor dan
+     * selesai lebih dulu, lalu `up()` yang sudah menunggu menyalakan tunnel kembali —
+     * tunnel UP padahal pengguna meminta OFF, tanpa ada yang menurunkannya lagi (N-02).
+     */
     @Synchronized
     @Throws(Exception::class)
-    fun up(context: Context, prefs: Prefs) {
+    fun up(context: Context, prefs: Prefs, shouldContinue: () -> Boolean = { true }) {
+        if (!shouldContinue()) return
         backend(context).setState(this, Tunnel.State.UP, buildConfig(context, prefs))
     }
 
