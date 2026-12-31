@@ -48,12 +48,13 @@
 - Audited branch: `main`
 - Audited commit terbaru: `e5a68a2abfaabb72d1dee60110e5551e76ad9d77` (audit delta v1.0.35)
 - Current source version: `1.0.50` (`versionCode=85`); dirilis sebagai `v1.0.50`.
-- Latest public release: `v1.0.47` (commit merge `548a52f3982af6af806199c2befe6612d8f66d29`,
-  tag `v1.0.47`, publish run `51745351325`). Gate rilis pada SHA tag: build
-  `51744373591`, infra `51744374096`, VPN integration `51744373575`, kondisi jaringan
-  `51744373539`, provenance AAR `51744373546`, device matrix `51744373609`, CodeQL
-  `51744373559`, dokumen `51744373565`. Merge PR #218 (D-01, D-04, skenario Doze).
-  APK ketiga ABI cocok dengan `SHA256SUMS.txt`, `versionCode=82`, signer `651e09a6…`, 6 pin.
+- Latest public release: `v1.0.50` (commit merge `bb95df7b064f2f345ff769b116ebd3b5209f3b6b`,
+  tag `v1.0.50`, publish run `52957505075`). Gate rilis pada SHA tag: build
+  `52956244360`, infra `52956244735`, VPN integration `52956244269`, kondisi jaringan
+  `52956244326`, provenance AAR `52956244328`, device matrix `52956244192`, CodeQL
+  `52956244403`, dokumen `52956244281`. Merge PR #228 (N-01…N-07, `POT-NET-002`,
+  `AUD-DEAD-001`, `AUD-STAB-005`). APK ketiga ABI cocok dengan `SHA256SUMS.txt`,
+  `versionCode=85`, signer `651e09a6…`.
 - Rilis `v1.0.46` (merge `ebacac7b3adaf41a68df563298a502a443f01bd7`, publish run
   `51655569445`): gate build `51654482750`, infra `51654483140`, VPN `51654482689`,
   kondisi jaringan `51655785057`, AAR `51654482650`, device matrix `51654482682`,
